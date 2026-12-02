@@ -549,7 +549,7 @@ button, a, .rb-s, [data-case-open] { touch-action: manipulation; -webkit-tap-hig
         <div class="exp-btns"><button class="ghost small" data-exp="csv">Export this session (CSV)</button><button class="ghost small" data-exp="one">Export this session (Cubest file)</button><button class="ghost small" data-exp="all">Back up all sessions</button><button class="ghost small" data-exp="import">Import a Cubest file</button></div>
         <input type="file" id="imp-file" accept=".json,application/json" hidden>
         <p class="pop-h">Troubleshooting</p><button class="ghost small" data-sm="copylog">Copy Bluetooth log</button>
-        <p class="hint appver">Version 2026-12-02 23:21</p>
+        <p class="hint appver">Version 2026-12-02 23:37</p>
       </div></div>
   </div>
 </div></header>
@@ -5801,14 +5801,32 @@ const GD = { on: (() => { try { return localStorage.getItem('cfop-lab-guide') ==
 function guideChecked() { try { return GD.on; } catch (e) { return false; } }
 function guideUsed() { try { return GD.used; } catch (e) { return false; } }
 const guideOn = () => GD.on && SM.conn === 'connected';
-function guideReset() { GD.ver++; GD.plan = null; GD.tr = null; GD.busy = false; GD.used = false; }
+function guideReset() { GD.ver++; GD.plan = null; GD.tr = null; GD.busy = false; GD.used = false; GD.hold = 0; }
+// How you hold the cube: `hold` = y turns from green in front. Moves are planned with green in front and then
+// renamed for your hold, the way a solver rotates to bring a pair to the front instead of turning the back.
+const Y1 = { R: 'F', F: 'L', L: 'B', B: 'R', U: 'U', D: 'D' }, Y1INV = { F: 'R', L: 'F', B: 'L', R: 'B', U: 'U', D: 'D' };
+const yName = (h, m) => { let f = m[0]; for (let i = 0; i < ((h % 4) + 4) % 4; i++) f = Y1[f]; return f + m.slice(1); };
+const yBack = (h, m) => { let f = m[0]; for (let i = 0; i < ((h % 4) + 4) % 4; i++) f = Y1INV[f]; return f + m.slice(1); };
+const ROT_TOK = ['', 'y', 'y2', "y'"];
+const SLOT_NAMES = ['front-right', 'front-left', 'back-left', 'back-right'];
+const slotFor = (name, h) => SLOT_NAMES[(SLOT_NAMES.indexOf(name) + h) % 4];
+// pick the hold that makes these moves easiest (R, U, L; few F, B or D), counting the cost of rotating to it
+function bestHold(moves, from, slot) {
+  const FC = { U: 1, R: 1, L: 1.15, F: 1.5, B: 2.6, D: 2.3 }, RC = [0, 1.2, 2, 1.2], SC = { 'front-right': 0, 'front-left': 0.4, 'back-right': 1.6, 'back-left': 1.8 };
+  let best = from, bestC = Infinity;
+  for (let h = 0; h < 4; h++) {
+    const c = moves.reduce((a, m) => a + FC[yName(h, m)[0]] + (m.endsWith('2') ? 0.1 : 0), 0) + RC[(h - from + 4) % 4] + (slot ? SC[slotFor(slot, h)] : 0);
+    if (c < bestC - 1e-9) { bestC = c; best = h; }
+  }
+  return best;
+}
 function guideStart() { guideReset(); if (guideOn()) { GD.used = true; guideReplan(); } }
 // the last layer: your chosen algorithm for the case, with the top-layer turn it needs first (and after, for PLL)
 function guideLL(st) {
-  const d = Detect.detect(st), disp = Cube.apply(Cube.clone(st), 'z2'), AUF = ['', 'U', 'U2', "U'"];
+  const h = GD.hold || 0, d = Detect.detect(st), disp = Cube.apply(Cube.clone(st), ['z2', ROT_TOK[h]].filter(Boolean).join(' ')), AUF = ['', 'U', 'U2', "U'"];
   const topDone = c => { const f = Detect.toFacelets(c); return f.slice(0, 9).split('').every(x => x === f[4]); };
   if (d.stage === 'solved') return { stage: 'done', moves: [] };
-  if (d.stage === 'auf') { for (const v of AUF.slice(1)) if (Detect.isSolved(Cube.apply(Cube.clone(disp), v))) return { stage: 'auf', moves: [v] }; }
+  if (d.stage === 'auf') { for (const v of AUF.slice(1)) if (Detect.isSolved(Cube.apply(Cube.clone(disp), v))) return { stage: 'auf', moves: [yBack(h, v)], shown: [v] }; }
   if ((d.stage === 'oll' || d.stage === 'pll') && d.case) {
     const alg = myAlg(d.case);
     for (const u of AUF) for (const v of d.stage === 'pll' ? AUF : ['']) {
@@ -5816,7 +5834,7 @@ function guideLL(st) {
       const after = Cube.apply(Cube.clone(disp), fo);
       if (d.stage === 'oll' ? topDone(after) : Detect.isSolved(after)) {
         const toks = full.split(' ').filter(Boolean), pre = toks.map((_, k) => faceOnly(toks.slice(0, k + 1).join(' ')).split(' ').filter(Boolean).length);
-        return { stage: d.stage, c: d.case, alg, moves: fo.split(' ').filter(Boolean), toks, pre, pre0: u, post: v };
+        return { stage: d.stage, c: d.case, alg, moves: fo.split(' ').filter(Boolean).map(m => yBack(h, m)), toks, pre, pre0: u, post: v };
       }
     }
   }
@@ -5828,6 +5846,8 @@ async function guideReplan() {
   let p = await Guide.plan(st);
   if (v !== GD.ver) return;
   if (p.stage === 'll') p = guideLL(st);
+  if (p.stage === 'cross') { p.hold = GD.hold; p.shown = p.moves.map(m => yName(p.hold, m)); }
+  if (p.stage === 'f2l') { p.hold = bestHold(p.moves, GD.hold, p.slot); p.rot = ROT_TOK[(p.hold - GD.hold + 4) % 4]; p.shown = p.moves.map(m => yName(p.hold, m)); }
   GD.plan = p; GD.tr = p.moves && p.moves.length ? makeTracker(p.moves.join(' ')) : null; GD.busy = false;
   guidePaint();
 }
@@ -5835,6 +5855,7 @@ async function guideReplan() {
 function guideOnMove(m) {
   if (!guideOn() || !GD.used) return;
   if (!GD.tr || GD.busy) { guideReplan(); return; }
+  if (GD.plan && GD.plan.hold != null) GD.hold = GD.plan.hold;   // once you turn, you're holding it the planned way
   trackSeq(GD.tr, PHYS[m[0]] + m.slice(1));
   if (GD.tr.pending.some(g => g.fix) || !GD.tr.pending.length) guideReplan();
 }
@@ -5846,14 +5867,21 @@ function guidePanelHTML() {
   let head = '', seq = '', note = '';
   const doneN = GD.tr ? GD.tr.done : 0;
   const tok = (t, i, done, cur) => `<span class="mv ${done ? 'done' : cur ? 'cur' : ''}">${esc(t)}</span>`;
-  if (p.stage === 'cross') { head = `${p.moves.length ? `${p.moves.length} move${p.moves.length === 1 ? '' : 's'}` : 'Done'} · white on the bottom, green in front`; }
-  if (p.stage === 'f2l') { head = `Next pair: <b>${esc(p.slot)} slot</b> · ${p.moves.length} moves · ${p.done} of 4 done`; if (p.others && p.others.length) note = 'Other pairs: ' + p.others.map(o => `${o.slot} ${o.n}`).join(', '); }
+  if (p.stage === 'cross') { head = `${p.moves.length ? `${p.moves.length} move${p.moves.length === 1 ? '' : 's'}` : 'Done'} · white on the bottom${p.hold ? '' : ', green in front'}`; }
+  if (p.stage === 'f2l') {
+    head = `Next pair: <b>${p.rot ? `rotate ${esc(p.rot)}, then ` : ''}${esc(slotFor(p.slot, p.hold))} slot</b> · ${p.moves.length} moves · ${p.done} of 4 done`;
+    if (p.others && p.others.length) note = 'Other pairs (as you hold it now): ' + p.others.map(o => `${slotFor(o.slot, GD.hold)} ${o.n}`).join(', ');
+  }
   if (p.stage === 'oll' || p.stage === 'pll') head = `<b>${esc(p.stage === 'oll' ? 'Case ' + String(p.c.id).replace(/^OLL\s*/, '') : p.c.id + ' perm')}</b>${p.c.name ? ' · ' + esc(p.c.name) : ''} · your algorithm${p.pre0 ? ` (turn the top ${esc(p.pre0)} first)` : ''}`;
   if (p.stage === 'auf') head = 'Just turn the top layer';
   if (p.stage === 'done') head = 'Solved';
   if (['lost', 'invalid', 'stuck'].includes(p.stage)) head = "Can't plan from this position";
   if (p.toks) { let cur = -1; seq = p.toks.map((t, j) => { const d = (GD.tr && !GD.tr.pending.length) || p.pre[j] <= doneN && (j === 0 || p.pre[j] > p.pre[j - 1] || p.pre[j] < doneN); if (!d && cur < 0) cur = j; return tok(t, j, d, j === cur); }).join(''); }
-  else if (p.moves && p.moves.length) seq = toGroups(p.moves.join(' ')).map((g, i) => tok(gName(g), i, i < doneN, i === doneN)).join('');
+  else if (p.moves && p.moves.length) {
+    const shown = p.shown || p.moves;
+    seq = (p.rot ? `<span class="mv rot ${doneN > 0 || GD.hold === p.hold && doneN > 0 ? 'done' : 'cur'}">${esc(p.rot)}</span>` : '')
+      + toGroups(shown.join(' ')).map((g, i) => tok(gName(g), i, i < doneN, i === doneN && !(p.rot && doneN === 0))).join('');
+  }
   return `<div class="guide${GD.busy ? ' busy' : ''}" aria-live="polite"><p class="gd-h"><span class="gd-stage">${STAGE[p.stage] || 'Guide'}</span> ${head}</p>${seq ? `<div class="scr live gd-seq">${seq}</div>` : ''}${note ? `<p class="hint gd-note">${note}</p>` : ''}</div>`;
 }
 function guidePaint() { const el = document.querySelector('.guide'); if (el) el.outerHTML = guidePanelHTML() || '<div class="guide" hidden></div>'; else if (guideOn() && GD.used && typeof timerUpdate === 'function' && timerActive()) timerUpdate(); }
@@ -6376,7 +6404,7 @@ const FAQ = [
       <ul><li><b>Cross:</b> the shortest white cross, usually 5 to 8 moves. Hold white on the bottom and green in front.</li>
       <li><b>F2L:</b> the pair that's quickest to solve next and its moves, plus how many moves the other pairs would take. It sticks to R, U and L turns where that costs at most a couple of extra moves, and only uses B when nothing else is close.</li>
       <li><b>OLL and PLL:</b> the case and your chosen algorithm, with the top-layer turn to do first.</li></ul>
-      <p>Moves you've done grey out. If you go a different way, it works out a new plan from wherever the cube is. The moves are named for holding green in front, so if you rotate the cube, follow the face names as if you hadn't. Guided solves are saved with a <b>G</b> tag and don't count as PBs; for clean averages, practise them in their own session.</p>` },
+      <p>Moves you've done grey out. If you go a different way, it works out a new plan from wherever the cube is. For each pair it picks how to hold the cube, the way solvers rotate to bring a pair to the front: when that's easier it shows a rotation first (<b>y</b>, <b>y'</b> or <b>y2</b>), then names the moves from your new angle, and keeps track of how you're holding it for the next steps. Start the solve with green in front. Guided solves are saved with a <b>G</b> tag and don't count as PBs; for clean averages, practise them in their own session.</p>` },
     { id: 'rotations', q: 'How are cube rotations counted?', a: `
       <p>The gyro in your smart cube tracks how you hold it. A rotation counts when the cube settles into a new position (turned 90° or 180°) for about a fifth of a second. Wrist tilts, regrips and the wobble from turning don't count.</p>
       <ul><li><b>y</b> is turning the cube about the vertical axis (your cross on the bottom); <b>x/z</b> is tipping it forwards or sideways.</li>
