@@ -433,6 +433,11 @@ body.tm-focusing #main { touch-action: none; -webkit-user-select: none; user-sel
 .btlog { margin-top: 24px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px } .btlog summary { cursor: pointer; font-weight: 600; color: var(--muted) }
 .btlog pre { max-height: 260px; overflow: auto; font-size: 11px; line-height: 1.45; background: var(--bg); padding: 8px; border-radius: 8px; white-space: pre-wrap; word-break: break-all; margin: 8px 0 0 }
 .exp-btns { display: flex; flex-direction: column; gap: 6px; align-items: stretch } .exp-btns button { text-align: left }
+.guide { width: 100%; max-width: 720px; margin: 10px auto 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--surface) 70%, transparent); text-align: left }
+.guide.busy { opacity: .75 } .gd-h { margin: 0 0 8px; font-size: 14px; color: var(--muted) } .gd-h b { color: var(--ink) }
+.gd-stage { display: inline-block; margin-right: 6px; padding: 2px 9px; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 700; font-size: 12.5px; letter-spacing: .03em }
+.gd-seq { font-size: clamp(20px, 4.2vw, 30px); justify-content: flex-start } .gd-note { margin: 6px 0 0 }
+.gtag { font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); vertical-align: 2px }
 .nocase { text-transform: none; letter-spacing: 0 }
 .ai-raw { white-space: pre-wrap; margin: 0 } .ai-by { margin: 0 }
 .lt-actions { margin-top: 10px; justify-content: flex-start }
@@ -544,7 +549,7 @@ button, a, .rb-s, [data-case-open] { touch-action: manipulation; -webkit-tap-hig
         <div class="exp-btns"><button class="ghost small" data-exp="csv">Export this session (CSV)</button><button class="ghost small" data-exp="one">Export this session (Cubest file)</button><button class="ghost small" data-exp="all">Back up all sessions</button><button class="ghost small" data-exp="import">Import a Cubest file</button></div>
         <input type="file" id="imp-file" accept=".json,application/json" hidden>
         <p class="pop-h">Troubleshooting</p><button class="ghost small" data-sm="copylog">Copy Bluetooth log</button>
-        <p class="hint appver">Version 2026-11-17 20:41</p>
+        <p class="hint appver">Version 2026-12-02 23:21</p>
       </div></div>
   </div>
 </div></header>
@@ -3786,7 +3791,7 @@ const SmartCube = (() => {
     if (!mac) { mac = model.defaultMac(name); if (mac) macSrc = 'guessed from name'; }
     log(`address ${mac || 'none'} (${macSrc || 'unknown'})`);
     if (!mac || !MAC_RE.test(mac)) { emit('needMac', { name }); throw new Error('need-mac'); }
-    device.addEventListener('gattserverdisconnected', () => { log('disconnected'); emit('status', { state: 'disconnected', name }); });
+    device.addEventListener('gattserverdisconnected', () => { log('disconnected'); if (reconnecting) return; emit('status', { state: 'disconnected', name }); });
     const gatt = await device.gatt.connect(); log('gatt connected');
     if (kind === 'gan') {
       let gen = null, svc = null;
@@ -3796,8 +3801,9 @@ const SmartCube = (() => {
       chrRead = await svc.getCharacteristic(GAN.GEN[gen].STATE); chrWrite = await svc.getCharacteristic(GAN.GEN[gen].CMD);
       log(`read chr [${props(chrRead)}] · write chr [${props(chrWrite)}]`);
       const K = name.startsWith('AiCube') ? [5, 18, 2, 69, 2, 1, 41, 86, 18, 120, 18, 118, 129, 1, 8, 3] : GAN.KEY, IV = name.startsWith('AiCube') ? [1, 68, 40, 6, 134, 33, 34, 40, 81, 5, 8, 49, 130, 2, 33, 6] : GAN.IV;
-      codec = myCodec(mac, K, IV); myMac = mac; ganSerial = -1; ganInit = false; myNotes = 0; myTypes = {}; myGot = false; badCount = 0;
+      codec = myCodec(mac, K, IV); myMac = mac; ganSerial = -1; ganInit = false; myNotes = 0; myTypes = {}; myGot = false; badCount = 0; ganName = name;
       chrRead.addEventListener('characteristicvaluechanged', ev => onGan(bytes(ev.target.value), name, myMac));
+      startWatchdog();
       await chrRead.startNotifications(); log('notifications on');
       await sleep(300);
       const send = async r => { if (!(await gattWrite(chrWrite, new Uint8Array(codec.encode(r)), `${r[0].toString(16)}/${(r[1] || 0).toString(16)}`))) throw new Error('write failed'); };
@@ -3858,8 +3864,46 @@ const SmartCube = (() => {
   }
   let badCount = 0, myGot = false, myNotes = 0, myTypes = {}, myMac = '';
   function myAsk() { if (!mySend || !device || !device.gatt.connected) return; myLastAsk = performance.now(); if (kind === 'gan') { mySend(ganCmd(ganGen, 'facelets')).catch(() => {}); return; } const r = new Array(20).fill(0); r[0] = 163; mySend(r).catch(() => {}); }
-  let ganGen = null, ganSerial = -1, ganInit = false;
+  let ganGen = null, ganSerial = -1, ganInit = false, ganName = '', ganResync = false;
+  // ---- stall watchdog: the i4 streams gyro ~10 times a second, so silence means its messages stopped
+  let lastNote = 0, recentNotes = 0, stall = 0, reconnecting = false, wdTimer = 0, beatT = 0;
+  function startWatchdog() {
+    clearInterval(wdTimer); lastNote = performance.now(); stall = 0; beatT = performance.now(); recentNotes = 0;
+    wdTimer = setInterval(async () => {
+      if (!device || kind !== 'gan') return clearInterval(wdTimer);
+      const now = performance.now();
+      if (now - beatT > 15000) { log(`last 15s: ${recentNotes} messages`); recentNotes = 0; beatT = now; }
+      if (reconnecting || !device.gatt.connected || (myTypes.gyro || 0) < 20) return;
+      const gap = now - lastNote;
+      if (gap < 1500) { stall = 0; return; }
+      if (gap > 3000 && stall === 0) {
+        stall = 1; log(`no messages for ${(gap / 1000).toFixed(1)}s: re-enabling notifications`);
+        try { await chrRead.stopNotifications(); } catch (e) {}
+        try { await chrRead.startNotifications(); } catch (e) { log('startNotifications: ' + (e && e.message)); }
+        ganResync = true; myAsk();
+      } else if (gap > 6000 && stall === 1) { stall = 2; ganReconnect(); }
+      else if (gap > 20000 && stall === 2) { stall = 3; log('cube still silent after reconnecting'); emit('stalled'); }
+    }, 1000);
+  }
+  async function ganReconnect() {
+    reconnecting = true; log('still silent: reconnecting');
+    try {
+      try { device.gatt.disconnect(); } catch (e) {}
+      await sleep(400);
+      const gatt = await device.gatt.connect();
+      const svc = await gatt.getPrimaryService(GAN.GEN[ganGen].SERVICE);
+      chrRead = await svc.getCharacteristic(GAN.GEN[ganGen].STATE); chrWrite = await svc.getCharacteristic(GAN.GEN[ganGen].CMD);
+      chrRead.addEventListener('characteristicvaluechanged', ev => onGan(bytes(ev.target.value), ganName, myMac));
+      await chrRead.startNotifications(); await sleep(250);
+      ganResync = true; reconnecting = false; lastNote = performance.now(); log('reconnected');
+      myAsk(); setTimeout(myAsk, 600);
+    } catch (e) {
+      reconnecting = false; log('reconnect failed: ' + (e && e.message));
+      if (!device.gatt.connected) emit('status', { state: 'disconnected', name: ganName });
+    }
+  }
   function onGan(raw, name, mac) {
+    lastNote = performance.now(); recentNotes++;
     const dec = codec.decode(raw), ev = ganParse(ganGen, dec);
     myNotes++; myTypes[ev.type] = (myTypes[ev.type] || 0) + 1;
     if (myNotes <= 8 || (ev.type === 'unknown' && myTypes.unknown <= 6) || (ev.type === 'other' && myTypes.other <= 4)) log(`notify #${myNotes} len ${raw.length} → ${ev.type}${ev.code != null ? ' 0x' + ev.code.toString(16) : ''}${ev.move ? ' ' + ev.move : ''}${ev.serial != null ? ' #' + ev.serial : ''} (decoded ${hex(dec).slice(0, 24)})`);
@@ -3873,6 +3917,7 @@ const SmartCube = (() => {
     if (ev.type === 'gyro') { emit('gyro', ev.q); return; }
     if (ev.type === 'facelets') {
       if (!ganInit) { ganInit = true; ganSerial = ev.serial; emit('facelets', ev.facelets); }
+      else if (ganResync) { ganResync = false; log(`back in sync after a gap (turn #${ev.serial})`); ganSerial = ev.serial; emit('report', ev.facelets); }
       else if (ev.serial === ganSerial) emit('report', ev.facelets);
       return;
     }
@@ -3947,7 +3992,7 @@ const SmartCube = (() => {
     if (moves.length) emit('moves', moves);
     emit('report', qyParseFacelet(msg.slice(7, 34))); // the cube's own state after these turns
   }
-  async function disconnect() { clearInterval(myTimer); mySend = null; try { device && device.gatt.connected && device.gatt.disconnect(); } catch (e) {} device = null; }
+  async function disconnect() { clearInterval(myTimer); clearInterval(wdTimer); reconnecting = false; mySend = null; try { device && device.gatt.connected && device.gatt.disconnect(); } catch (e) {} device = null; }
   const on = (ev, fn) => { handlers[ev] = fn; };
   const forgetMac = n => { try { localStorage.removeItem(macKey(n)); } catch (e) {} };
 
@@ -4446,10 +4491,12 @@ SmartCube.on('report', f => {
   if (!SM.synced || SM.sync || !SM.C) return;
   const want = CubeSync.apply(SM.C, f); if (!want) return;
   if (want === Detect.toFacelets(SM.st)) return;
+  SmartCube.log(`auto-corrected from the cube's own state (timer ${typeof TM !== 'undefined' ? TM.phase : '?'})`);
   SM.st = Detect.fromFacelets(want); SM.resyncs++; animReset();
   onState();
 });
 SmartCube.on('lost', () => { SM.lostMsgs++; });
+SmartCube.on('stalled', () => toast("Your cube stopped sending turns. Turn it off and on, then connect again"));
 SmartCube.on('mac', m => { SM.mac = m; try { updatePill(); } catch (e) {} });
 SmartCube.on('needMac', ({ name }) => { SM.needMac = true; SM.macFor = name; SM.conn = 'idle'; SM.err = ''; if ($('#main').dataset.v !== 'smart') { location.hash = '#smart'; toast("Enter your cube's address to connect"); } rerenderSmart(); });
 SmartCube.on('badMac', ({ name, mac, silent }) => {
@@ -4810,7 +4857,7 @@ function resultHTML() {
     <div class="tm-result-fg">
       <div id="tm-clock" class="clock ${SM.conn === 'connected' ? '' : 'mzone'}">${L.pen === 'DNF' ? 'DNF' : fmtS(solveTime(L)) + (L.pen ? '+' : '')}</div>
       ${C && C.solve === L && (C.pb || C.avgs.length) ? `<div class="pbrow">${C.pb ? `<span class="pb">New PB!</span>${C.prev != null ? `<span class="pbprev">previous best ${fmtS(C.prev)}</span>` : ''}` : ''}${C.avgs.map(a => `<span class="pb small">New ${a} PB</span>`).join('')}</div>` : ''}
-      <p class="tm-sub">${L.manual ? 'Timed manually' : ''}${turns ? `${(turns / (L.t / 1000)).toFixed(2)} TPS · ${turns} turns` : ''}${L.rot ? ` · ${L.rot.length} rotation${L.rot.length === 1 ? '' : 's'}` : ''}${rec != null ? ` · ${Math.round(rec * 100)}% recognition` : ''}</p>
+      <p class="tm-sub">${L.guided ? 'Guided solve · ' : ''}${L.manual ? 'Timed manually' : ''}${turns ? `${(turns / (L.t / 1000)).toFixed(2)} TPS · ${turns} turns` : ''}${L.rot ? ` · ${L.rot.length} rotation${L.rot.length === 1 ? '' : 's'}` : ''}${rec != null ? ` · ${Math.round(rec * 100)}% recognition` : ''}</p>
       ${resultBarHTML(L)}
       ${aiAutoOn() || L.ai ? aiMiniHTML(L) : ''}
       <div class="row tm-actions"><button class="primary" data-open="${i}">Analysis</button><button class="ghost small ${L.pen === 2000 ? 'on' : ''}" data-tm="p2">+2</button><button class="ghost small ${L.pen === 'DNF' ? 'on' : ''}" data-tm="dnf">DNF</button><button class="ghost small" data-tm="del">Delete</button></div>
@@ -4822,6 +4869,7 @@ function timerMainHTML() {
       <p class="tm-focus-msg">${TM.phase === 'running' ? '&nbsp;' : 'You can start!'}</p>
       ${TM.manual ? '' : cubeSlot('tm')}
       <div class="tm-clock ${TM.phase} ${TM.manual ? 'mzone' : ''}"><div id="tm-clock" class="clock ${TM.hold === 1 ? 'holding' : TM.hold === 2 ? 'armed' : ''}">${clockText()}</div><p class="tm-status">${focusStatus()}</p></div>
+      ${typeof guidePanelHTML === 'function' ? guidePanelHTML() : ''}
       <div class="tm-abort">${TM.manual ? (TM.phase === 'running' ? `<span class="hint">Tap anywhere or press any key to stop · Esc aborts</span>` : `<button class="ghost small" data-tm="abort">Cancel</button>`) : TM.abortShow ? `<button class="ghost tm-abortbtn" data-tm="abort">Abort ${TM.phase === 'running' ? 'solve' : 'attempt'}</button>` : `<span class="hint">Tap or press Esc for abort</span>`}</div>
     </div>`;
   const showResult = TM.showResult && TM.last && SOLVES.includes(TM.last);
@@ -4868,7 +4916,7 @@ function sideHTML() {
       <p class="hint side-note">Stage averages: last 12 solves${rotAvg(S) ? ` · F2L rotations ${rotAvg(S).f2l.toFixed(1)} avg, ${rotAvg(S).total.toFixed(1)} per solve` : ''}</p>
       <div class="tm-list" role="table" aria-label="Solves in this session">
         <div class="tl-row head" role="row"><span>#</span><span>Time</span><span>ao5</span></div>
-        ${rows.length ? rows.map(({ s, i, ao5 }) => `<button class="tl-row ${s === TM.last && TM.showResult ? 'cur' : ''}" role="row" data-open="${i}"><span>${i + 1}</span><b>${s.pen === 'DNF' ? 'DNF' : fmtS(solveTime(s)) + (s.pen ? '+' : '')}</b><span>${ao5 == null ? '' : fmtS(ao5)}</span></button>`).join('') : `<p class="hint">No solves in this session yet.</p>`}
+        ${rows.length ? rows.map(({ s, i, ao5 }) => `<button class="tl-row ${s === TM.last && TM.showResult ? 'cur' : ''}" role="row" data-open="${i}"><span>${i + 1}</span><b>${s.pen === 'DNF' ? 'DNF' : fmtS(solveTime(s)) + (s.pen ? '+' : '')}${s.guided ? ' <small class="gtag" title="Solved with the Guide">G</small>' : ''}</b><span>${ao5 == null ? '' : fmtS(ao5)}</span></button>`).join('') : `<p class="hint">No solves in this session yet.</p>`}
       </div>
       ${S.length ? `<button class="ghost small" data-tm="clear">${TM.clearArm ? 'Tap again to clear all solves' : 'Clear session'}</button>` : ''}
     </div>`;
@@ -4879,7 +4927,8 @@ function renderTimer() {
   return `<section class="intro tm-intro"><div><h1>Timer</h1>
     <p class="helprow">${helpLink('timer')}${helpLink('splits', 'Splits and stats')}${helpLink('analysis', 'Analysing a solve')}</p></div>
     <div class="tm-togs"><label class="tog"><input type="checkbox" id="tm-insp" ${TM.inspection ? 'checked' : ''}> 15s inspection</label>
-    <label class="tog ai-tog"><input type="checkbox" id="tm-aiauto" ${aiAutoOn() ? 'checked' : ''}> <span class="ai-spark" aria-hidden="true">✦</span> AI analysis after each solve</label></div></section>
+    <label class="tog ai-tog"><input type="checkbox" id="tm-aiauto" ${aiAutoOn() ? 'checked' : ''}> <span class="ai-spark" aria-hidden="true">✦</span> AI analysis after each solve</label>
+    <label class="tog" title="Shows the best CFOP solution while you solve (smart cube)"><input type="checkbox" id="tm-guide" ${guideChecked() ? 'checked' : ''}> Guide: show the best next moves</label></div></section>
     <div class="tm-layout"><aside class="tm-side ${TM.sideOpen ? 'open' : ''}" id="tm-side" aria-label="Session and solves">${sideHTML()}</aside>
       <div class="tm-stage"><div id="tm-main">${timerMainHTML()}</div></div></div>`;
 }
@@ -4901,6 +4950,15 @@ const startTick = () => { if (!TM.raf) TM.raf = requestAnimationFrame(tick); };
 const timerActive = () => $('#main').dataset.v === 'timer';
 function timerOnMove(m, now) {
   if (!timerActive()) return;
+  const ph0 = TM.phase;
+  try { timerOnMove0(m, now); } finally { if (TM.phase !== ph0) try { SmartCube.log(`timer: ${ph0} → ${TM.phase}`); } catch (e) {} }
+  try {
+    const live = ['inspect', 'ready', 'running'].includes(TM.phase);
+    if (live && !['inspect', 'ready', 'running'].includes(ph0)) guideStart();   // scramble just finished
+    else if (live) guideOnMove(m);
+  } catch (e) {}
+}
+function timerOnMove0(m, now) {
   if (TM.phase === 'needSolved') return;
   if (TM.phase === 'scrambling') {
     TM.showResult = false;
@@ -4933,6 +4991,7 @@ function finishSolve(now) {
   const t = Math.round(now - TM.t0);
   let a = null; try { a = Analyze.analyze(TM.states, TM.times, TM.moves); } catch (e) { a = null; }
   const s = { t, pen: TM.penaltyInspect || 0, d: Date.now(), scr: TM.scramble, a, cube: SM.name, mv: TM.moves.join(' '), ts: TM.times.slice(1).map(x => Math.round(x - TM.t0)) };
+  if (guideUsed()) { s.guided = true; guideReset(); }
   if (TM.rot) {
     Rot.tick(TM.rot, now);
     s.rot = a && a.bottom ? Rot.label(TM.rot.list, a.bottom) : TM.rot.list.map(r => ({ t: r.t, a: r.a === 'tilt' ? 'x/z' : r.a }));
@@ -4944,11 +5003,12 @@ function finishSolve(now) {
 }
 // shared by smart-cube and manual solves: save, celebrate, analyse, next scramble
 function saveNewSolve(s) {
+  try { SmartCube.log(`solve saved: ${(s.t / 1000).toFixed(2)}s, ${s.mv ? s.mv.split(' ').length : 0} turns`); } catch (e) {}
   const prevBest = SOLVES.length ? Math.min(...SOLVES.map(solveTime)) : null, prevAo5 = bestAvg(SOLVES, 5), prevAo12 = bestAvg(SOLVES, 12);
   SOLVES.push(s); saveSolves(); TM.last = s;
-  const t2 = solveTime(s), pb = prevBest != null && t2 < prevBest, avgs = [];
-  if (prevAo5 != null && prevAo5 !== Infinity && avgOf(SOLVES, 5) < prevAo5) avgs.push('ao5');
-  if (prevAo12 != null && prevAo12 !== Infinity && avgOf(SOLVES, 12) < prevAo12) avgs.push('ao12');
+  const t2 = solveTime(s), pb = prevBest != null && t2 < prevBest && !s.guided, avgs = [];
+  if (!s.guided && prevAo5 != null && prevAo5 !== Infinity && avgOf(SOLVES, 5) < prevAo5) avgs.push('ao5');
+  if (!s.guided && prevAo12 != null && prevAo12 !== Infinity && avgOf(SOLVES, 12) < prevAo12) avgs.push('ao12');
   TM.celebrate = { solve: s, pb, prev: pb ? prevBest : null, avgs }; TM.showResult = true;
   setTimeout(() => { window.scrollTo(0, 0); confetti(pb ? 'big' : avgs.length ? 'medium' : 'small'); }, 40);
   recordFromSolve(s);
@@ -5068,7 +5128,7 @@ document.addEventListener('pointerup', e => { if (e.pointerType !== 'touch' && m
 const focusPhase = () => ['inspect', 'ready', 'running'].includes(TM.phase);
 function abortSolve() {
   if (!focusPhase()) return;
-  clearTimeout(TM.abortT); TM.abortShow = false; TM.rot = null; TM.manual = false; TM.hold = 0; TM.armInsp = false; clearTimeout(TM.holdT); TM.states = []; TM.times = []; TM.moves = [];
+  clearTimeout(TM.abortT); TM.abortShow = false; TM.rot = null; try { guideReset(); } catch (e) {} TM.manual = false; TM.hold = 0; TM.armInsp = false; clearTimeout(TM.holdT); TM.states = []; TM.times = []; TM.moves = [];
   TM.showResult = false; startScramble(true); timerUpdate(); toast('Solve aborted. Not saved');
 }
 document.addEventListener('click', e => {
@@ -5595,6 +5655,216 @@ function aiMiniHTML(s) {
   return '';
 }
 
+// ---------- Guide: the best CFOP solution from the cube's current state, white cross on the bottom ----------
+// The search runs on "reference stickers": one sticker per piece is enough to know where the piece is and how it
+// is turned. Moves are facelet permutations taken from the cube simulator, so there are no hand-written tables.
+// Frame: the solver's view (white bottom, yellow top, green front) in Kociemba facelet order URFDLB.
+
+// Pure engine: runs in a Web Worker (or on the page if workers aren't available). `PERM[m][i]` = where the sticker
+// at facelet i goes after move m (18 moves: U U2 U' R … B').
+function GuideEngine(PERM) {
+  const MOVES = []; 'URFDLB'.split('').forEach(f => ['', '2', "'"].forEach(s => MOVES.push(f + s)));
+  const FACE = m => 'URFDLB'.indexOf(MOVES[m][0]);
+  const OPP = [3, 4, 5, 0, 1, 2];
+  const CF = [[8, 9, 20], [6, 18, 38], [0, 36, 47], [2, 45, 11], [29, 26, 15], [27, 44, 24], [33, 53, 42], [35, 17, 51]];
+  const EF = [[5, 10], [7, 19], [3, 37], [1, 46], [32, 16], [28, 25], [30, 43], [34, 52], [23, 12], [21, 41], [50, 39], [48, 14]];
+  const EDGE_F = EF.flat(), CORN_F = CF.flat();
+  const eIdx = new Int8Array(54).fill(-1), cIdx = new Int8Array(54).fill(-1);
+  EDGE_F.forEach((f, i) => eIdx[f] = i); CORN_F.forEach((f, i) => cIdx[f] = i);
+  // moves on compact edge-sticker (24) and corner-sticker (24) indices
+  const eMv = MOVES.map((_, m) => Int8Array.from(EDGE_F, f => eIdx[PERM[m][f]]));
+  const cMv = MOVES.map((_, m) => Int8Array.from(CORN_F, f => cIdx[PERM[m][f]]));
+  // cross: the white (D) sticker of edges DF, DR, DB, DL; slots: corner's white sticker + the pair edge's F/B sticker
+  const CROSS_HOME = [28, 32, 34, 30].map(f => eIdx[f]);                    // DF DR DB DL
+  const SLOTS = [                                                            // name, corner white sticker, edge sticker
+    { name: 'front-right', c: 29, e: 23 }, { name: 'front-left', c: 27, e: 21 },
+    { name: 'back-left', c: 33, e: 50 }, { name: 'back-right', c: 35, e: 48 },
+  ].map(s => ({ name: s.name, c: cIdx[s.c], e: eIdx[s.e] }));
+  // breadth-first distance tables
+  const crossKey = a => ((a[0] * 24 + a[1]) * 24 + a[2]) * 24 + a[3];
+  const crossD = new Uint8Array(331776).fill(255);
+  { let fr = [CROSS_HOME.slice()]; crossD[crossKey(fr[0])] = 0;
+    for (let d = 0; fr.length; d++) { const nx = []; for (const s of fr) for (let m = 0; m < 18; m++) { const t = s.map(x => eMv[m][x]), k = crossKey(t); if (crossD[k] === 255) { crossD[k] = d + 1; nx.push(t); } } fr = nx; } }
+  const F2L_MOVES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 12, 13, 14, 15, 16, 17];      // everything but D
+  const NO_B = F2L_MOVES.filter(m => MOVES[m][0] !== 'B');
+  const RUL = F2L_MOVES.filter(m => 'RUL'.includes(MOVES[m][0]));
+  const pairD = SLOTS.map(sl => {
+    const T = new Uint8Array(576).fill(255); let fr = [[sl.c, sl.e]]; T[sl.c * 24 + sl.e] = 0;
+    for (let d = 0; fr.length; d++) { const nx = []; for (const [c, e] of fr) for (const m of F2L_MOVES) { const c2 = cMv[m][c], e2 = eMv[m][e], k = c2 * 24 + e2; if (T[k] === 255) { T[k] = d + 1; nx.push([c2, e2]); } } fr = nx; }
+    return T;
+  });
+  // where each tracked sticker is, from a facelet string (letters = the face whose colour the sticker has)
+  function locate(f) {
+    const findEdge = (a, b, want) => { for (const [x, y] of EF) { if (f[x] === a && f[y] === b) return want === 0 ? x : y; if (f[x] === b && f[y] === a) return want === 0 ? y : x; } return -1; };
+    const findCorner = (cols, want) => { for (const t of CF) { const got = t.map(i => f[i]); if (got.slice().sort().join('') === cols.slice().sort().join('')) return t[got.indexOf(cols[want])]; } return -1; };
+    const cross = [['D', 'F'], ['D', 'R'], ['D', 'B'], ['D', 'L']].map(([a, b]) => eIdx[findEdge(a, b, 0)]);
+    const pairs = [['D', 'F', 'R', 'F', 'R'], ['D', 'L', 'F', 'F', 'L'], ['D', 'B', 'L', 'B', 'L'], ['D', 'R', 'B', 'B', 'R']]
+      .map(([d, x, y, e1, e2]) => ({ c: cIdx[findCorner([d, x, y], 0)], e: eIdx[findEdge(e1, e2, 0)] }));
+    return { cross, pairs };
+  }
+  const crossDone = st => st.cross.every((x, i) => x === CROSS_HOME[i]);
+  const slotDone = (st, k) => st.pairs[k].c === SLOTS[k].c && st.pairs[k].e === SLOTS[k].e;
+  function crossSolution(st) {
+    let cur = st.cross.slice(), out = [];
+    const order = [4, 5, 3, 6, 7, 8, 0, 1, 2, 9, 10, 11, 12, 13, 14, 15, 16, 17]; // prefer R, F, U, D, L, B
+    for (let guard = 0; crossD[crossKey(cur)] > 0 && guard < 12; guard++) {
+      const d = crossD[crossKey(cur)];
+      for (const m of order) { const t = cur.map(x => eMv[m][x]); if (crossD[crossKey(t)] === d - 1 && (!out.length || FACE(m) !== FACE(out[out.length - 1]))) { out.push(m); cur = t; break; } }
+    }
+    return out.map(m => MOVES[m]);
+  }
+  // IDA*: solve pair `k` while keeping the cross and every already-solved pair
+  function pairSolution(st, k, moveSet, maxDepth) {
+    const keep = [0, 1, 2, 3].filter(j => j !== k && slotDone(st, j));
+    const cr = st.cross.slice(), pc = [st.pairs[k].c, st.pairs[k].e], kp = keep.map(j => [st.pairs[j].c, st.pairs[j].e]);
+    const h = () => { let v = Math.max(crossD[crossKey(cr)], pairD[k][pc[0] * 24 + pc[1]]); for (let i = 0; i < kp.length; i++) v = Math.max(v, pairD[keep[i]][kp[i][0] * 24 + kp[i][1]]); return v; };
+    const path = []; let nodes = 0;
+    function dfs(g, bound, last) {
+      const hv = h(); if (hv === 0) return true;
+      if (g + hv > bound || ++nodes > 3e6) return false;
+      for (const m of moveSet) {
+        const f = FACE(m); if (f === last || (last >= 0 && OPP[f] === last && f > last)) continue;
+        const sc = cr.slice(), sp = pc.slice(), sk = kp.map(x => x.slice());
+        for (let i = 0; i < 4; i++) cr[i] = eMv[m][cr[i]];
+        pc[0] = cMv[m][pc[0]]; pc[1] = eMv[m][pc[1]];
+        for (const x of kp) { x[0] = cMv[m][x[0]]; x[1] = eMv[m][x[1]]; }
+        path.push(m);
+        if (dfs(g + 1, bound, f)) return true;
+        path.pop(); for (let i = 0; i < 4; i++) cr[i] = sc[i]; pc[0] = sp[0]; pc[1] = sp[1]; kp.forEach((x, i) => { x[0] = sk[i][0]; x[1] = sk[i][1]; });
+      }
+      return false;
+    }
+    for (let b = h(); b <= maxDepth; b++) if (dfs(0, b, -1)) return path.map(m => MOVES[m]);
+    return null;
+  }
+  // the best next step: cross first, then the shortest pair (fewer B and F turns breaks ties; B-free if it costs at most one move)
+  function plan(f) {
+    const st = locate(f);
+    if (st.cross.some(x => x < 0) || st.pairs.some(p => p.c < 0 || p.e < 0)) return { stage: 'invalid' };
+    if (!crossDone(st)) return { stage: 'cross', moves: crossSolution(st) };
+    const open = [0, 1, 2, 3].filter(k => !slotDone(st, k));
+    if (!open.length) return { stage: 'll' };
+    const cands = [];
+    // human-friendly: R, U and L turns if they cost at most 2 extra moves, then adding F (1 extra), else anything
+    const humanCost = mv => mv.length + 0.6 * mv.filter(m => m[0] === 'B').length + 0.35 * mv.filter(m => m[0] === 'F').length + 0.15 * mv.filter(m => m.endsWith('2') && m[0] !== 'U').length;
+    for (const k of open) {
+      const any = pairSolution(st, k, F2L_MOVES, 13); if (!any) continue;
+      const opts = [any];
+      const rul = pairSolution(st, k, RUL, any.length + 2); if (rul) opts.push(rul);
+      if (!rul || rul.length > any.length) { const nb = pairSolution(st, k, NO_B, any.length + 1); if (nb) opts.push(nb); }
+      opts.sort((a, b) => humanCost(a) - humanCost(b));
+      cands.push({ slot: SLOTS[k].name, moves: opts[0], cost: humanCost(opts[0]) });
+    }
+    cands.sort((a, b) => a.cost - b.cost);
+    return cands.length ? { stage: 'f2l', slot: cands[0].slot, moves: cands[0].moves, others: cands.slice(1).map(c => ({ slot: c.slot, n: c.moves.length })), done: 4 - open.length } : { stage: 'stuck' };
+  }
+  return { plan, MOVES };
+}
+
+// ---------- page side: tables from the simulator, the worker, and the live guide ----------
+const Guide = (() => {
+  const MOVES = []; 'URFDLB'.split('').forEach(f => ['', '2', "'"].forEach(s => MOVES.push(f + s)));
+  let perm = null, worker = null, local = null, seq = 0;
+  const pending = new Map();
+  function permTables() {
+    if (perm) return perm;
+    const ids = Array.from({ length: 54 }, (_, i) => String.fromCharCode(48 + i)).join('');
+    perm = MOVES.map(m => { const t = Detect.toFacelets(Cube.apply(Detect.fromFacelets(ids), m)), p = new Array(54); for (let j = 0; j < 54; j++) p[t.charCodeAt(j) - 48] = j; return p; });
+    return perm;
+  }
+  function ensure() {
+    if (worker || local) return;
+    const P = permTables();
+    try {
+      const src = `${GuideEngine.toString()}\nconst E = GuideEngine(${JSON.stringify(P)});\nonmessage = e => postMessage({ id: e.data.id, r: E.plan(e.data.f) });`;
+      worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+      worker.onmessage = e => { const cb = pending.get(e.data.id); pending.delete(e.data.id); if (cb) cb(e.data.r); };
+      worker.onerror = () => { worker = null; local = GuideEngine(P); };
+    } catch (e) { worker = null; local = GuideEngine(P); }
+  }
+  // facelets in the solver's frame (white bottom, green front): the cube model has white on top, so turn it over (z2)
+  function solverFacelets(st) {
+    const d = Cube.apply(Cube.clone(st), 'z2'), raw = Detect.toFacelets(d);
+    const map = {}; 'URFDLB'.split('').forEach((f, i) => { map[raw[i * 9 + 4]] = f; });
+    return raw.split('').map(c => map[c] || '?').join('');
+  }
+  function plan(st) {
+    ensure(); const f = solverFacelets(st), id = ++seq;
+    return new Promise(res => { if (local) { res(local.plan(f)); return; } pending.set(id, res); worker.postMessage({ id, f }); });
+  }
+  return { plan, solverFacelets, ensure };
+})();
+
+// ---------- Guide mode in the timer: shows the next step while you solve and follows your turns ----------
+const GD = { on: (() => { try { return localStorage.getItem('cfop-lab-guide') === '1'; } catch (e) { return false; } })(), plan: null, tr: null, busy: false, ver: 0, used: false };
+// hoisted helpers, safe to call before this part of the file has run (first paint)
+function guideChecked() { try { return GD.on; } catch (e) { return false; } }
+function guideUsed() { try { return GD.used; } catch (e) { return false; } }
+const guideOn = () => GD.on && SM.conn === 'connected';
+function guideReset() { GD.ver++; GD.plan = null; GD.tr = null; GD.busy = false; GD.used = false; }
+function guideStart() { guideReset(); if (guideOn()) { GD.used = true; guideReplan(); } }
+// the last layer: your chosen algorithm for the case, with the top-layer turn it needs first (and after, for PLL)
+function guideLL(st) {
+  const d = Detect.detect(st), disp = Cube.apply(Cube.clone(st), 'z2'), AUF = ['', 'U', 'U2', "U'"];
+  const topDone = c => { const f = Detect.toFacelets(c); return f.slice(0, 9).split('').every(x => x === f[4]); };
+  if (d.stage === 'solved') return { stage: 'done', moves: [] };
+  if (d.stage === 'auf') { for (const v of AUF.slice(1)) if (Detect.isSolved(Cube.apply(Cube.clone(disp), v))) return { stage: 'auf', moves: [v] }; }
+  if ((d.stage === 'oll' || d.stage === 'pll') && d.case) {
+    const alg = myAlg(d.case);
+    for (const u of AUF) for (const v of d.stage === 'pll' ? AUF : ['']) {
+      const full = [u, alg, v].filter(Boolean).join(' '), fo = faceOnly(full);
+      const after = Cube.apply(Cube.clone(disp), fo);
+      if (d.stage === 'oll' ? topDone(after) : Detect.isSolved(after)) {
+        const toks = full.split(' ').filter(Boolean), pre = toks.map((_, k) => faceOnly(toks.slice(0, k + 1).join(' ')).split(' ').filter(Boolean).length);
+        return { stage: d.stage, c: d.case, alg, moves: fo.split(' ').filter(Boolean), toks, pre, pre0: u, post: v };
+      }
+    }
+  }
+  return { stage: 'lost' };
+}
+async function guideReplan() {
+  const v = ++GD.ver; GD.busy = true; guidePaint();
+  const st = Cube.clone(SM.st);
+  let p = await Guide.plan(st);
+  if (v !== GD.ver) return;
+  if (p.stage === 'll') p = guideLL(st);
+  GD.plan = p; GD.tr = p.moves && p.moves.length ? makeTracker(p.moves.join(' ')) : null; GD.busy = false;
+  guidePaint();
+}
+// every turn: follow the plan; if you went another way (or finished the step), plan again from where the cube is
+function guideOnMove(m) {
+  if (!guideOn() || !GD.used) return;
+  if (!GD.tr || GD.busy) { guideReplan(); return; }
+  trackSeq(GD.tr, PHYS[m[0]] + m.slice(1));
+  if (GD.tr.pending.some(g => g.fix) || !GD.tr.pending.length) guideReplan();
+}
+function guidePanelHTML() {
+  if (!guideOn() || !GD.used || !['inspect', 'ready', 'running'].includes(TM.phase)) return '';
+  const p = GD.plan;
+  if (!p || (GD.busy && !p)) return `<div class="guide" aria-live="polite"><p class="gd-h">Working out the best solution…</p></div>`;
+  const STAGE = { cross: 'Cross', f2l: 'F2L', oll: 'OLL', pll: 'PLL', auf: 'Last turn', done: 'Solved', lost: 'Last layer', invalid: 'Guide', stuck: 'Guide' };
+  let head = '', seq = '', note = '';
+  const doneN = GD.tr ? GD.tr.done : 0;
+  const tok = (t, i, done, cur) => `<span class="mv ${done ? 'done' : cur ? 'cur' : ''}">${esc(t)}</span>`;
+  if (p.stage === 'cross') { head = `${p.moves.length ? `${p.moves.length} move${p.moves.length === 1 ? '' : 's'}` : 'Done'} · white on the bottom, green in front`; }
+  if (p.stage === 'f2l') { head = `Next pair: <b>${esc(p.slot)} slot</b> · ${p.moves.length} moves · ${p.done} of 4 done`; if (p.others && p.others.length) note = 'Other pairs: ' + p.others.map(o => `${o.slot} ${o.n}`).join(', '); }
+  if (p.stage === 'oll' || p.stage === 'pll') head = `<b>${esc(p.stage === 'oll' ? 'Case ' + String(p.c.id).replace(/^OLL\s*/, '') : p.c.id + ' perm')}</b>${p.c.name ? ' · ' + esc(p.c.name) : ''} · your algorithm${p.pre0 ? ` (turn the top ${esc(p.pre0)} first)` : ''}`;
+  if (p.stage === 'auf') head = 'Just turn the top layer';
+  if (p.stage === 'done') head = 'Solved';
+  if (['lost', 'invalid', 'stuck'].includes(p.stage)) head = "Can't plan from this position";
+  if (p.toks) { let cur = -1; seq = p.toks.map((t, j) => { const d = (GD.tr && !GD.tr.pending.length) || p.pre[j] <= doneN && (j === 0 || p.pre[j] > p.pre[j - 1] || p.pre[j] < doneN); if (!d && cur < 0) cur = j; return tok(t, j, d, j === cur); }).join(''); }
+  else if (p.moves && p.moves.length) seq = toGroups(p.moves.join(' ')).map((g, i) => tok(gName(g), i, i < doneN, i === doneN)).join('');
+  return `<div class="guide${GD.busy ? ' busy' : ''}" aria-live="polite"><p class="gd-h"><span class="gd-stage">${STAGE[p.stage] || 'Guide'}</span> ${head}</p>${seq ? `<div class="scr live gd-seq">${seq}</div>` : ''}${note ? `<p class="hint gd-note">${note}</p>` : ''}</div>`;
+}
+function guidePaint() { const el = document.querySelector('.guide'); if (el) el.outerHTML = guidePanelHTML() || '<div class="guide" hidden></div>'; else if (guideOn() && GD.used && typeof timerUpdate === 'function' && timerActive()) timerUpdate(); }
+document.addEventListener('change', e => {
+  if (e.target.id !== 'tm-guide') return;
+  GD.on = e.target.checked; try { localStorage.setItem('cfop-lab-guide', GD.on ? '1' : '0'); } catch (err) {}
+  if (GD.on && SM.conn !== 'connected') toast('Guide needs a connected smart cube');
+  if (GD.on && ['inspect', 'ready', 'running'].includes(TM.phase)) guideStart(); else guideReset();
+  timerUpdate();
+});
+
 // ---------- Live smart cube panel on the OLL / PLL tabs ----------
 CV_HOME.al = () => HOME;
 const visibleIn = (kind, c) => { const f = filt[kind]; return (f.g === 'All' || c.group === f.g) && (f.s < 0 || getS(c.id) === f.s); };
@@ -6101,6 +6371,12 @@ const FAQ = [
       <li><b>No key?</b> <b>Copy for AI chat</b> copies the same data and instructions, so you can paste them into Claude or Gemini yourself.</li></ul>
       <p><b>Analyse session</b> (under the session name) does the same for the whole session: stage averages with recognition and execution, then an AI look at your bottlenecks, slowest cases and what to practise first. It uses up to your last 50 solves.</p>
       <p>AI can get things wrong, so check its points against the reconstruction.</p>` },
+    { id: 'guide', q: 'What does the Guide do?', a: `
+      <p>Tick <b>Guide: show the best next moves</b> on the Timer (smart cube needed). After you scramble, a panel under the time shows the best way on from where your cube is, and follows your turns:</p>
+      <ul><li><b>Cross:</b> the shortest white cross, usually 5 to 8 moves. Hold white on the bottom and green in front.</li>
+      <li><b>F2L:</b> the pair that's quickest to solve next and its moves, plus how many moves the other pairs would take. It sticks to R, U and L turns where that costs at most a couple of extra moves, and only uses B when nothing else is close.</li>
+      <li><b>OLL and PLL:</b> the case and your chosen algorithm, with the top-layer turn to do first.</li></ul>
+      <p>Moves you've done grey out. If you go a different way, it works out a new plan from wherever the cube is. The moves are named for holding green in front, so if you rotate the cube, follow the face names as if you hadn't. Guided solves are saved with a <b>G</b> tag and don't count as PBs; for clean averages, practise them in their own session.</p>` },
     { id: 'rotations', q: 'How are cube rotations counted?', a: `
       <p>The gyro in your smart cube tracks how you hold it. A rotation counts when the cube settles into a new position (turned 90° or 180°) for about a fifth of a second. Wrist tilts, regrips and the wobble from turning don't count.</p>
       <ul><li><b>y</b> is turning the cube about the vertical axis (your cross on the bottom); <b>x/z</b> is tipping it forwards or sideways.</li>
@@ -6222,6 +6498,10 @@ document.addEventListener('click', async e => {
   const ev = INSTALL; INSTALL = null; installSync(); try { closePops(); } catch (err) {}
   ev.prompt(); try { await ev.userChoice; } catch (err) {}
 });
+
+// record app errors in the Bluetooth log, so a freeze on a device we can't test on can be traced
+addEventListener('error', e => { try { SmartCube.log(`APP ERROR: ${e.message} @ ${(e.filename || '').split('/').pop()}:${e.lineno}:${e.colno}`); } catch (err) {} });
+addEventListener('unhandledrejection', e => { try { const r = e.reason; SmartCube.log(`APP ERROR (promise): ${r && (r.stack || r.message) || r}`.slice(0, 400)); } catch (err) {} });
 
 </script>
 
