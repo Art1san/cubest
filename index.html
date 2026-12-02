@@ -549,7 +549,7 @@ button, a, .rb-s, [data-case-open] { touch-action: manipulation; -webkit-tap-hig
         <div class="exp-btns"><button class="ghost small" data-exp="csv">Export this session (CSV)</button><button class="ghost small" data-exp="one">Export this session (Cubest file)</button><button class="ghost small" data-exp="all">Back up all sessions</button><button class="ghost small" data-exp="import">Import a Cubest file</button></div>
         <input type="file" id="imp-file" accept=".json,application/json" hidden>
         <p class="pop-h">Troubleshooting</p><button class="ghost small" data-sm="copylog">Copy Bluetooth log</button>
-        <p class="hint appver">Version 2026-12-02 23:37</p>
+        <p class="hint appver">Version 2026-12-02 23:45</p>
       </div></div>
   </div>
 </div></header>
@@ -5808,6 +5808,16 @@ const Y1 = { R: 'F', F: 'L', L: 'B', B: 'R', U: 'U', D: 'D' }, Y1INV = { F: 'R',
 const yName = (h, m) => { let f = m[0]; for (let i = 0; i < ((h % 4) + 4) % 4; i++) f = Y1[f]; return f + m.slice(1); };
 const yBack = (h, m) => { let f = m[0]; for (let i = 0; i < ((h % 4) + 4) % 4; i++) f = Y1INV[f]; return f + m.slice(1); };
 const ROT_TOK = ['', 'y', 'y2', "y'"];
+// How you're holding the cube right now, from the gyro (the same orientation the 3D cube shows).
+// Returns { h, whiteDown } or null when there's no recent gyro data.
+function gyroHold() {
+  if (typeof G === 'undefined' || !G.live || !G.q0 || performance.now() - G.tLast > 1500) return null;
+  const q = Q.mul(Q.conj(G.q0), G.q), N = { U: [0, 1, 0], D: [0, -1, 0], R: [1, 0, 0], L: [-1, 0, 0], F: [0, 0, 1], B: [0, 0, -1] };
+  let up = null, front = null, bu = -9, bf = -9;
+  for (const [f, n] of Object.entries(N)) { const r = Q.rot(q, n); if (r[1] > bu) { bu = r[1]; up = f; } if (r[2] > bf) { bf = r[2]; front = f; } }
+  const whiteDown = up === 'D';   // the cube model has white on U, so yellow (D) up means white is on the bottom
+  return { whiteDown, h: whiteDown ? { F: 0, R: 1, B: 2, L: 3 }[PHYS[front]] : null };
+}
 const SLOT_NAMES = ['front-right', 'front-left', 'back-left', 'back-right'];
 const slotFor = (name, h) => SLOT_NAMES[(SLOT_NAMES.indexOf(name) + h) % 4];
 // pick the hold that makes these moves easiest (R, U, L; few F, B or D), counting the cost of rotating to it
@@ -5820,7 +5830,7 @@ function bestHold(moves, from, slot) {
   }
   return best;
 }
-function guideStart() { guideReset(); if (guideOn()) { GD.used = true; guideReplan(); } }
+function guideStart() { guideReset(); const gh = gyroHold(); if (gh && gh.h != null) GD.hold = gh.h; if (guideOn()) { GD.used = true; guideReplan(); } }
 // the last layer: your chosen algorithm for the case, with the top-layer turn it needs first (and after, for PLL)
 function guideLL(st) {
   const h = GD.hold || 0, d = Detect.detect(st), disp = Cube.apply(Cube.clone(st), ['z2', ROT_TOK[h]].filter(Boolean).join(' ')), AUF = ['', 'U', 'U2', "U'"];
@@ -5855,7 +5865,9 @@ async function guideReplan() {
 function guideOnMove(m) {
   if (!guideOn() || !GD.used) return;
   if (!GD.tr || GD.busy) { guideReplan(); return; }
-  if (GD.plan && GD.plan.hold != null) GD.hold = GD.plan.hold;   // once you turn, you're holding it the planned way
+  const gh = gyroHold();
+  if (gh && gh.h != null) GD.hold = gh.h;                                // the gyro says how you're holding it
+  else if (GD.plan && GD.plan.hold != null) GD.hold = GD.plan.hold;     // no gyro: assume you followed the rotation
   trackSeq(GD.tr, PHYS[m[0]] + m.slice(1));
   if (GD.tr.pending.some(g => g.fix) || !GD.tr.pending.length) guideReplan();
 }
@@ -5867,10 +5879,17 @@ function guidePanelHTML() {
   let head = '', seq = '', note = '';
   const doneN = GD.tr ? GD.tr.done : 0;
   const tok = (t, i, done, cur) => `<span class="mv ${done ? 'done' : cur ? 'cur' : ''}">${esc(t)}</span>`;
-  if (p.stage === 'cross') { head = `${p.moves.length ? `${p.moves.length} move${p.moves.length === 1 ? '' : 's'}` : 'Done'} · white on the bottom${p.hold ? '' : ', green in front'}`; }
+  // which way the moves are named: how you're holding it now (gyro), or the planned hold if we can't tell
+  const gh = gyroHold(), live = !!(gh && gh.h != null);
+  let frame = p.hold != null ? p.hold : GD.hold, rot = p.rot;
+  if (live && (p.stage === 'cross' || p.stage === 'f2l')) { frame = GD.hold; const need = p.stage === 'f2l' ? (p.hold - GD.hold + 4) % 4 : 0; rot = need && doneN === 0 ? ROT_TOK[need] : ''; }
+  const shownNow = p.moves && (p.stage === 'cross' || p.stage === 'f2l') ? p.moves.map(m => yName(frame, m)) : null;
+  if (gh && !gh.whiteDown) note = 'Hold the cube with white on the bottom.';
+  if (p.stage === 'cross') { head = `${p.moves.length ? `${p.moves.length} move${p.moves.length === 1 ? '' : 's'}` : 'Done'} · white on the bottom${frame ? '' : ', green in front'}`; }
   if (p.stage === 'f2l') {
-    head = `Next pair: <b>${p.rot ? `rotate ${esc(p.rot)}, then ` : ''}${esc(slotFor(p.slot, p.hold))} slot</b> · ${p.moves.length} moves · ${p.done} of 4 done`;
-    if (p.others && p.others.length) note = 'Other pairs (as you hold it now): ' + p.others.map(o => `${slotFor(o.slot, GD.hold)} ${o.n}`).join(', ');
+    head = rot ? `Next pair: <b>rotate ${esc(rot)}</b> to bring it to the <b>${esc(slotFor(p.slot, p.hold))}</b>${live ? ', or solve it from here' : ''} · ${p.moves.length} moves · ${p.done} of 4 done`
+      : `Next pair: <b>${esc(slotFor(p.slot, frame))} slot</b> · ${p.moves.length} moves · ${p.done} of 4 done`;
+    if (!note && p.others && p.others.length) note = 'Other pairs (as you hold it now): ' + p.others.map(o => `${slotFor(o.slot, GD.hold)} ${o.n}`).join(', ');
   }
   if (p.stage === 'oll' || p.stage === 'pll') head = `<b>${esc(p.stage === 'oll' ? 'Case ' + String(p.c.id).replace(/^OLL\s*/, '') : p.c.id + ' perm')}</b>${p.c.name ? ' · ' + esc(p.c.name) : ''} · your algorithm${p.pre0 ? ` (turn the top ${esc(p.pre0)} first)` : ''}`;
   if (p.stage === 'auf') head = 'Just turn the top layer';
@@ -5878,9 +5897,10 @@ function guidePanelHTML() {
   if (['lost', 'invalid', 'stuck'].includes(p.stage)) head = "Can't plan from this position";
   if (p.toks) { let cur = -1; seq = p.toks.map((t, j) => { const d = (GD.tr && !GD.tr.pending.length) || p.pre[j] <= doneN && (j === 0 || p.pre[j] > p.pre[j - 1] || p.pre[j] < doneN); if (!d && cur < 0) cur = j; return tok(t, j, d, j === cur); }).join(''); }
   else if (p.moves && p.moves.length) {
-    const shown = p.shown || p.moves;
-    seq = (p.rot ? `<span class="mv rot ${doneN > 0 || GD.hold === p.hold && doneN > 0 ? 'done' : 'cur'}">${esc(p.rot)}</span>` : '')
-      + toGroups(shown.join(' ')).map((g, i) => tok(gName(g), i, i < doneN, i === doneN && !(p.rot && doneN === 0))).join('');
+    // with a rotation pending (no gyro), name the moves for after the rotation; with the gyro, for how you hold it now
+    const shown = live ? (shownNow || p.shown || p.moves) : (rot ? p.moves.map(m => yName(p.hold, m)) : shownNow || p.shown || p.moves);
+    seq = (rot ? `<span class="mv rot ${doneN > 0 ? 'done' : 'cur'}">${esc(rot)}</span>` : '')
+      + toGroups(shown.join(' ')).map((g, i) => tok(gName(g), i, i < doneN, i === doneN && !(rot && doneN === 0))).join('');
   }
   return `<div class="guide${GD.busy ? ' busy' : ''}" aria-live="polite"><p class="gd-h"><span class="gd-stage">${STAGE[p.stage] || 'Guide'}</span> ${head}</p>${seq ? `<div class="scr live gd-seq">${seq}</div>` : ''}${note ? `<p class="hint gd-note">${note}</p>` : ''}</div>`;
 }
@@ -5892,6 +5912,17 @@ document.addEventListener('change', e => {
   if (GD.on && ['inspect', 'ready', 'running'].includes(TM.phase)) guideStart(); else guideReset();
   timerUpdate();
 });
+
+setInterval(() => {
+  try {
+    if (!guideOn() || !GD.used || !GD.plan || !['inspect', 'ready', 'running'].includes(TM.phase)) return;
+    const gh = gyroHold(); if (!gh || gh.h == null || gh.h === GD.hold) return;
+    GD.hold = gh.h;
+    const p = GD.plan;
+    if (['oll', 'pll', 'auf'].includes(p.stage) && (!GD.tr || GD.tr.done === 0)) { const np = guideLL(Cube.clone(SM.st)); GD.plan = np; GD.tr = np.moves && np.moves.length ? makeTracker(np.moves.join(' ')) : null; }
+    guidePaint();
+  } catch (e) {}
+}, 250);
 
 // ---------- Live smart cube panel on the OLL / PLL tabs ----------
 CV_HOME.al = () => HOME;
@@ -6404,7 +6435,7 @@ const FAQ = [
       <ul><li><b>Cross:</b> the shortest white cross, usually 5 to 8 moves. Hold white on the bottom and green in front.</li>
       <li><b>F2L:</b> the pair that's quickest to solve next and its moves, plus how many moves the other pairs would take. It sticks to R, U and L turns where that costs at most a couple of extra moves, and only uses B when nothing else is close.</li>
       <li><b>OLL and PLL:</b> the case and your chosen algorithm, with the top-layer turn to do first.</li></ul>
-      <p>Moves you've done grey out. If you go a different way, it works out a new plan from wherever the cube is. For each pair it picks how to hold the cube, the way solvers rotate to bring a pair to the front: when that's easier it shows a rotation first (<b>y</b>, <b>y'</b> or <b>y2</b>), then names the moves from your new angle, and keeps track of how you're holding it for the next steps. Start the solve with green in front. Guided solves are saved with a <b>G</b> tag and don't count as PBs; for clean averages, practise them in their own session.</p>` },
+      <p>Moves you've done grey out. If you go a different way, it works out a new plan from wherever the cube is. For each pair it picks how to hold the cube, the way solvers rotate to bring a pair to the front: when that's easier it shows a rotation first (<b>y</b>, <b>y'</b> or <b>y2</b>), then names the moves from your new angle, and keeps track of how you're holding it. With a gyro cube it reads how you're actually holding the cube (the same as the 3D view), so the move names always match your angle: rotations are suggestions, and if you solve a pair from where you are, the names are still right. If the 3D cube doesn't match how you hold it, tap <b>Reset view</b> while holding white on top and green in front. Guided solves are saved with a <b>G</b> tag and don't count as PBs; for clean averages, practise them in their own session.</p>` },
     { id: 'rotations', q: 'How are cube rotations counted?', a: `
       <p>The gyro in your smart cube tracks how you hold it. A rotation counts when the cube settles into a new position (turned 90° or 180°) for about a fifth of a second. Wrist tilts, regrips and the wobble from turning don't count.</p>
       <ul><li><b>y</b> is turning the cube about the vertical axis (your cross on the bottom); <b>x/z</b> is tipping it forwards or sideways.</li>
