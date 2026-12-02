@@ -438,6 +438,7 @@ body.tm-focusing #main { touch-action: none; -webkit-user-select: none; user-sel
 .gd-stage { display: inline-block; margin-right: 6px; padding: 2px 9px; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 700; font-size: 12.5px; letter-spacing: .03em }
 .gd-seq { font-size: clamp(20px, 4.2vw, 30px); justify-content: flex-start } .gd-note { margin: 6px 0 0 }
 .gtag { font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); vertical-align: 2px }
+.gd-ll select { font: inherit; font-size: 13px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--ink); margin-left: 4px }
 .nocase { text-transform: none; letter-spacing: 0 }
 .ai-raw { white-space: pre-wrap; margin: 0 } .ai-by { margin: 0 }
 .lt-actions { margin-top: 10px; justify-content: flex-start }
@@ -549,7 +550,7 @@ button, a, .rb-s, [data-case-open] { touch-action: manipulation; -webkit-tap-hig
         <div class="exp-btns"><button class="ghost small" data-exp="csv">Export this session (CSV)</button><button class="ghost small" data-exp="one">Export this session (Cubest file)</button><button class="ghost small" data-exp="all">Back up all sessions</button><button class="ghost small" data-exp="import">Import a Cubest file</button></div>
         <input type="file" id="imp-file" accept=".json,application/json" hidden>
         <p class="pop-h">Troubleshooting</p><button class="ghost small" data-sm="copylog">Copy Bluetooth log</button>
-        <p class="hint appver">Version 2026-12-02 23:45</p>
+        <p class="hint appver">Version 2026-12-02 23:57</p>
       </div></div>
   </div>
 </div></header>
@@ -4928,7 +4929,8 @@ function renderTimer() {
     <p class="helprow">${helpLink('timer')}${helpLink('splits', 'Splits and stats')}${helpLink('analysis', 'Analysing a solve')}</p></div>
     <div class="tm-togs"><label class="tog"><input type="checkbox" id="tm-insp" ${TM.inspection ? 'checked' : ''}> 15s inspection</label>
     <label class="tog ai-tog"><input type="checkbox" id="tm-aiauto" ${aiAutoOn() ? 'checked' : ''}> <span class="ai-spark" aria-hidden="true">✦</span> AI analysis after each solve</label>
-    <label class="tog" title="Shows the best CFOP solution while you solve (smart cube)"><input type="checkbox" id="tm-guide" ${guideChecked() ? 'checked' : ''}> Guide: show the best next moves</label></div></section>
+    <label class="tog" title="Shows the best CFOP solution while you solve (smart cube)"><input type="checkbox" id="tm-guide" ${guideChecked() ? 'checked' : ''}> Guide: show the best next moves</label>
+    ${guideChecked() ? `<label class="tog gd-ll">Last layer <select id="tm-guide-ll"><option value="1" ${guideLL2() ? '' : 'selected'}>Full OLL/PLL</option><option value="2" ${guideLL2() ? 'selected' : ''}>2-look</option></select></label>` : ''}</div></section>
     <div class="tm-layout"><aside class="tm-side ${TM.sideOpen ? 'open' : ''}" id="tm-side" aria-label="Session and solves">${sideHTML()}</aside>
       <div class="tm-stage"><div id="tm-main">${timerMainHTML()}</div></div></div>`;
 }
@@ -5796,9 +5798,10 @@ const Guide = (() => {
 })();
 
 // ---------- Guide mode in the timer: shows the next step while you solve and follows your turns ----------
-const GD = { on: (() => { try { return localStorage.getItem('cfop-lab-guide') === '1'; } catch (e) { return false; } })(), plan: null, tr: null, busy: false, ver: 0, used: false };
+const GD = { ll2: (() => { try { return localStorage.getItem('cfop-lab-guide-ll') === '2'; } catch (e) { return false; } })(), on: (() => { try { return localStorage.getItem('cfop-lab-guide') === '1'; } catch (e) { return false; } })(), plan: null, tr: null, busy: false, ver: 0, used: false };
 // hoisted helpers, safe to call before this part of the file has run (first paint)
 function guideChecked() { try { return GD.on; } catch (e) { return false; } }
+function guideLL2() { try { return GD.ll2; } catch (e) { return false; } }
 function guideUsed() { try { return GD.used; } catch (e) { return false; } }
 const guideOn = () => GD.on && SM.conn === 'connected';
 function guideReset() { GD.ver++; GD.plan = null; GD.tr = null; GD.busy = false; GD.used = false; GD.hold = 0; }
@@ -5837,6 +5840,21 @@ function guideLL(st) {
   const topDone = c => { const f = Detect.toFacelets(c); return f.slice(0, 9).split('').every(x => x === f[4]); };
   if (d.stage === 'solved') return { stage: 'done', moves: [] };
   if (d.stage === 'auf') { for (const v of AUF.slice(1)) if (Detect.isSolved(Cube.apply(Cube.clone(disp), v))) return { stage: 'auf', moves: [yBack(h, v)], shown: [v] }; }
+  // 2-look: edges then corners for OLL, corners then edges for PLL, with your chosen algorithms for each step
+  if (GD.ll2 && (d.stage === 'oll' || d.stage === 'pll') && d.case) {
+    const EDGES_ONLY = ['Ua', 'Ub', 'H', 'Z'];
+    const edgesUp = c => { const f = Detect.toFacelets(c); return [1, 3, 5, 7].every(i => f[i] === f[4]); };
+    let step = null;
+    if (d.stage === 'oll' && !d.case.twoLook) step = { look: 1, cands: EOC, ok: after => edgesUp(after), what: 'orient the edges' };
+    if (d.stage === 'pll' && !EDGES_ONLY.includes(d.case.id)) step = { look: 1, cands: ['T', 'Y', 'Aa'].map(id => PLL.find(c => c.id === id)).filter(Boolean), ok: after => { const x = Detect.detect(after); return x.stage === 'solved' || x.stage === 'auf' || (x.stage === 'pll' && x.case && EDGES_ONLY.includes(x.case.id)); }, what: 'solve the corners' };
+    if (step) for (const c of step.cands) for (const u of AUF) {
+      const alg = myAlg(c), full = [u, alg].filter(Boolean).join(' '), fo = faceOnly(full);
+      if (step.ok(Cube.apply(Cube.clone(disp), fo))) {
+        const toks = full.split(' ').filter(Boolean), pre = toks.map((_, k) => faceOnly(toks.slice(0, k + 1).join(' ')).split(' ').filter(Boolean).length);
+        return { stage: d.stage, c, alg, moves: fo.split(' ').filter(Boolean).map(m => yBack(h, m)), toks, pre, pre0: u, look: 1, what: step.what };
+      }
+    }
+  }
   if ((d.stage === 'oll' || d.stage === 'pll') && d.case) {
     const alg = myAlg(d.case);
     for (const u of AUF) for (const v of d.stage === 'pll' ? AUF : ['']) {
@@ -5844,7 +5862,8 @@ function guideLL(st) {
       const after = Cube.apply(Cube.clone(disp), fo);
       if (d.stage === 'oll' ? topDone(after) : Detect.isSolved(after)) {
         const toks = full.split(' ').filter(Boolean), pre = toks.map((_, k) => faceOnly(toks.slice(0, k + 1).join(' ')).split(' ').filter(Boolean).length);
-        return { stage: d.stage, c: d.case, alg, moves: fo.split(' ').filter(Boolean).map(m => yBack(h, m)), toks, pre, pre0: u, post: v };
+        const two = GD.ll2 ? { look: 2, what: d.stage === 'oll' ? 'orient the corners' : 'solve the edges' } : {};
+        return { stage: d.stage, c: d.case, alg, moves: fo.split(' ').filter(Boolean).map(m => yBack(h, m)), toks, pre, pre0: u, post: v, ...two };
       }
     }
   }
@@ -5891,7 +5910,10 @@ function guidePanelHTML() {
       : `Next pair: <b>${esc(slotFor(p.slot, frame))} slot</b> · ${p.moves.length} moves · ${p.done} of 4 done`;
     if (!note && p.others && p.others.length) note = 'Other pairs (as you hold it now): ' + p.others.map(o => `${slotFor(o.slot, GD.hold)} ${o.n}`).join(', ');
   }
-  if (p.stage === 'oll' || p.stage === 'pll') head = `<b>${esc(p.stage === 'oll' ? 'Case ' + String(p.c.id).replace(/^OLL\s*/, '') : p.c.id + ' perm')}</b>${p.c.name ? ' · ' + esc(p.c.name) : ''} · your algorithm${p.pre0 ? ` (turn the top ${esc(p.pre0)} first)` : ''}`;
+  if (p.stage === 'oll' || p.stage === 'pll') {
+    const nm = String(p.c.id).startsWith('EO') ? p.c.name : p.stage === 'oll' ? 'Case ' + String(p.c.id).replace(/^OLL\s*/, '') : p.c.id + ' perm';
+    head = `${p.look ? `<b>Step ${p.look} of 2:</b> ${esc(p.what)} · ` : ''}<b>${esc(nm)}</b>${p.c.name && !String(p.c.id).startsWith('EO') ? ' · ' + esc(p.c.name) : ''} · your algorithm${p.pre0 ? ` (turn the top ${esc(p.pre0)} first)` : ''}`;
+  }
   if (p.stage === 'auf') head = 'Just turn the top layer';
   if (p.stage === 'done') head = 'Solved';
   if (['lost', 'invalid', 'stuck'].includes(p.stage)) head = "Can't plan from this position";
@@ -5906,11 +5928,15 @@ function guidePanelHTML() {
 }
 function guidePaint() { const el = document.querySelector('.guide'); if (el) el.outerHTML = guidePanelHTML() || '<div class="guide" hidden></div>'; else if (guideOn() && GD.used && typeof timerUpdate === 'function' && timerActive()) timerUpdate(); }
 document.addEventListener('change', e => {
+  if (e.target.id === 'tm-guide-ll') {
+    GD.ll2 = e.target.value === '2'; try { localStorage.setItem('cfop-lab-guide-ll', GD.ll2 ? '2' : '1'); } catch (err) {}
+    if (GD.plan && ['oll', 'pll', 'auf'].includes(GD.plan.stage)) { const np = guideLL(Cube.clone(SM.st)); GD.plan = np; GD.tr = np.moves && np.moves.length ? makeTracker(np.moves.join(' ')) : null; guidePaint(); }
+    return;
+  }
   if (e.target.id !== 'tm-guide') return;
   GD.on = e.target.checked; try { localStorage.setItem('cfop-lab-guide', GD.on ? '1' : '0'); } catch (err) {}
   if (GD.on && SM.conn !== 'connected') toast('Guide needs a connected smart cube');
-  if (GD.on && ['inspect', 'ready', 'running'].includes(TM.phase)) guideStart(); else guideReset();
-  timerUpdate();
+  if (GD.on && ['inspect', 'ready', 'running'].includes(TM.phase)) { guideStart(); timerUpdate(); } else { guideReset(); rerender(); }
 });
 
 setInterval(() => {
@@ -6434,7 +6460,7 @@ const FAQ = [
       <p>Tick <b>Guide: show the best next moves</b> on the Timer (smart cube needed). After you scramble, a panel under the time shows the best way on from where your cube is, and follows your turns:</p>
       <ul><li><b>Cross:</b> the shortest white cross, usually 5 to 8 moves. Hold white on the bottom and green in front.</li>
       <li><b>F2L:</b> the pair that's quickest to solve next and its moves, plus how many moves the other pairs would take. It sticks to R, U and L turns where that costs at most a couple of extra moves, and only uses B when nothing else is close.</li>
-      <li><b>OLL and PLL:</b> the case and your chosen algorithm, with the top-layer turn to do first.</li></ul>
+      <li><b>OLL and PLL:</b> the case and your chosen algorithm, with the top-layer turn to do first. Set <b>Last layer</b> to <b>2-look</b> to do each in two steps: OLL as edges (dot, line, L) then corners, and PLL as corners (T perm for headlights, Y perm otherwise) then edges (Ua, Ub, H, Z). It uses the algorithms you picked on those case pages.</li></ul>
       <p>Moves you've done grey out. If you go a different way, it works out a new plan from wherever the cube is. For each pair it picks how to hold the cube, the way solvers rotate to bring a pair to the front: when that's easier it shows a rotation first (<b>y</b>, <b>y'</b> or <b>y2</b>), then names the moves from your new angle, and keeps track of how you're holding it. With a gyro cube it reads how you're actually holding the cube (the same as the 3D view), so the move names always match your angle: rotations are suggestions, and if you solve a pair from where you are, the names are still right. If the 3D cube doesn't match how you hold it, tap <b>Reset view</b> while holding white on top and green in front. Guided solves are saved with a <b>G</b> tag and don't count as PBs; for clean averages, practise them in their own session.</p>` },
     { id: 'rotations', q: 'How are cube rotations counted?', a: `
       <p>The gyro in your smart cube tracks how you hold it. A rotation counts when the cube settles into a new position (turned 90° or 180°) for about a fifth of a second. Wrist tilts, regrips and the wobble from turning don't count.</p>
