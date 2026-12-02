@@ -1,0 +1,12 @@
+{
+  "name": "cubest",
+  "private": true,
+  "description": "CFOP algorithms, smart cube timer and solve analysis",
+  "scripts": {
+    "build": "python3 tools/build.py",
+    "test": "node tests/run.js"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

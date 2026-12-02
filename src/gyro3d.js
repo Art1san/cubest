@@ -1,0 +1,191 @@
+// ---------- Live 3D cube (gyro-driven) ----------
+const Q = {
+  id: () => ({ w: 1, x: 0, y: 0, z: 0 }),
+  mul: (a, b) => ({ w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z, x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y, y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x, z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w }),
+  conj: q => ({ w: q.w, x: -q.x, y: -q.y, z: -q.z }),
+  axis: (ax, deg) => { const h = deg * Math.PI / 360, s = Math.sin(h); return { w: Math.cos(h), x: ax[0] * s, y: ax[1] * s, z: ax[2] * s }; },
+  nlerp: (a, b, t) => { const d = a.w * b.w + a.x * b.x + a.y * b.y + a.z * b.z, k = d < 0 ? -1 : 1; const r = { w: a.w + (k * b.w - a.w) * t, x: a.x + (k * b.x - a.x) * t, y: a.y + (k * b.y - a.y) * t, z: a.z + (k * b.z - a.z) * t }; const l = Math.hypot(r.w, r.x, r.y, r.z); return { w: r.w / l, x: r.x / l, y: r.y / l, z: r.z / l }; },
+  rot: (q, v) => { const p = Q.mul(Q.mul(q, { w: 0, x: v[0], y: v[1], z: v[2] }), Q.conj(q)); return [p.x, p.y, p.z]; },
+};
+// Gyro axes point to R, B, U; the cube model uses x=R, y=U, z=F.
+const fromGyro = g => ({ w: g.w, x: g.x, y: g.z, z: -g.y });
+// Home view: standard hold (white on top, green in front), tilted so the top, front and right show.
+const HOME = Q.mul(Q.axis([1, 0, 0], 24), Q.axis([0, 1, 0], -34));
+const HOME_BACK = Q.mul(Q.axis([1, 0, 0], -24), Q.axis([0, 1, 0], 146));
+const G = { q: null, q0: null, shown: Q.id(), raf: 0, live: false, buf: [], tLast: 0, tFrame: 0 };
+const tangents = n => n[0] ? [[0, 0, 1], [0, 1, 0]] : n[1] ? [[1, 0, 0], [0, 0, 1]] : [[1, 0, 0], [0, 1, 0]];
+function cube3D(st, rq) {
+  const pr = v => { const r = Q.rot(rq, v); return [r[0], -r[1], r[2]]; };
+  const pts = (c, u, v, k) => [[-k, -k], [k, -k], [k, k], [-k, k]].map(([a, b]) => pr([c[0] + a * u[0] + b * v[0], c[1] + a * u[1] + b * v[1], c[2] + a * u[2] + b * v[2]]));
+  const poly = (ps, fill, extra = '') => `<polygon points="${ps.map(p => p[0].toFixed(3) + ',' + p[1].toFixed(3)).join(' ')}" fill="${fill}" ${extra}/>`;
+  let body = '', stick = '';
+  for (const n of [[0, 1, 0], [0, -1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]]) {
+    if (Q.rot(rq, n)[2] <= 0.02) continue;
+    const [u, v] = tangents(n);
+    body += poly(pts(n.map(x => x * 1.5), u, v, 1.53), 'var(--body)', 'stroke="var(--body)" stroke-width=".08" stroke-linejoin="round"');
+  }
+  for (const s of st) {
+    if (Q.rot(rq, s.n)[2] <= 0.02) continue;
+    const [u, v] = tangents(s.n), c = s.p.map((x, i) => x + s.n[i] * 0.5), app = PHYS[s.c];
+    stick += poly(pts(c, u, v, 0.455), COL[app], 'stroke-linejoin="round"');
+    const m = pr(c);
+    if (app !== 'U') stick += lab(m[0].toFixed(3), m[1].toFixed(3), app, 0.46);
+  }
+  return `<svg viewBox="-2.75 -2.75 5.5 5.5" class="iso" role="img" aria-label="Your cube">${body}${stick}</svg>`;
+}
+
+// ---- canvas renderer: persistent canvases mounted into <div class="cv" data-cv="…"> placeholders
+const CV = {};
+const CV_HOME = { sm: () => HOME, tm: () => HOME, sf: () => HOME, sb: () => HOME_BACK };
+let cssCol = null, cssColAt = 0;
+function colours() {
+  const now = performance.now();
+  if (!cssCol || now - cssColAt > 500) {
+    const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
+    cssCol = { U: v('--cY'), D: v('--cW'), F: v('--cG'), B: v('--cB'), R: v('--cO'), L: v('--cR'), body: v('--body') }; cssColAt = now;
+  }
+  return cssCol;
+}
+// Painter. When a layer is turning (anim = { axis, ang: { '-1': rad, '0': rad, '1': rad } }) the cube is drawn as
+// three slabs along that axis. Each slab is a convex block and the slabs are separated by planes, so drawing
+// them from the farthest to the nearest is exactly right.
+const AXES = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+function paint(cv, st, rq, anim) {
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 200, px = Math.round(w * dpr);
+  if (cv.width !== px) { cv.width = px; cv.height = px; }
+  const ctx = cv.getContext('2d'), C = colours(), s = px / 5.5;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, px, px);
+  ctx.setTransform(s, 0, 0, s, px / 2, px / 2);
+  ctx.lineJoin = 'round';
+  ctx.font = '700 0.46px "JetBrains Mono", ui-monospace, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const fillPoly = (ps, col, strokeW) => { ctx.beginPath(); ps.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); if (strokeW) { ctx.strokeStyle = col; ctx.lineWidth = strokeW; ctx.stroke(); } };
+  // draw one convex block: body box [lo, hi] on each axis, plus the stickers that belong to it, all turned by q
+  const block = (q, lo, hi, stickers) => {
+    const rot = v => Q.rot(q, v);
+    const quad = (c, u, v, ku, kv) => [[-ku, -kv], [ku, -kv], [ku, kv], [-ku, kv]].map(([a, b]) => { const r = rot([c[0] + a * u[0] + b * v[0], c[1] + a * u[1] + b * v[1], c[2] + a * u[2] + b * v[2]]); return [r[0], -r[1]]; });
+    const mid = [0, 1, 2].map(i => (lo[i] + hi[i]) / 2), half = [0, 1, 2].map(i => (hi[i] - lo[i]) / 2);
+    for (const n of [[0, 1, 0], [0, -1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]]) {
+      if (rot(n)[2] <= 0.02) continue;
+      const i = n.findIndex(x => x), [u, v] = tangents(n), iu = u.findIndex(x => x), iv = v.findIndex(x => x);
+      const c = mid.slice(); c[i] += n[i] * half[i];
+      fillPoly(quad(c, u, v, half[iu] + 0.03, half[iv] + 0.03), C.body, 0.08);
+    }
+    for (const st1 of stickers) {
+      if (rot(st1.n)[2] <= 0.02) continue;
+      const [u, v] = tangents(st1.n), c = st1.p.map((x, i) => x + st1.n[i] * 0.5), app = PHYS[st1.c];
+      fillPoly(quad(c, u, v, 0.455, 0.455), C[app], 0.03);
+      if (CB && app !== 'U') { const m = rot(c); ctx.fillStyle = DARKST[app] ? '#fff' : '#15181d'; ctx.fillText(LET[app], m[0], -m[1] + 0.02); }
+    }
+  };
+  if (!anim) return block(rq, [-1.5, -1.5, -1.5], [1.5, 1.5, 1.5], st);
+  const ax = anim.axis, A = AXES[ax];
+  // nearest slab last: if the axis points towards the viewer, +1 is nearest
+  const order = Q.rot(rq, A)[2] >= 0 ? [-1, 0, 1] : [1, 0, -1];
+  for (const k of order) {
+    const lo = [-1.5, -1.5, -1.5], hi = [1.5, 1.5, 1.5]; lo[ax] = k - 0.5; hi[ax] = k + 0.5;
+    const ang = anim.ang[k] || 0, q = ang ? Q.mul(rq, { w: Math.cos(ang / 2), x: A[0] * Math.sin(ang / 2), y: A[1] * Math.sin(ang / 2), z: A[2] * Math.sin(ang / 2) }) : rq;
+    block(q, lo, hi, st.filter(s => s.p[ax] === k));
+  }
+}
+// ---- turn animation: the app's logic updates instantly; only the picture plays turns from a queue
+const ANIM = { D: null, queue: [], cur: null, mode: 'smooth' };
+try { ANIM.mode = localStorage.getItem('cfop-lab-anim') || (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'off' : 'smooth'); } catch (e) {}
+const ANIM_MS = { smooth: 90, fast: 60 };
+const FACE_AX = { R: [0, 1], L: [0, -1], U: [1, 1], D: [1, -1], F: [2, 1], B: [2, -1] };
+function animReset() { ANIM.queue = []; ANIM.cur = null; ANIM.D = null; }
+function animPush(m, now) {
+  if (ANIM.mode === 'off') return;
+  if (!ANIM.D) { ANIM.D = Cube.clone(SM.st); Cube.apply(ANIM.D, Cube.invert(m)); } // start from the state before this turn
+  ANIM.queue.push({ m, t: now });
+  if (ANIM.log) ANIM.log.push({ k: 'in', t: now });
+  kickGyro();
+}
+function animNext(now) {
+  const Qu = ANIM.queue; if (!Qu.length) return null;
+  // fall too far behind: apply the older turns instantly
+  while (Qu.length > 3) { Cube.apply(ANIM.D, Qu.shift().m); if (ANIM.log) ANIM.log.push({ k: 'out', t: now, skipped: true }); }
+  const first = Qu.shift(), [ax, side] = FACE_AX[first.m[0]], moves = [first.m], ang = {};
+  const turn = m => { const [, sd] = FACE_AX[m[0]], cw = !m.endsWith("'"); ang[sd] = (ang[sd] || 0) + (cw ? -1 : 1) * sd * Math.PI / 2; };
+  turn(first.m);
+  // merge what can play together: a second quarter turn of the same face (R R = R2), and the opposite face
+  // arriving at the same moment (how a slice move like M reaches the app)
+  while (Qu.length) {
+    const n = Qu[0], [ax2, side2] = FACE_AX[n.m[0]];
+    if (ax2 !== ax) break;
+    if (side2 === side && n.m === first.m && moves.filter(x => x === first.m).length < 2) { moves.push(Qu.shift().m); turn(n.m); continue; }
+    if (side2 !== side && n.t - first.t < 45 && !moves.some(x => FACE_AX[x[0]][1] === side2)) { moves.push(Qu.shift().m); turn(n.m); continue; }
+    break;
+  }
+  const quarters = Math.max(...Object.values(ang).map(a => Math.round(Math.abs(a) / (Math.PI / 2))));
+  const dur = ANIM_MS[ANIM.mode] * (quarters > 1 ? 1.5 : 1) / (1 + 1.2 * Qu.length);
+  return { ax, ang, moves, t0: now, dur };
+}
+function animStep(now) {
+  if (ANIM.mode === 'off') { animReset(); return null; }
+  if (ANIM.cur && now - ANIM.cur.t0 >= ANIM.cur.dur) { for (const m of ANIM.cur.moves) { Cube.apply(ANIM.D, m); if (ANIM.log) ANIM.log.push({ k: 'out', t: now }); } ANIM.cur = null; }
+  if (!ANIM.cur) ANIM.cur = animNext(now);
+  if (!ANIM.cur) return null;
+  const t = Math.min(1, (now - ANIM.cur.t0) / ANIM.cur.dur), e = 1 - Math.pow(1 - t, 3); // ease out
+  const ang = {}; for (const k in ANIM.cur.ang) ang[k] = ANIM.cur.ang[k] * e;
+  return { axis: ANIM.cur.ax, ang };
+}
+const animBusy = () => !!(ANIM.cur || ANIM.queue.length);
+function cubeSlot(key, label) { return `<div class="cv" data-cv="${key}" role="img" aria-label="${label || 'Your cube'}"></div>`; }
+function drawCubes(now) {
+  now = now || performance.now();
+  const a = animStep(now);
+  if (!animBusy() && ANIM.D) ANIM.D = null; // idle: show the real state
+  const st = ANIM.D || SM.st;
+  document.querySelectorAll('.cv[data-cv]').forEach(slot => {
+    const key = slot.dataset.cv;
+    let cv = CV[key]; if (!cv) { cv = CV[key] = document.createElement('canvas'); cv.className = 'cubecanvas'; }
+    if (cv.parentNode !== slot) slot.appendChild(cv);
+    paint(cv, st, Q.mul(CV_HOME[key](), G.shown), a);
+  });
+}
+new MutationObserver(() => { if (document.querySelector('.cv[data-cv]:empty')) drawCubes(); }).observe(document.body, { childList: true, subtree: true });
+window.addEventListener('resize', () => drawCubes());
+// Unfolded net (U on top; L F R B across; D below), in the cube's own frame: white top, green front.
+function netSVG(st) {
+  const f = Detect.toFacelets(st), POS = { U: [3, 0], L: [0, 3], F: [3, 3], R: [6, 3], B: [9, 3], D: [3, 6] };
+  let r = '';
+  'URFDLB'.split('').forEach((face, k) => {
+    const [ox, oy] = POS[face];
+    r += `<rect x="${ox + 0.04}" y="${oy + 0.04}" width="2.92" height="2.92" rx=".18" fill="var(--body)"/>`;
+    for (let i = 0; i < 9; i++) {
+      const x = ox + (i % 3) + 0.1, y = oy + ((i / 3) | 0) + 0.1, app = PHYS[f[k * 9 + i]];
+      r += `<rect x="${x}" y="${y}" width=".8" height=".8" rx=".1" fill="${COL[app]}"/>` + (app !== 'U' ? lab(x + 0.4, y + 0.42, app, 0.42) : '');
+    }
+  });
+  return `<svg viewBox="-0.1 -0.1 12.2 9.2" class="net" role="img" aria-label="Scramble layout">${r}</svg>`;
+}
+// Gyro motion: show the orientation ~60 ms in the past, interpolated between real readings,
+// with light smoothing. Measured on real recordings this moves about 3x more evenly than chasing each reading.
+const GYRO_DELAY = 60;
+function bufferedQ(now) {
+  const b = G.buf, tt = now - GYRO_DELAY;
+  if (!b.length) return G.q;
+  for (let i = b.length - 1; i > 0; i--) if (b[i - 1].t <= tt) { const a = b[i - 1], c = b[i]; return c.t <= tt ? c.q : Q.nlerp(a.q, c.q, (tt - a.t) / Math.max(1, c.t - a.t)); }
+  return b[0].q;
+}
+function gyroLoop(now) {
+  G.raf = 0;
+  const dt = G.tFrame ? Math.min(100, now - G.tFrame) : 16; G.tFrame = now;
+  const q = bufferedQ(now);
+  const target = q && G.q0 ? Q.mul(Q.conj(G.q0), q) : Q.id();
+  G.shown = Q.nlerp(G.shown, target, 1 - Math.exp(-dt / 25));
+  drawCubes(now);
+  const settled = Math.abs(G.shown.w * target.w + G.shown.x * target.x + G.shown.y * target.y + G.shown.z * target.z) > 0.999995;
+  if (now - G.tLast < 400 || !settled || animBusy()) G.raf = requestAnimationFrame(gyroLoop); else G.tFrame = 0;
+}
+const kickGyro = () => { if (!G.raf) G.raf = requestAnimationFrame(gyroLoop); };
+function resetView() { if (G.q) { G.q0 = G.q; kickGyro(); } }
+SmartCube.on('gyro', g => {
+  const now = performance.now();
+  G.q = fromGyro(g); G.tLast = now;
+  G.buf.push({ t: now, q: G.q }); if (G.buf.length > 24) G.buf.shift();
+  if (!G.live) { G.live = true; if (!G.q0) G.q0 = G.q; smUpdate(); }
+  if (typeof TM !== 'undefined' && TM.rot && TM.phase === 'running') Rot.feed(TM.rot, G.q, now);
+  if (typeof CM !== 'undefined' && CM && CM.rot && (CM.phase === 'ready' || CM.phase === 'running')) Rot.feed(CM.rot, G.q, now);
+  kickGyro();
+});

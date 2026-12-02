@@ -1,0 +1,35 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Check the built site matches src/
+        run: |
+          python3 tools/build.py
+          if ! git diff -I 'Version 20[0-9-]* [0-9:]*' -I '^const CACHE = ' --exit-code -- index.html sw.js manifest.webmanifest; then
+            echo "::error::index.html is out of date with src/. Run 'npm run build' and commit the result."
+            exit 1
+          fi
+      - run: npm test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-screenshots
+          path: tests/out

@@ -1,0 +1,56 @@
+// Recognition tips. "Diagram angle" = the angle each algorithm is executed from.
+const PLL_TIPS = {
+  Aa: 'Headlights plus a 2×2 block; edges already solved, three corners cycle. Execute with the block front-left and the headlights at the back.',
+  Ab: 'Same family as Aa: headlights plus a 2×2 block. Execute with the block front-left and the headlights on the right.',
+  F: 'One full bar and no headlights anywhere. The side opposite the bar shows opposite-colour corners. Bar on the left.',
+  Ga: 'Headlights with an adjacent-colour edge, and a 2-bar on a neighbouring side pointing away from them. Headlights left, 2-bar at the front.',
+  Gb: 'Headlights with an opposite-colour edge, and a 2-bar on the far side. Headlights left, 2-bar at the back end of the right side.',
+  Gc: 'Like Ga, but the 2-bar is on the back side. Headlights left.',
+  Gd: 'Like Gb, but the 2-bar is at the front end of the right side. Headlights left.',
+  Ja: 'A 1×2×3 block: a full bar joined by a 2-bar. Bar on the left, block wraps the front-left corner.',
+  Jb: 'A 1×2×3 block. Bar on the left, block wraps the back-left corner.',
+  Ra: 'Headlights with an adjacent-colour edge, and a 2-bar on the next side touching them. Headlights left, 2-bar at the front.',
+  Rb: 'Same as Ra but the touching 2-bar is on the back side. Headlights left.',
+  T: 'Headlights with an opposite-colour edge, and 2-bars on both neighbouring sides that touch the headlights. Headlights left.',
+  E: 'No headlights and no bars: every side shows two opposite-colour corners. Edges are solved.',
+  Na: 'A 2-bar on every side, always on the right half as you face it.',
+  Nb: 'A 2-bar on every side, always on the left half as you face it.',
+  V: 'No headlights; two 2-bars meet at one corner to form a 2×2 block. Block at back-left.',
+  Y: 'No headlights; two 2-bars on adjacent sides that do not touch. The other two sides show opposite-colour corners.',
+  H: 'Headlights on all four sides, every edge the opposite colour. Any angle works.',
+  Ua: 'One solved bar, headlights on the other three sides. Bar at the back: Ua if the right side has the opposite-colour edge.',
+  Ub: 'One solved bar, headlights on the other three sides. Bar at the back: Ub if the left side has the opposite-colour edge.',
+  Z: 'Headlights on all four sides, every edge an adjacent colour.',
+};
+
+const OLL_GROUP_TIPS = {
+  'Dot': 'No top edges oriented. Recognise by the corners and the side stickers; these come up less often, so learn them last.',
+  'Cross': 'Cross already done, only corners left. These are the 7 you already know from 2-look.',
+  'Corners oriented': 'All four corners done, two edges not. Only two cases: adjacent edges (28) or opposite edges (57).',
+  'Square': 'A 2×2 block of yellow in one corner of the top.',
+  'Small lightning': 'A short zig-zag of three yellow stickers, one corner + two edges in a lightning bolt.',
+  'Big lightning': 'Two opposite corners joined by a line of edges through the centre.',
+  'Fish': 'An L of edges with a yellow corner sitting diagonally out from it, like a fish. 35 and 37 add a second corner.',
+  'Knight move': 'Yellow line plus one corner offset like a chess knight jump.',
+  'Awkward': 'Two adjacent corners oriented with a line or L of edges; look at the side stickers to split them.',
+  'P shape': 'Yellow forms a P: a 2×3 block missing a corner. Check which side the side-stickers sit on.',
+  'T shape': 'Yellow T across the top. 33 and 45 differ by the side stickers of the T stem.',
+  'C shape': 'Two adjacent corners joined by a line of edges through the centre, forming a C. 34 has the line across, 46 has it front to back.',
+  'W shape': 'Staircase / W of yellow stickers across the top.',
+  'L shape': 'Only the centre and two adjacent edges form an L; corners are not yellow on top. Six cases split by side stickers.',
+  'Line': 'Horizontal line through the centre; corners not oriented. Split by the corner side stickers.',
+};
+
+const F2L_CASES = [
+  { alg: "R U R'", name: 'Pair ready, right insert', ft: "Right hand only. R with the wrist, U with a right-index flick, R' back with the wrist. Left hand just holds." },
+  { alg: "U R U' R'", name: 'Pair ready after U', ft: "Right-index U, wrist R, then U' with the LEFT index so the right hand never regrips, wrist R'." },
+  { alg: "U' F' U F", name: 'Front-side insert', ft: "Left-index U'. F' with the right thumb pushing up from the bottom-right of the front face, left-index U, F with the right index pulling the top-right down." },
+  { alg: "U' R U R' U2 R U' R'", name: 'Split pair, edge away', ft: "Left-index U'. R U R' all right hand. U2 is a double flick (right index then middle). Finish R U' R' with a left-index U'." },
+  { alg: "R U2 R' U' R U R'", name: 'Corner white-up', ft: "Start R from home grip, U2 with index+middle double flick, wrist R'. U' with the left index, then a clean R U R'." },
+  { alg: "U R U2 R' U R U' R'", name: 'Corner white-up, edge in front', ft: "Lead with a right-index U, then the same U2 double flick. Keep the cube still between triggers to look ahead." },
+  { alg: "U R U' R' U' F' U F", name: 'Corner in slot, edge on top', ft: "First half is the 'sexy' rhythm (U R U' R'). Second half uses the thumb-F' / index-F front insert." },
+  { alg: "R U R' U' R U R' U' R U R'", name: 'Corner in slot, twisted', ft: "Three R U R' U' style triggers. Stay in home grip throughout; let the wrist do R and R' and alternate index fingers." },
+  { alg: "R2 U2 F R2 F' U2 R' U R'", name: 'Edge flipped in slot', ft: "R2 as a double wrist turn. F with the right index from the top after the R2. U2 with a double flick. Practise this one slowly; it's a common hesitation." },
+  { alg: "R U' R' U' R U R' U2 R U' R'", name: 'Corner on top, edge in slot', ft: "Alternate left-index U' and right-index U. The U2 near the end is a double flick, not two separate turns." },
+];
+if (typeof module !== 'undefined') module.exports = { PLL_TIPS, OLL_GROUP_TIPS, F2L_CASES };
