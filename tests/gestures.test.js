@@ -56,6 +56,11 @@ const { chromium } = require('playwright');
   const scr2 = await p.evaluate(() => TM.scramble); await p.waitForTimeout(2100); await T(q(scr2)); await p.waitForTimeout(2100);
   await T(['R', 'U', "R'", "U'", 'F', 'B']); await T(['D', 'D', 'D', 'D']);
   R.E_D4_midSolve_ignored = await p.evaluate(() => ({ phase: TM.phase, solved: Detect.isSolved(SM.st) }));
+  // I. a scramble ending in D2, then a solve opening with D2, is not a D4 (it used to throw the timer back to the scramble)
+  await p.evaluate(() => { markSolved(); TM.scramble = "R U F D2"; startScramble(false); timerUpdate(); }); await p.waitForTimeout(2100);
+  await T(q("R U F D2")); await T(['D', 'D']);
+  R.I_scrambleEndPlusSolveStart = await p.evaluate(() => ({ phase: TM.phase, scramble: TM.scramble, solved: Detect.isSolved(SM.st) }));
+  check(R.I_scrambleEndPlusSolveStart.phase === 'running' && !R.I_scrambleEndPlusSolveStart.solved, 'D2 at the end of a scramble plus D2 at the start of the solve must not count as D4');
   // F-H. practice
   await p.evaluate(() => { location.hash = '#smart'; }); await p.waitForTimeout(300);
   await p.click('[data-sm=solved]'); await p.waitForTimeout(50);

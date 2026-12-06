@@ -214,8 +214,14 @@ SmartCube.on('moves', ms => {
   for (const m of ms) {
     _preHook();
     Cube.apply(SM.st, m); if (SM.rawSt) Cube.apply(SM.rawSt, m); SM.moves.push(m); SM.moveTimes.push(now); SM.moveCount++; animPush(m, now);
+    const tph0 = TM.phase;
     if (!SM.sync) { timerOnMove(m, now); cmOnMove(m, now); }
     gesture = gestureFrom(m) || gesture;
+    // A gesture never spans the end of a scramble or the end of a solve. Without this, the last turns of a
+    // scramble (e.g. D2) plus the first turns of the solve (D2) counted as D4, which "marked the cube
+    // solved" and threw the timer back to the scramble screen. (Inspection → running is not a boundary:
+    // four D turns at the very start of an attempt still cancel it on purpose.)
+    if (TM.phase !== tph0 && (tph0 === 'scrambling' || ['scrambling', 'done'].includes(TM.phase))) SM.run = { m: '', n: 0, t0: 0 };
   }
   SM.moves = SM.moves.slice(-40); SM.moveTimes = SM.moveTimes.slice(-40);
   if (gesture && SM.sync) {
