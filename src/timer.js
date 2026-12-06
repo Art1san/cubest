@@ -152,7 +152,7 @@ function resultBarHTML(s) {
       return `<div class="rb-g rb${gi}" style="flex:${Math.max(gt, 1)}"><span class="rb-t">${fmtS(gt)}</span><div class="rb-bar">${steps.map((x, si) => `<div class="rb-s" tabindex="0" data-rb="${gi},${si}" style="flex:${Math.max(x.time, 1)}">${x.recog ? `<i class="rb-r" style="flex:${x.recog}"></i>` : ''}<i class="rb-e" style="flex:${Math.max(x.exec, 1)}"></i></div>`).join('')}</div><span class="rb-n">${name}${s.rs && s.rs[name.toLowerCase()] ? ` · ${s.rs[name.toLowerCase()]} rot` : ''}</span></div>`; }).join('')}</div>
       <p class="hint rb-key"><i class="rb-kr"></i>recognition <i class="rb-ke"></i>execution</p>`;
   }
-  return s.a ? splitsHTML(s) : '';
+  return s.a ? `<div class="tm-splitsfb">${splitsHTML(s)}</div>` : '';   // full width: .tm-result-fg centres (and so shrinks) its children
 }
 function resultHTML() {
   const L = TM.last, C = TM.celebrate, i = SOLVES.indexOf(L);
