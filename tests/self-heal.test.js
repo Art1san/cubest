@@ -60,6 +60,17 @@ const { chromium } = require('playwright');
   await T(['R', 'U']); R.afterMark = await p.evaluate(() => ({ appSolvedPlusRU: Detect.toFacelets(SM.st) === Detect.toFacelets(Cube.apply(Cube.solved(), 'R U')), resyncs: SM.resyncs }));
   await T(['L'], { as: 'D' }); await T(['B']);
   R.afterMarkGarbled = await p.evaluate(() => ({ ok: Detect.toFacelets(SM.st) === Detect.toFacelets(Cube.apply(Cube.solved(), 'R U L B')), resyncs: SM.resyncs }));
+  // timer: a misreported turn in the middle of a scramble must not end in "doesn't match the scramble"
+  await p.evaluate(() => { location.hash = '#timer'; }); await p.waitForTimeout(400);
+  await p.evaluate(() => { markSolved(); TM.scramble = "R U2 F' D L2 B"; startScramble(false); timerUpdate(); }); await p.waitForTimeout(80);
+  await T(['R', 'U', 'U']); await T(["F'"], { as: "B'" }); await T(['D', 'L', 'L', 'B']);
+  R.timerGarbled = await p.evaluate(() => ({ phase: TM.phase, match: Detect.toFacelets(SM.st) === Detect.toFacelets(__cube) }));
+  check(['ready', 'inspect'].includes(R.timerGarbled.phase), 'scramble with a misreported turn still reaches the timer');
+  // and from "doesn't match": undoing back onto the scramble resumes it
+  await p.evaluate(() => { markSolved(); TM.scramble = 'R U'; startScramble(false); timerUpdate(); }); await p.waitForTimeout(80);
+  await T(['R', 'F']); R.wrongLast = await p.evaluate(() => TM.phase);
+  await T(["F'", 'U']); R.afterUndo = await p.evaluate(() => TM.phase);
+  check(['ready', 'inspect'].includes(R.afterUndo), 'undoing a wrong turn finishes the scramble');
   check(R.unit.bad === 0, 'correction maths'); check(R.garbled.match, 'heals a garbled move'); check(R.afterMarkGarbled.ok, 'heals after Mark as solved');
   console.log(JSON.stringify(R, null, 1), errs); await b.close();
 })();

@@ -550,7 +550,7 @@ button, a, .rb-s, [data-case-open] { touch-action: manipulation; -webkit-tap-hig
         <div class="exp-btns"><button class="ghost small" data-exp="csv">Export this session (CSV)</button><button class="ghost small" data-exp="one">Export this session (Cubest file)</button><button class="ghost small" data-exp="all">Back up all sessions</button><button class="ghost small" data-exp="import">Import a Cubest file</button></div>
         <input type="file" id="imp-file" accept=".json,application/json" hidden>
         <p class="pop-h">Troubleshooting</p><button class="ghost small" data-sm="copylog">Copy Bluetooth log</button>
-        <p class="hint appver">Version 2026-12-06 12:50</p>
+        <p class="hint appver">Version 2026-12-06 16:44</p>
       </div></div>
   </div>
 </div></header>
@@ -4797,7 +4797,7 @@ function statusText() {
     case 'idle': return SM.conn === 'connected' ? 'Press New scramble to start.' : `Manual timer: scramble your cube, then hold <kbd>Space</kbd> (or touch and hold the time) until it turns <b class="armedtxt">blue</b>, and let go to ${TM.inspection ? 'start inspection' : 'start'}. Connect a smart cube for automatic timing and analysis.`;
     case 'needSolved': return 'Solve the cube first (or do D4 if it already is). The scramble starts from solved.';
     case 'scrambling': return 'Do the scramble. Each move lights up as you do it.';
-    case 'mismatch': return "The cube doesn't match the scramble. Solve it, then press New scramble.";
+    case 'mismatch': return "The cube doesn't match the scramble. Undo your last turns, or solve it to start this scramble again.";
     case 'inspect': return 'Inspection. The timer starts on your first turn.';
     case 'ready': return 'Ready. The timer starts on your first turn.';
     case 'running': return 'Solving…';
@@ -5024,10 +5024,33 @@ function saveNewSolve(s) {
   startScramble(true);
 }
 // called after every state change: start tracking once the cube is solved
+// How far through the scramble is the cube, judged by its state alone? k when it matches the scramble
+// after its first k groups, otherwise -1. The turn-by-turn tracker can't recover from a turn the cube
+// misreported or never sent; this can, because self-healing puts the true state back into SM.st.
+function scrambleProgress(st) {
+  const f = Detect.toFacelets(st), c = Cube.solved(), g = toGroups(TM.scramble);
+  if (Detect.toFacelets(c) === f) return 0;
+  for (let k = 0; k < g.length; k++) if (Detect.toFacelets(Cube.apply(c, gName(g[k]))) === f) return k + 1;
+  return -1;
+}
+function resyncScramble() {
+  const k = scrambleProgress(SM.st); if (k < 0) return;
+  const ph0 = TM.phase, rest = toGroups(TM.scramble).slice(k);
+  if (ph0 === 'scrambling' && TM.done === k && TM.pending.length === rest.length && TM.pending.every((p, i) => !p.fix && p.f === rest[i].f && p.a === rest[i].a)) return;   // tracker agrees
+  TM.pending = rest; TM.done = k;
+  if (!rest.length) {
+    const now = performance.now();
+    if (TM.inspection) { TM.phase = 'inspect'; TM.inspectStart = now; TM.lastCall = 0; startTick(); } else TM.phase = 'ready';
+    setTimeout(() => window.scrollTo(0, 0), 0);
+    try { guideStart(); } catch (e) {}
+  } else TM.phase = 'scrambling';
+  if (TM.phase !== ph0 || ph0 === 'scrambling') try { SmartCube.log(`timer: ${ph0} → ${TM.phase} (resynced to scramble move ${k}/${TM.total})`); } catch (e) {}
+}
 function timerOnState() {
   if (!timerActive() || SM.sync || TM.manual) return;
   const conn = SM.conn === 'connected';
   if (!conn) { if (!['done'].includes(TM.phase)) TM.phase = 'idle'; return; }
+  if (['scrambling', 'mismatch'].includes(TM.phase) && TM.scramble) resyncScramble();
   if (['idle', 'needSolved', 'mismatch'].includes(TM.phase)) {
     if (Detect.isSolved(SM.st)) startScramble(false); else if (TM.phase === 'idle') TM.phase = 'needSolved';
   }
