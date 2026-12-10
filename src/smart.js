@@ -180,7 +180,7 @@ SmartCube.on('status', s => {
   SM.conn = s.state; SM.name = s.name || SM.name;
   if (s.state === 'disconnected') { if (!SM.needMac) SM.err = 'Cube disconnected. Connect again to continue.'; clearTimeout(SM.syncTimer); if (SM.sync) { SM.sync = null; const el = document.getElementById('sm-modal'); el.hidden = true; el.innerHTML = ''; } }
   if (s.state === 'connected') {
-    SM.mac = s.mac || ''; SM.needMac = false; SM.err = ''; SM.synced = false; G.q = null; G.q0 = null; G.live = false; G.shown = Q.id(); G.buf = [];
+    SM.mac = s.mac || ''; SM.needMac = false; SM.err = ''; SM.synced = false; G.q = null; G.q0 = null; G.live = false; G.shown = Q.id(); G.buf = []; G.hold = null;
     clearTimeout(SM.syncTimer); SM.syncTimer = setTimeout(() => { if (!SM.sync && !SM.synced && SM.conn === 'connected') openSync('unreported'); }, 3500);
   }
   if (CM) { cmSetup(); cmRender(); }
@@ -213,7 +213,7 @@ SmartCube.on('moves', ms => {
   const now = performance.now();
   for (const m of ms) {
     _preHook();
-    Cube.apply(SM.st, m); if (SM.rawSt) Cube.apply(SM.rawSt, m); SM.moves.push(m); SM.moveTimes.push(now); SM.moveCount++; animPush(m, now);
+    Cube.apply(SM.st, m); if (SM.rawSt) Cube.apply(SM.rawSt, m); SM.moves.push(m); SM.moveTimes.push(now); SM.moveCount++; animPush(m, now); gyroOnTurn(now);
     const tph0 = TM.phase;
     if (!SM.sync) { timerOnMove(m, now); cmOnMove(m, now); }
     gesture = gestureFrom(m) || gesture;

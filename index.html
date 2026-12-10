@@ -546,12 +546,13 @@ button, a, .rb-s, [data-case-open] { touch-action: manipulation; -webkit-tap-hig
           <button class="seg" data-theme-set="auto">Auto</button><button class="seg" data-theme-set="dark">Dark</button><button class="seg" data-theme-set="light">Light</button></div>
         <p class="pop-h">Colourblind letters</p><button class="cbtoggle" id="cbtoggle" data-cb aria-pressed="true">Colourblind: on</button>
         <p class="pop-h">Screen</p><button class="cbtoggle" id="waketoggle" data-wake aria-pressed="true">Keep awake while connected: on</button>
+        <p class="pop-h">3D view</p><button class="cbtoggle" id="straighttoggle" data-straight aria-pressed="true">Straighten when held still: on</button>
         <div id="installwrap" hidden><p class="pop-h">App</p><button class="primary small" id="installbtn" data-install>Install Cubest</button></div>
         <p class="pop-h">Sessions</p>
         <div class="exp-btns"><button class="ghost small" data-exp="csv">Export this session (CSV)</button><button class="ghost small" data-exp="one">Export this session (Cubest file)</button><button class="ghost small" data-exp="all">Back up all sessions</button><button class="ghost small" data-exp="import">Import a Cubest file</button></div>
         <input type="file" id="imp-file" accept=".json,application/json" hidden>
         <p class="pop-h">Troubleshooting</p><button class="ghost small" data-sm="copylog">Copy Bluetooth log</button>
-        <p class="hint appver">Version 2026-12-10 23:25</p>
+        <p class="hint appver">Version 2026-12-10 23:56</p>
       </div></div>
   </div>
 </div></header>
@@ -4173,21 +4174,44 @@ function bufferedQ(now) {
   for (let i = b.length - 1; i > 0; i--) if (b[i - 1].t <= tt) { const a = b[i - 1], c = b[i]; return c.t <= tt ? c.q : Q.nlerp(a.q, c.q, (tt - a.t) / Math.max(1, c.t - a.t)); }
   return b[0].q;
 }
+// Steadier view. Measured on real recordings: face turns jolt the cube's motion sensor, so the orientation it
+// reports swings 20-30 degrees during a burst of turns and settles back once turning stops. And the sensor has
+// no compass, so small heading errors pile up over a session. Two fixes:
+// 1. Hold: while turns are coming in, keep the view at the orientation from just before them, unless the cube
+//    clearly rotates (past HOLD_MAX), which is a real rotation and is followed at once.
+// 2. Straighten: when the cube is held still and within STRAIGHT_MAX of a square pose (a face to the front,
+//    as cubers hold it), ease the reference so the view sits exactly square. Small errors no longer pile up.
+const HOLD_MS = 350, HOLD_MAX = 40, STRAIGHT_MAX = 20, STILL_MS = 500;
+const qAng = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(a.w * b.w + a.x * b.x + a.y * b.y + a.z * b.z))) * 180 / Math.PI;
+const SQUARE = (() => { const ups = [Q.id(), Q.axis([1, 0, 0], 90), Q.axis([1, 0, 0], 180), Q.axis([1, 0, 0], -90), Q.axis([0, 0, 1], 90), Q.axis([0, 0, 1], -90)];
+  const out = []; for (const u of ups) for (let k = 0; k < 4; k++) out.push(Q.mul(u, Q.axis([0, 1, 0], 90 * k))); return out; })();
+function straightOn() { try { return localStorage.getItem('cfop-lab-straight') !== '0'; } catch (e) { return true; } }
+function gyroOnTurn(now) { if (!G.hold && G.q) G.hold = bufferedQ(now); G.holdT = now; kickGyro(); }
 function gyroLoop(now) {
   G.raf = 0;
   const dt = G.tFrame ? Math.min(100, now - G.tFrame) : 16; G.tFrame = now;
-  const q = bufferedQ(now);
+  let q = bufferedQ(now);
+  if (G.hold) {
+    if (now - G.holdT > HOLD_MS || (q && qAng(G.hold, q) > HOLD_MAX)) G.hold = null;   // turning stopped, or a real rotation
+    else q = G.hold;
+  }
+  if (q && G.q0 && !G.hold && straightOn() && now - (G.stillT || 0) > STILL_MS && now - (G.holdT || 0) > HOLD_MS + 300) {
+    const T = Q.mul(Q.conj(G.q0), q); let best = null, bd = 1e9;
+    for (const A of SQUARE) { const d = qAng(T, A); if (d < bd) { bd = d; best = A; } }
+    if (bd > 0.2 && bd < STRAIGHT_MAX) G.q0 = Q.nlerp(G.q0, Q.mul(q, Q.conj(best)), 1 - Math.exp(-dt / 350));
+  }
   const target = q && G.q0 ? Q.mul(Q.conj(G.q0), q) : Q.id();
   G.shown = Q.nlerp(G.shown, target, 1 - Math.exp(-dt / 25));
   drawCubes(now);
   const settled = Math.abs(G.shown.w * target.w + G.shown.x * target.x + G.shown.y * target.y + G.shown.z * target.z) > 0.999995;
-  if (now - G.tLast < 400 || !settled || animBusy()) G.raf = requestAnimationFrame(gyroLoop); else G.tFrame = 0;
+  if (now - G.tLast < 400 || !settled || animBusy() || G.hold) G.raf = requestAnimationFrame(gyroLoop); else G.tFrame = 0;
 }
 const kickGyro = () => { if (!G.raf) G.raf = requestAnimationFrame(gyroLoop); };
-function resetView() { if (G.q) { G.q0 = G.q; kickGyro(); } }
+function resetView() { if (G.q) { G.q0 = G.q; G.hold = null; kickGyro(); } }
 SmartCube.on('gyro', g => {
   const now = performance.now();
-  G.q = fromGyro(g); G.tLast = now;
+  const prevQ = G.q; G.q = fromGyro(g); G.tLast = now;
+  if (!prevQ || qAng(prevQ, G.q) > 1.5) G.stillT = now;   // moving: restart the stillness clock
   G.buf.push({ t: now, q: G.q }); if (G.buf.length > 24) G.buf.shift();
   if (!G.live) { G.live = true; if (!G.q0) G.q0 = G.q; smUpdate(); }
   if (typeof TM !== 'undefined' && TM.rot && TM.phase === 'running') Rot.feed(TM.rot, G.q, now);
@@ -4418,7 +4442,7 @@ SmartCube.on('status', s => {
   SM.conn = s.state; SM.name = s.name || SM.name;
   if (s.state === 'disconnected') { if (!SM.needMac) SM.err = 'Cube disconnected. Connect again to continue.'; clearTimeout(SM.syncTimer); if (SM.sync) { SM.sync = null; const el = document.getElementById('sm-modal'); el.hidden = true; el.innerHTML = ''; } }
   if (s.state === 'connected') {
-    SM.mac = s.mac || ''; SM.needMac = false; SM.err = ''; SM.synced = false; G.q = null; G.q0 = null; G.live = false; G.shown = Q.id(); G.buf = [];
+    SM.mac = s.mac || ''; SM.needMac = false; SM.err = ''; SM.synced = false; G.q = null; G.q0 = null; G.live = false; G.shown = Q.id(); G.buf = []; G.hold = null;
     clearTimeout(SM.syncTimer); SM.syncTimer = setTimeout(() => { if (!SM.sync && !SM.synced && SM.conn === 'connected') openSync('unreported'); }, 3500);
   }
   if (CM) { cmSetup(); cmRender(); }
@@ -4451,7 +4475,7 @@ SmartCube.on('moves', ms => {
   const now = performance.now();
   for (const m of ms) {
     _preHook();
-    Cube.apply(SM.st, m); if (SM.rawSt) Cube.apply(SM.rawSt, m); SM.moves.push(m); SM.moveTimes.push(now); SM.moveCount++; animPush(m, now);
+    Cube.apply(SM.st, m); if (SM.rawSt) Cube.apply(SM.rawSt, m); SM.moves.push(m); SM.moveTimes.push(now); SM.moveCount++; animPush(m, now); gyroOnTurn(now);
     const tph0 = TM.phase;
     if (!SM.sync) { timerOnMove(m, now); cmOnMove(m, now); }
     gesture = gestureFrom(m) || gesture;
@@ -6630,6 +6654,11 @@ document.addEventListener('click', async e => {
 // record app errors in the Bluetooth log, so a freeze on a device we can't test on can be traced
 addEventListener('error', e => { try { SmartCube.log(`APP ERROR: ${e.message} @ ${(e.filename || '').split('/').pop()}:${e.lineno}:${e.colno}`); } catch (err) {} });
 addEventListener('unhandledrejection', e => { try { const r = e.reason; SmartCube.log(`APP ERROR (promise): ${r && (r.stack || r.message) || r}`.slice(0, 400)); } catch (err) {} });
+
+// 3D view: straighten when held still (see gyro3d.js)
+function straightBtnSync() { const b = document.getElementById('straighttoggle'); if (!b) return; const on = straightOn(); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.textContent = 'Straighten when held still: ' + (on ? 'on' : 'off'); }
+straightBtnSync();
+document.addEventListener('click', e => { if (!e.target.closest('[data-straight]')) return; try { localStorage.setItem('cfop-lab-straight', straightOn() ? '0' : '1'); } catch (err) {} straightBtnSync(); });
 
 </script>
 

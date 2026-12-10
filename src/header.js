@@ -71,3 +71,8 @@ document.addEventListener('click', async e => {
 // record app errors in the Bluetooth log, so a freeze on a device we can't test on can be traced
 addEventListener('error', e => { try { SmartCube.log(`APP ERROR: ${e.message} @ ${(e.filename || '').split('/').pop()}:${e.lineno}:${e.colno}`); } catch (err) {} });
 addEventListener('unhandledrejection', e => { try { const r = e.reason; SmartCube.log(`APP ERROR (promise): ${r && (r.stack || r.message) || r}`.slice(0, 400)); } catch (err) {} });
+
+// 3D view: straighten when held still (see gyro3d.js)
+function straightBtnSync() { const b = document.getElementById('straighttoggle'); if (!b) return; const on = straightOn(); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.textContent = 'Straighten when held still: ' + (on ? 'on' : 'off'); }
+straightBtnSync();
+document.addEventListener('click', e => { if (!e.target.closest('[data-straight]')) return; try { localStorage.setItem('cfop-lab-straight', straightOn() ? '0' : '1'); } catch (err) {} straightBtnSync(); });

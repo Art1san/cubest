@@ -168,21 +168,44 @@ function bufferedQ(now) {
   for (let i = b.length - 1; i > 0; i--) if (b[i - 1].t <= tt) { const a = b[i - 1], c = b[i]; return c.t <= tt ? c.q : Q.nlerp(a.q, c.q, (tt - a.t) / Math.max(1, c.t - a.t)); }
   return b[0].q;
 }
+// Steadier view. Measured on real recordings: face turns jolt the cube's motion sensor, so the orientation it
+// reports swings 20-30 degrees during a burst of turns and settles back once turning stops. And the sensor has
+// no compass, so small heading errors pile up over a session. Two fixes:
+// 1. Hold: while turns are coming in, keep the view at the orientation from just before them, unless the cube
+//    clearly rotates (past HOLD_MAX), which is a real rotation and is followed at once.
+// 2. Straighten: when the cube is held still and within STRAIGHT_MAX of a square pose (a face to the front,
+//    as cubers hold it), ease the reference so the view sits exactly square. Small errors no longer pile up.
+const HOLD_MS = 350, HOLD_MAX = 40, STRAIGHT_MAX = 20, STILL_MS = 500;
+const qAng = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(a.w * b.w + a.x * b.x + a.y * b.y + a.z * b.z))) * 180 / Math.PI;
+const SQUARE = (() => { const ups = [Q.id(), Q.axis([1, 0, 0], 90), Q.axis([1, 0, 0], 180), Q.axis([1, 0, 0], -90), Q.axis([0, 0, 1], 90), Q.axis([0, 0, 1], -90)];
+  const out = []; for (const u of ups) for (let k = 0; k < 4; k++) out.push(Q.mul(u, Q.axis([0, 1, 0], 90 * k))); return out; })();
+function straightOn() { try { return localStorage.getItem('cfop-lab-straight') !== '0'; } catch (e) { return true; } }
+function gyroOnTurn(now) { if (!G.hold && G.q) G.hold = bufferedQ(now); G.holdT = now; kickGyro(); }
 function gyroLoop(now) {
   G.raf = 0;
   const dt = G.tFrame ? Math.min(100, now - G.tFrame) : 16; G.tFrame = now;
-  const q = bufferedQ(now);
+  let q = bufferedQ(now);
+  if (G.hold) {
+    if (now - G.holdT > HOLD_MS || (q && qAng(G.hold, q) > HOLD_MAX)) G.hold = null;   // turning stopped, or a real rotation
+    else q = G.hold;
+  }
+  if (q && G.q0 && !G.hold && straightOn() && now - (G.stillT || 0) > STILL_MS && now - (G.holdT || 0) > HOLD_MS + 300) {
+    const T = Q.mul(Q.conj(G.q0), q); let best = null, bd = 1e9;
+    for (const A of SQUARE) { const d = qAng(T, A); if (d < bd) { bd = d; best = A; } }
+    if (bd > 0.2 && bd < STRAIGHT_MAX) G.q0 = Q.nlerp(G.q0, Q.mul(q, Q.conj(best)), 1 - Math.exp(-dt / 350));
+  }
   const target = q && G.q0 ? Q.mul(Q.conj(G.q0), q) : Q.id();
   G.shown = Q.nlerp(G.shown, target, 1 - Math.exp(-dt / 25));
   drawCubes(now);
   const settled = Math.abs(G.shown.w * target.w + G.shown.x * target.x + G.shown.y * target.y + G.shown.z * target.z) > 0.999995;
-  if (now - G.tLast < 400 || !settled || animBusy()) G.raf = requestAnimationFrame(gyroLoop); else G.tFrame = 0;
+  if (now - G.tLast < 400 || !settled || animBusy() || G.hold) G.raf = requestAnimationFrame(gyroLoop); else G.tFrame = 0;
 }
 const kickGyro = () => { if (!G.raf) G.raf = requestAnimationFrame(gyroLoop); };
-function resetView() { if (G.q) { G.q0 = G.q; kickGyro(); } }
+function resetView() { if (G.q) { G.q0 = G.q; G.hold = null; kickGyro(); } }
 SmartCube.on('gyro', g => {
   const now = performance.now();
-  G.q = fromGyro(g); G.tLast = now;
+  const prevQ = G.q; G.q = fromGyro(g); G.tLast = now;
+  if (!prevQ || qAng(prevQ, G.q) > 1.5) G.stillT = now;   // moving: restart the stillness clock
   G.buf.push({ t: now, q: G.q }); if (G.buf.length > 24) G.buf.shift();
   if (!G.live) { G.live = true; if (!G.q0) G.q0 = G.q; smUpdate(); }
   if (typeof TM !== 'undefined' && TM.rot && TM.phase === 'running') Rot.feed(TM.rot, G.q, now);
