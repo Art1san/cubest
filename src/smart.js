@@ -180,7 +180,7 @@ SmartCube.on('status', s => {
   SM.conn = s.state; SM.name = s.name || SM.name;
   if (s.state === 'disconnected') { if (!SM.needMac) SM.err = 'Cube disconnected. Connect again to continue.'; clearTimeout(SM.syncTimer); if (SM.sync) { SM.sync = null; const el = document.getElementById('sm-modal'); el.hidden = true; el.innerHTML = ''; } }
   if (s.state === 'connected') {
-    SM.mac = s.mac || ''; SM.needMac = false; SM.err = ''; SM.synced = false; G.q = null; G.q0 = null; G.live = false; G.shown = Q.id(); G.buf = []; G.hold = null;
+    SM.mac = s.mac || ''; SM.needMac = false; SM.err = ''; SM.synced = false; G.q = null; G.q0 = null; G.live = false; G.shown = Q.id(); G.buf = []; G.hold = null; G.stillQ = null; G.straightened = 0;
     clearTimeout(SM.syncTimer); SM.syncTimer = setTimeout(() => { if (!SM.sync && !SM.synced && SM.conn === 'connected') openSync('unreported'); }, 3500);
   }
   if (CM) { cmSetup(); cmRender(); }

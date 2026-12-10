@@ -57,6 +57,12 @@ const { chromium } = require('playwright');
   await stream('() => Q.axis([0, 1, 0], 90)', 900); R.afterRotation = await shownOff('Q.axis([0, 1, 0], 90)');
   // 3. slow drift of 10 degrees while held still: straightened to square
   await stream('() => Q.axis([0, 1, 0], 100)', 2500); R.driftStraightened = await shownOff('Q.axis([0, 1, 0], 90)');
+  // 3b. the same in the hand: a few degrees of wobble all the time, 10 degrees of drift the other way
+  await stream('t => Q.mul(Q.axis([0, 1, 0], 80), Q.axis([Math.SQRT1_2, 0, Math.SQRT1_2], 3 * Math.sin(t / 90)))', 3000);
+  R.handDriftLeft = await p.evaluate(() => __ang(Q.mul(Q.conj(G.q0), Q.axis([0, 1, 0], 80)), Q.axis([0, 1, 0], 90)));
+  // a view reset writes what it corrected to the Bluetooth log
+  await p.evaluate(() => resetView()); R.resetLog = await p.evaluate(() => SmartCube.getLog().filter(l => /view reset/.test(l)).pop() || '');
+  R.versionLogged = await p.evaluate(() => SmartCube.getLog().some(l => /Version /.test(l)));
   // 4. with straightening off, a held tilt stays as it is
   await p.click('#setbtn'); await p.click('[data-straight]'); await p.click('#setbtn');
   await stream('() => Q.axis([0, 1, 0], 100)', 300); const q0 = await p.evaluate(() => G.q0);
@@ -67,6 +73,9 @@ const { chromium } = require('playwright');
   check(R.afterJolt < 2, 'view back to rest after the turns');
   check(R.afterRotation < 4, 'real rotation followed');
   check(R.driftStraightened < 2, 'drift straightened when held still');
+  check(R.handDriftLeft < 2, 'drift straightened while held with a little hand wobble (left ' + R.handDriftLeft.toFixed(1) + ')');
+  check(/view reset: was .* straightened/.test(R.resetLog), 'view reset is logged');
+  check(R.versionLogged, 'app version is in the Bluetooth log');
   check(R.tiltKeptWhenOff < 2, 'straightening off leaves the view reference alone');
   console.log(JSON.stringify(R, null, 1), errs); await b.close();
 })();

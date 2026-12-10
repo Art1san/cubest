@@ -252,7 +252,7 @@ const SmartCube = (() => {
       optionalManufacturerData: [...new Set([...MY.CICS, ...QY.CICS, ...GAN.CICS])],
     });
     const name = (device.name || '').trim();
-    LOG.length = 0; logT0 = performance.now(); log(`picked ${name} · ${navigator.userAgent}`);
+    LOG.length = 0; logT0 = performance.now(); log(`picked ${name} · ${navigator.userAgent}`); try { const v = document.querySelector('.appver'); if (v) log(v.textContent); } catch (e) {}
     kind = name.startsWith('WCU_MY3') ? 'moyu' : /^(GAN|MG|AiCube)/.test(name) ? 'gan' : 'qiyi';
     const model = kind === 'moyu' ? MY : kind === 'gan' ? GAN : QY;
     emit('status', { state: 'connecting', name });
