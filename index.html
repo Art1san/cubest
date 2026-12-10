@@ -551,7 +551,7 @@ button, a, .rb-s, [data-case-open] { touch-action: manipulation; -webkit-tap-hig
         <div class="exp-btns"><button class="ghost small" data-exp="csv">Export this session (CSV)</button><button class="ghost small" data-exp="one">Export this session (Cubest file)</button><button class="ghost small" data-exp="all">Back up all sessions</button><button class="ghost small" data-exp="import">Import a Cubest file</button></div>
         <input type="file" id="imp-file" accept=".json,application/json" hidden>
         <p class="pop-h">Troubleshooting</p><button class="ghost small" data-sm="copylog">Copy Bluetooth log</button>
-        <p class="hint appver">Version 2026-12-06 17:05</p>
+        <p class="hint appver">Version 2026-12-10 23:25</p>
       </div></div>
   </div>
 </div></header>
@@ -4977,7 +4977,7 @@ function timerOnMove0(m, now) {
       if (Detect.toFacelets(SM.st) === target) {
         if (TM.inspection) { TM.phase = 'inspect'; TM.inspectStart = now; TM.lastCall = 0; startTick(); } else TM.phase = 'ready';
         setTimeout(() => window.scrollTo(0, 0), 0); // focus on the cube
-      } else TM.phase = 'mismatch';
+      } else { TM.phase = 'mismatch'; try { SmartCube.log(`mismatch: scramble ${TM.scramble} · last turns ${SM.moves.slice(-30).join(' ')}`); } catch (e) {} }
     }
     return;
   }
@@ -5025,27 +5025,40 @@ function saveNewSolve(s) {
   startScramble(true);
 }
 // called after every state change: start tracking once the cube is solved
-// How far through the scramble is the cube, judged by its state alone? k when it matches the scramble
-// after its first k groups, otherwise -1. The turn-by-turn tracker can't recover from a turn the cube
+// Where is the cube in the scramble, judged by its state alone? Returns the pending list the tracker should
+// have (as trackScramble builds it), or null. It recognises the cube between two scramble moves, partway
+// through one (one turn of an R2), partway through the next one when two opposite faces commute, or one
+// stray turn off the scramble (shown as a fix). The turn-by-turn tracker can't recover from a turn the cube
 // misreported or never sent; this can, because self-healing puts the true state back into SM.st.
 function scrambleProgress(st) {
-  const f = Detect.toFacelets(st), c = Cube.solved(), g = toGroups(TM.scramble);
-  if (Detect.toFacelets(c) === f) return 0;
-  for (let k = 0; k < g.length; k++) if (Detect.toFacelets(Cube.apply(c, gName(g[k]))) === f) return k + 1;
-  return -1;
+  const f = Detect.toFacelets(st), g = toGroups(TM.scramble), c = Cube.solved();
+  const turned = (x, face, q) => { const y = Cube.clone(x); for (let i = 0; i < q; i++) Cube.apply(y, face); return Detect.toFacelets(y); };
+  for (let k = 0; k <= g.length; k++) {
+    if (k) Cube.apply(c, gName(g[k - 1]));
+    if (Detect.toFacelets(c) === f) return g.slice(k);
+    const cur = g[k], nxt = g[k + 1];
+    for (const X of 'URFDLB') for (let q = 1; q <= 3; q++) {
+      if (turned(c, X, q) !== f) continue;
+      if (cur && X === cur.f) { const a = (cur.a - q + 4) % 4; if (a) return [{ f: X, a }, ...g.slice(k + 1)]; continue; }
+      if (cur && nxt && X === nxt.f && OPP[cur.f] === X) { const a = (nxt.a - q + 4) % 4; return [cur, ...(a ? [{ f: X, a }] : []), ...g.slice(k + 2)]; }
+      return [{ f: X, a: (4 - q) % 4, fix: true }, ...g.slice(k)];
+    }
+  }
+  return null;
 }
 function resyncScramble() {
-  const k = scrambleProgress(SM.st); if (k < 0) return;
-  const ph0 = TM.phase, rest = toGroups(TM.scramble).slice(k);
-  if (ph0 === 'scrambling' && TM.done === k && TM.pending.length === rest.length && TM.pending.every((p, i) => !p.fix && p.f === rest[i].f && p.a === rest[i].a)) return;   // tracker agrees
-  TM.pending = rest; TM.done = k;
-  if (!rest.length) {
+  const want = scrambleProgress(SM.st); if (!want) return;
+  const same = (p, q) => p.f === q.f && p.a === q.a && !p.fix === !q.fix;
+  const ph0 = TM.phase;
+  if (ph0 === 'scrambling' && TM.pending.length === want.length && TM.pending.every((p, i) => same(p, want[i]))) return;   // tracker agrees
+  TM.pending = want.map(p => ({ ...p })); TM.done = TM.total - want.filter(p => !p.fix).length;
+  if (!want.length) {
     const now = performance.now();
     if (TM.inspection) { TM.phase = 'inspect'; TM.inspectStart = now; TM.lastCall = 0; startTick(); } else TM.phase = 'ready';
     setTimeout(() => window.scrollTo(0, 0), 0);
     try { guideStart(); } catch (e) {}
   } else TM.phase = 'scrambling';
-  if (TM.phase !== ph0 || ph0 === 'scrambling') try { SmartCube.log(`timer: ${ph0} → ${TM.phase} (resynced to scramble move ${k}/${TM.total})`); } catch (e) {}
+  try { SmartCube.log(`timer: ${ph0} → ${TM.phase} (resynced: ${want.length ? want.map(gName).join(' ') + ' to go' : 'scramble done'})`); } catch (e) {}
 }
 function timerOnState() {
   if (!timerActive() || SM.sync || TM.manual) return;

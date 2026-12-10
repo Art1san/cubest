@@ -66,6 +66,18 @@ const { chromium } = require('playwright');
   await T(['R', 'U', 'U']); await T(["F'"], { as: "B'" }); await T(['D', 'L', 'L', 'B']);
   R.timerGarbled = await p.evaluate(() => ({ phase: TM.phase, match: Detect.toFacelets(SM.st) === Detect.toFacelets(__cube) }));
   check(['ready', 'inspect'].includes(R.timerGarbled.phase), 'scramble with a misreported turn still reaches the timer');
+  // a misreported turn halfway through a double move (one turn of L2 reported as D)
+  await p.evaluate(() => { markSolved(); TM.scramble = "R U2 F' D L2 B"; startScramble(false); timerUpdate(); }); await p.waitForTimeout(80);
+  await T(['R', 'U', 'U', "F'", 'D', 'L']); await T(['L'], { as: 'D' }); await T(['B']);
+  R.timerGarbledHalf = await p.evaluate(() => TM.phase);
+  check(['ready', 'inspect'].includes(R.timerGarbledHalf), 'misread turn halfway through a double move still reaches the timer');
+  // and a stray wrong turn the cube misreports: the fix shown is the real one
+  await p.evaluate(() => { markSolved(); TM.scramble = 'R U F'; startScramble(false); timerUpdate(); }); await p.waitForTimeout(80);
+  await T(['R']); await T(['L'], { as: 'B' });
+  R.strayFix = await p.evaluate(() => TM.pending.map(x => (x.fix ? '!' : '') + gName(x)).join(' '));
+  await T(["L'", 'U', 'F']); R.afterStray = await p.evaluate(() => TM.phase);
+  check(R.strayFix === "!L' U F", 'shows the real fix after a misreported stray turn');
+  check(['ready', 'inspect'].includes(R.afterStray), 'fixing a misreported stray turn finishes the scramble');
   // and from "doesn't match": undoing back onto the scramble resumes it
   await p.evaluate(() => { markSolved(); TM.scramble = 'R U'; startScramble(false); timerUpdate(); }); await p.waitForTimeout(80);
   await T(['R', 'F']); R.wrongLast = await p.evaluate(() => TM.phase);
