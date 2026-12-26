@@ -52,7 +52,9 @@ function colours() {
 const AXES = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
 function paint(cv, st, rq, anim, markGreen = false) {
   const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 200, px = Math.round(w * dpr);
-  if (cv.width !== px) { cv.width = px; cv.height = px; }
+  // A fresh canvas is 300 × 150, so its width can already match while its height does not.
+  if (cv.width !== px) cv.width = px;
+  if (cv.height !== px) cv.height = px;
   const ctx = cv.getContext('2d'), C = colours(), s = px / 5.5;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, px, px);
   ctx.setTransform(s, 0, 0, s, px / 2, px / 2);

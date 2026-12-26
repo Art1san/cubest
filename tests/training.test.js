@@ -67,9 +67,17 @@ const url = require('url').pathToFileURL(require('path').join(__dirname, '..', '
     assert.match(await p.innerText('.dr-verdict'), /Correct/);
     assert.match(await p.innerText('.dr-task'), /2 extra turns/);
 
+    // A new canvas defaults to 300 × 150. At desktop size the width
+    // already matches the drawing area, but the height still needs setting.
+    await p.setViewportSize({ width: 965, height: 900 });
     await p.click('[data-trm=f2l]');
-    await p.setViewportSize({ width: 320, height: 700 });
     await p.waitForSelector('[data-dr-select=slot]');
+    const cubeSize = () => p.locator('#dr-cube').evaluate(c => [c.clientWidth, c.clientHeight, c.width, c.height]);
+    assert.deepEqual(await cubeSize(), [300, 300, 300, 300]);
+    await click('flip');
+    await click('next');
+    assert.deepEqual(await cubeSize(), [300, 300, 300, 300]);
+    await p.setViewportSize({ width: 320, height: 700 });
     await select('mode','look');
     await select('slot','2');
     await select('pick','F2L 7');
