@@ -18,20 +18,9 @@ const F2L_GROUP_TIPS = {
 };
 function renderF2LCases() {
   const groups = [...new Set(F2LC.map(c => c.group))], f = filt.f2l;
-  const list = F2LC.filter(c => (f.g === 'All' || c.group === f.g) && (f.s < 0 || getS(c.id) === f.s));
-  const byG = {}; list.forEach(c => (byG[c.group] ??= []).push(c));
-  return `<section class="intro"><div><h1>F2L <span class="count">41 cases</span></h1>
-    <p class="helprow">${helpLink('f2l', 'How the F2L cases work')}${helpLink('casepage', 'Practising a case')}</p></div>${progress(F2LC)}</section>
-    ${algLiveHTML('f2l')}
-    ${chips('f2l', groups)}
-    ${Object.entries(byG).map(([g, cs]) => `<h2 class="gh">${esc(g)} <span>${cs.length}</span></h2><p class="gtip">${esc(F2L_GROUP_TIPS[g] || '')}</p>
-      <div class="grid">${cs.map(c => `<article class="card" data-case="${esc(c.id)}">
-        <div class="cardhead"><h3><button class="title-btn" data-case-open="${esc(c.id)}">F2L ${c.n}</button></h3>${statusBtn(c.id)}</div>
-        <div class="cardbody"><button class="dia-btn" data-case-open="${esc(c.id)}" aria-label="Open F2L ${c.n}">${isoSVG(c.st, f2lColor)}</button>
-          <div class="txt"><div class="alg"><code>${fmtAlg(myAlg(c))}</code>${copyBtn(myAlg(c))}</div>${altLine(c)}${c.ft ? `<p class="tip"><b>Fingertricks:</b> ${esc(c.ft)}</p>` : ''}</div></div>
-      </article>`).join('')}</div>`).join('') || empty()}
+  const cards = groupedCases(F2LC.filter(c => matchesCase(c, f)), F2L_GROUP_TIPS, c => isoSVG(c.st, f2lColor));
+  return `${caseHeader('f2l', F2LC, groups)}${cards || empty()}
     <h2 class="gh f2l-guide">Fingertricks guide</h2>
     <p class="gtip">Turning without regrips and looking ahead without pausing matter more than learning new cases.</p>
     ${f2lGuideHTML()}`;
 }
-if (location.hash === '#f2l') route();

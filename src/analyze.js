@@ -1,7 +1,7 @@
 // Solve analysis: splits (cross, F2L pairs, OLL, PLL), cases, 2-look detection, pauses and turn speed.
 const Analyze = (() => {
   const FACES = { U: [0, 1, 0], D: [0, -1, 0], F: [0, 0, 1], B: [0, 0, -1], R: [1, 0, 0], L: [-1, 0, 0] };
-  const TO_BOTTOM = { U: 'x2', D: '', F: "x'", B: 'x', R: "z'", L: 'z' };
+  const TO_BOTTOM = { U: 'x2', D: '', F: "x'", B: 'x', R: 'z', L: "z'" };
   const centre = (st, n) => Cube.at(st, n, n).c;
   const match = (st, s) => s.c === centre(st, s.n);
   // orient a state so the face whose centre has colour c is at the bottom

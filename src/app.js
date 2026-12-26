@@ -12,7 +12,7 @@ const STATUS = ['New', 'Learning', 'Learned'];
 let store = {};
 try { store = JSON.parse(localStorage.getItem('cfop-lab-v1') || '{}'); } catch (e) { store = {}; }
 const getS = id => store[id] || 0;
-function setS(id, v) { store[id] = v; try { localStorage.setItem('cfop-lab-v1', JSON.stringify(store)); } catch (e) {} }
+function setS(id, v) { store[id] = v; historyStore.preference('cfop-lab-v1', JSON.stringify(store)); }
 
 // ---------- case data ----------
 PLL.forEach(c => { c.st = Cube.caseOf(c.alg); c.tl = Cube.topLayer(c.st); c.arrows = pllArrows(c.st); c.tip = PLL_TIPS[c.id]; c.sides = sideDesc(c.tl); });
@@ -84,7 +84,7 @@ function arrow(a, b, both) {
   const ls = both ? [s[0] + ux * 5, s[1] + uy * 5] : s, le = [e[0] - ux * 5, e[1] - uy * 5];
   return `<line x1="${ls[0]}" y1="${ls[1]}" x2="${le[0]}" y2="${le[1]}" stroke="var(--arrow)" stroke-width="2.4" stroke-linecap="round"/>` + head(e, ux, uy) + (both ? head(s, -ux, -uy) : '');
 }
-function isoSVG(st, colorFn) {
+function isoSVG(st, colorFn, markGreen = false) {
   const P = v => [(v[0] - v[2]) * 0.866, (v[0] + v[2]) * 0.5 - v[1]];
   const TAN = { '0,1,0': [[1, 0, 0], [0, 0, 1]], '0,0,1': [[1, 0, 0], [0, 1, 0]], '1,0,0': [[0, 0, 1], [0, 1, 0]] };
   const quad = (c, u, v, k) => [[-k, -k], [k, -k], [k, k], [-k, k]].map(([a, b]) => P([c[0] + a * u[0] + b * v[0], c[1] + a * u[1] + b * v[1], c[2] + a * u[2] + b * v[2]]).map(n => n.toFixed(3)).join(',')).join(' ');
@@ -99,6 +99,10 @@ function isoSVG(st, colorFn) {
     const f = colorFn(s);
     r += `<polygon points="${quad(c, u, v, 0.455)}" fill="${f}" stroke-linejoin="round"/>`;
     if (f !== 'var(--off)' && s.c !== 'U') { const q = P(c); r += lab(q[0].toFixed(3), q[1].toFixed(3), s.c, 0.46); }
+    if (!CB && markGreen && s.c === 'F') {
+      const [x,y] = P(c);
+      r += `<circle cx="${x}" cy="${y}" r=".115" fill="#fff" stroke="#15181d" stroke-width=".045"/>`;
+    }
   }
   return `<svg viewBox="-2.8 -3.2 5.6 6.4" class="iso" role="img" aria-hidden="true">${r}</svg>`;
 }
@@ -110,60 +114,99 @@ function fmtAlg(a) {
   for (const [t] of TRIG) h = h.split(esc(t)).join(`<span class="trig">${esc(t)}</span>`);
   return h;
 }
-function copyBtn(a) { return `<button class="copy" data-copy="${esc(a)}" aria-label="Copy algorithm">Copy</button>`; }
+function copyBtn(a) { return `<button class="copy" data-copy="${esc(a)}" title="Copy algorithm" aria-label="Copy algorithm">${uiIcon('copy')}</button>`; }
 
 // ---------- views ----------
 const views = { pll: renderPLL, oll: renderOLL, f2l: () => { try { return renderF2LCases(); } catch (e) { return ''; } }, train: renderTrain };
 const filt = { pll: { g: 'All', s: -1 }, oll: { g: 'All', s: -1 } };
 
-function chips(kind, groups) {
-  const f = filt[kind];
-  const g = ['All', ...groups].map(x => `<button class="chip ${f.g === x ? 'on' : ''}" data-g="${esc(x)}" data-k="${kind}">${esc(x)}</button>`).join('');
-  const s = [['All', -1], ['New', 0], ['Learning', 1], ['Learned', 2]].map(([l, v]) => `<button class="seg ${f.s === v ? 'on' : ''}" data-s="${v}" data-k="${kind}">${l}</button>`).join('');
-  return `<div class="filters"><div class="chiprow">${g}</div><div class="segs" role="group" aria-label="Filter by status">${s}</div></div>`;
+// A single card layout keeps all three libraries consistent. Details and alternate
+// algorithms live in the case dialog. The button extends over the whole card.
+let caseLayout = 'grid';
+try { if (localStorage.getItem('cfop-lab-layout') === 'list') caseLayout = 'list'; } catch (e) {}
+function statusBtn(id) {
+  const v = getS(id), label = STATUS[v], next = STATUS[(v + 1) % STATUS.length];
+  return `<button class="status s${v}" data-id="${esc(id)}" aria-label="${esc(id)}, ${label}. Mark as ${next}" title="Mark as ${next}">${uiIcon(['circle', 'half', 'check'][v])}${label}</button>`;
 }
-function statusBtn(id) { const v = getS(id); return `<button class="status s${v}" data-id="${esc(id)}" title="Tap to change">${STATUS[v]}</button>`; }
-function progress(list) { const n = list.filter(c => getS(c.id) === 2).length; return `<span class="prog"><b>${n}</b>/${list.length} learned</span>`; }
-
+function caseCard(c, diagram, title = c.id) {
+  const id = esc(c.id), alg = myAlg(c);
+  const badge = c.nick || (c.twoLook ? '2-look' : '');
+  const optionCount = optionsFor(c).length;
+  return `<article class="card" data-case="${id}">
+    <div class="cardhead"><h3><button class="title-btn" data-case-open="${id}" aria-label="Open ${esc(title)}">${esc(title)}</button>${badge ? `<span class="tl">${esc(badge)}</span>` : ''}</h3>${statusBtn(c.id)}</div>
+    <div class="diagram">${diagram}</div>
+    <div class="alg"><code>${esc(alg)}</code>${copyBtn(alg)}</div>
+    <span class="alt sr">${optionCount} algorithm${optionCount === 1 ? '' : 's'} available. Open for recognition tips.</span>
+  </article>`;
+}
+function caseGrid(list, diagram) {
+  return list.length ? `<div class="grid case-${caseLayout}">${list.map(c => caseCard(c, diagram(c), c.name || c.id)).join('')}</div>` : empty();
+}
+function caseHeader(kind, list, groups) {
+  const f = filt[kind], n = list.filter(c => getS(c.id) === 2).length;
+  const select = (label, attr, opts, current, icon) => `<label class="case-select">
+    ${icon ? uiIcon(icon) : ''}<span>${esc(opts.find(([value]) => value === current)?.[1] || label)}</span>${uiIcon('down')}
+    <select aria-label="${label}" data-filter="${attr}" data-k="${kind}">${opts.map(([value, text]) =>
+      `<option value="${esc(value)}" ${current === value ? 'selected' : ''}>${esc(text)}</option>`).join('')}</select></label>`;
+  const groupOptions = [['All', 'All cases'], ...groups.map(g => [g, g])];
+  const groupButtons = groupOptions.filter(([g]) => kind === 'pll' || g === '2-look');
+  const fewGroups = kind === 'pll';
+  const topics = kind === 'f2l' ? [['f2l', 'F2L cases'], ['casepage', 'Practising a case']] :
+    [['diagrams', 'Reading diagrams'], ['order', 'What to learn first'], ['algs', 'Choosing an algorithm']];
+  return `<section class="library-head">
+    <div class="page-name"><h1>${kind.toUpperCase()} algorithms</h1>${helpMenu(topics)}</div>
+    <div class="learn-progress">
+      <span><b>${n}</b> of ${list.length} learned</span>
+      <progress aria-label="Cases learned" value="${n}" max="${list.length}"></progress>
+    </div>
+    </section>
+    <section class="case-tools" aria-label="Filter and display cases">
+      <div class="case-groups">
+        <div role="group" aria-label="Case group" class="chiprow">${groupButtons.map(([g, name]) =>
+          `<button class="chip ${f.g === g ? 'on' : ''}" data-g="${esc(g)}" data-k="${kind}" aria-pressed="${f.g === g}">${name}</button>`).join('')}</div>
+        <div class="group-select ${fewGroups ? 'compact-only' : ''}">${select('Case group', 'g', groupOptions, f.g)}</div>
+      </div>
+      <div class="case-options">
+        ${select('Learning status', 's', [[-1, 'All statuses'], [0, 'New'], [1, 'Learning'], [2, 'Learned']], f.s, 'filter')}
+        <div class="layout-pick" role="group" aria-label="Layout">${['grid', 'list'].map(mode =>
+          `<button data-layout="${mode}" aria-label="${mode === 'grid' ? 'Grid view' : 'List view'}" title="${mode === 'grid' ? 'Grid view' : 'List view'}" aria-pressed="${mode === caseLayout}">${uiIcon(mode)}</button>`).join('')}</div>
+      </div>
+    </section>
+    ${algLiveHTML(kind)}`;
+}
+function matchesCase(c, f) {
+  return (f.g === 'All' || c.group === f.g || (f.g === '2-look' && c.twoLook)) && (f.s < 0 || getS(c.id) === f.s);
+}
+function groupedCases(list, tips, diagram) {
+  const grouped = new Map();
+  for (const c of list) {
+    if (!grouped.has(c.group)) grouped.set(c.group, []);
+    grouped.get(c.group).push(c);
+  }
+  return Array.from(grouped, ([g, cases]) =>
+    `<h2 class="gh case-group">${esc(g)} <span>${cases.length}</span></h2>
+    ${tips[g] ? `<p class="gtip">${esc(tips[g])}</p>` : ''}${caseGrid(cases, diagram)}`).join('');
+}
 function renderPLL() {
-  const groups = ['2-look', ...new Set(PLL.map(c => c.group))], f = filt.pll;
-  const list = PLL.filter(c => (f.g === 'All' || c.group === f.g || (f.g === '2-look' && c.twoLook)) && (f.s < 0 || getS(c.id) === f.s));
-  return `<section class="intro"><div><h1>PLL <span class="count">21 cases</span></h1>
-    <p class="helprow">${helpLink('diagrams', 'Reading the diagrams')}${helpLink('order', 'What to learn first')}${helpLink('algs', 'Choosing your algorithm')}</p></div>${progress(PLL)}</section>
-    ${chips('pll', groups)}
-    ${algLiveHTML('pll')}
-    <div class="grid">${list.map(c => `<article class="card" data-case="${esc(c.id)}">
-      <div class="cardhead"><h3><button class="title-btn" data-case-open="${esc(c.id)}">${c.id}</button>${c.twoLook ? ' <span class="tl">2-look</span>' : ''}</h3>${statusBtn(c.id)}</div>
-      <div class="cardbody"><button class="dia-btn" data-case-open="${esc(c.id)}" aria-label="Open ${esc(c.id)} perm">${topSVG(c.tl, 'pll', c.arrows)}</button>
-        <div class="txt"><div class="alg"><code>${fmtAlg(myAlg(c))}</code>${copyBtn(myAlg(c))}</div>
-        ${altLine(c)}
-        <p class="tip">${esc(c.tip)}</p></div></div>
-      <dl class="sides">${Object.entries(c.sides).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
-    </article>`).join('') || empty()}</div>`;
+  const groups = ['2-look', ...new Set(PLL.map(c => c.group))];
+  return caseHeader('pll', PLL, groups) + caseGrid(PLL.filter(c => matchesCase(c, filt.pll)), c => topSVG(c.tl, 'pll', c.arrows));
 }
 function renderOLL() {
   const groups = ['2-look', ...new Set(OLL.map(c => c.group))], f = filt.oll;
-  const list = OLL.filter(c => (f.g === 'All' || c.group === f.g || (f.g === '2-look' && c.twoLook)) && (f.s < 0 || getS(c.id) === f.s));
-  const byG = {};
-  list.forEach(c => (byG[c.group] ??= []).push(c));
-  return `<section class="intro"><div><h1>OLL <span class="count">57 cases</span></h1>
-    <p class="helprow">${helpLink('diagrams', 'Reading the diagrams')}${helpLink('order', 'What to learn first')}${helpLink('algs', 'Choosing your algorithm')}</p></div>${progress(OLL)}</section>
-    ${algLiveHTML('oll')}
-    ${chips('oll', groups)}
-    ${f.g === '2-look' ? (() => { try { return eoCardsHTML(); } catch (e) { return ''; } })() : ''}${Object.entries(byG).map(([g, cs]) => `<h2 class="gh">${esc(g)} <span>${cs.length}</span></h2><p class="gtip">${esc(OLL_GROUP_TIPS[g] || '')}</p>
-    <div class="grid ollgrid">${cs.map(c => `<article class="card" data-case="${esc(c.id)}">
-      <div class="cardhead"><h3><button class="title-btn" data-case-open="${esc(c.id)}">OLL ${c.n}</button>${c.nick ? ` <span class="nick">${esc(c.nick)}</span>` : ''}${c.twoLook ? ' <span class="tl">2-look</span>' : ''}</h3>${statusBtn(c.id)}</div>
-      <div class="cardbody"><button class="dia-btn" data-case-open="${esc(c.id)}" aria-label="Open OLL ${c.n}">${topSVG(c.tl, 'oll')}</button>
-        <div class="txt"><div class="alg"><code>${fmtAlg(myAlg(c))}</code>${copyBtn(myAlg(c))}</div>
-        ${altLine(c)}</div></div>
-    </article>`).join('')}</div>`).join('') || empty()}`;
+  const edges = f.g === '2-look' ? eoCardsHTML() : '';
+  const cards = groupedCases(OLL.filter(c => matchesCase(c, f)), OLL_GROUP_TIPS, c => topSVG(c.tl, 'oll'));
+  return caseHeader('oll', OLL, groups) + edges + (edges && cards ? '<h2 class="gh">Step 2 · Orient the corners</h2>' : '') + (cards || (edges ? '' : empty()));
 }
-function altLine(c) {
-  const n = (typeof optionsFor === 'function' ? (() => { try { return optionsFor(c).length; } catch (e) { return 0; } })() : 0);
-  const mine = myAlg(c) !== c.alg;
-  return `<div class="alt">${mine ? '<span class="tag">My alg</span> ' : c.alt ? `<span>Alt</span> <code>${esc(c.alt)}</code> ` : ''}${n > 1 ? `<button class="linkbtn" data-case-open="${esc(c.id)}">${n} algorithms</button>` : ''}</div>`;
+function empty() {
+  return `<div class="empty"><p>No cases match these filters.</p><button class="ghost small" data-showall="${location.hash.slice(1) === 'oll' ? 'oll' : location.hash.slice(1) === 'f2l' ? 'f2l' : 'pll'}">Reset filters</button></div>`;
 }
-function empty() { return `<p class="empty">No cases match this filter. Tap <b>All</b> to see everything.</p>`; }
+document.addEventListener('change', e => {
+  const { k, filter } = e.target.dataset;
+  if (!filter || !filt[k]) return;
+  filt[k][filter] = filter === 's' ? Number(e.target.value) : e.target.value;
+  rerender();
+  document.querySelector(`[data-filter="${filter}"]`)?.focus({ preventScroll: true });
+});
 
 const FR = new Set(['1,-1,1', '1,0,1']);
 // F2L diagrams: last-layer pieces are grey wherever they are; the pair and the solved F2L keep their colours
@@ -202,56 +245,58 @@ function f2lGuideHTML() {
 }
 
 // ---------- trainer ----------
-const tr = { mode: 'pll', scope: 'all', cur: null, view: null, answered: false, right: 0, total: 0, streak: 0, revealed: false };
+const tr = { mode: 'pll', scope: 'adaptive', cur: null, view: null, answered: false, right: 0, total: 0, streak: 0, revealed: false };
 function pool() {
   const src = tr.mode === 'pll' ? PLL : OLL;
-  const p = tr.scope === 'all' ? src : src.filter(c => getS(c.id) !== 2);
+  const p = tr.scope !== 'todo' ? src : src.filter(c => getS(c.id) !== 2);
   return p.length ? p : src;
 }
 function nextCase() {
   const p = pool(); let c;
-  do { c = p[Math.floor(Math.random() * p.length)]; } while (p.length > 1 && c === tr.cur);
+  if (tr.scope === 'adaptive') c = Practice.pick(p, tr.cur);
+  else do { c = p[Math.floor(Math.random() * p.length)]; } while (p.length > 1 && c === tr.cur);
+  tr.started = performance.now();
   tr.cur = c; tr.answered = false; tr.revealed = false; tr.pick = null;
   const auf = ['', 'U', 'U2', "U'"][Math.floor(Math.random() * 4)];
   if (tr.mode === 'pll') {
     const y = ['', 'y', 'y2', "y'"][Math.floor(Math.random() * 4)];
     let st = Cube.clone(c.st); if (auf) Cube.apply(st, auf); if (y) Cube.apply(st, y);
-    tr.view = isoSVG(st, s => COL[s.c]);
+    tr.st = st;
   } else {
     let st = Cube.clone(c.st); if (auf) Cube.apply(st, auf);
     tr.view = topSVG(Cube.topLayer(st), 'oll');
   }
 }
 function renderTrain() {
+  if (!historyStore.ready) return '<p role="status">Loading practice history…</p>';
+  if (!['pll', 'oll'].includes(tr.mode)) return Drills.render();
   if (!tr.cur) nextCase();
-  const c = tr.cur, acc = tr.total ? Math.round(tr.right / tr.total * 100) : 0;
-  const head = `<section class="intro"><div><h1>Trainer</h1>
-    <p class="helprow">${helpLink('trainer')}</p></div>
-    <div class="stats"><div><b>${tr.right}/${tr.total}</b><span>correct</span></div><div><b>${acc}%</b><span>accuracy</span></div><div><b>${tr.streak}</b><span>streak</span></div></div></section>
-    <div class="filters"><div class="segs" role="group" aria-label="Mode">
-      <button class="seg ${tr.mode === 'pll' ? 'on' : ''}" data-trm="pll">PLL 2-side</button><button class="seg ${tr.mode === 'oll' ? 'on' : ''}" data-trm="oll">OLL cards</button></div>
-      <div class="segs" role="group" aria-label="Scope"><button class="seg ${tr.scope === 'all' ? 'on' : ''}" data-sc="all">All cases</button><button class="seg ${tr.scope === 'todo' ? 'on' : ''}" data-sc="todo">Not learned yet</button></div></div>`;
+  const c = tr.cur, head = Drills.header();
   if (tr.mode === 'pll') {
     const groups = [...new Set(PLL.map(p => p.group))];
     const btns = groups.map(g => `<div class="ansgroup"><span>${g}</span><div>${PLL.filter(p => p.group === g).map(p => {
       let cls = '';
       if (tr.answered) { if (p === c) cls = 'ok'; else if (p === tr.pick) cls = 'bad'; }
-      return `<button class="ans ${cls}" data-ans="${p.id}" ${tr.answered ? 'disabled' : ''}>${p.id}</button>`;
+      const mark = cls === 'ok' ? '✓' : cls === 'bad' ? '×' : '';
+      const meaning = cls === 'ok' ? ', correct answer' : cls === 'bad' ? ', your answer, incorrect' : '';
+      return `<button class="ans ${cls}" data-ans="${p.id}" aria-label="${p.id}${meaning}" ${tr.answered ? 'disabled' : ''}>${p.id}${mark ? `<span class="mark" aria-hidden="true">${mark}</span>` : ''}</button>`;
     }).join('')}</div></div>`).join('');
-    return head + `<div class="trainer"><div class="stage">${tr.view}</div>
-      <div class="panel">${tr.answered ? `<div class="result ${tr.pick === c ? 'ok' : 'bad'}"><b>${tr.pick === c ? 'Correct' : 'It was ' + c.id}</b>
-        <code>${fmtAlg(c.alg)}</code><p>${esc(c.tip)}</p><button class="primary" data-next>Next case</button></div>` : '<p class="ask">Which PLL is this?</p>'}
+    return head + `<div class="trainer"><div class="stage">${isoSVG(tr.st, s => COL[s.c], true)}</div>
+      <div class="panel">${tr.answered ? `<div role="status" class="result ${tr.pick === c ? 'ok' : 'bad'}"><b>${tr.pick === c ? '✓ Correct' : '× You chose ' + tr.pick.id + ' · It was ' + c.id}</b>
+        <code>${fmtAlg(myAlg(c))}</code><p>${esc(c.tip)}</p><button class="primary" data-next>Next case</button></div>` : `<p class="ask">Which PLL is this?${CB ? '' : ' · ● green stickers'}</p>`}
       <div class="answers">${btns}</div></div></div>`;
   }
   return head + `<div class="trainer"><div class="stage flat">${tr.view}</div><div class="panel">
-    ${tr.revealed ? `<div class="result"><b>OLL ${c.n}${c.nick ? ' · ' + esc(c.nick) : ''}</b><span class="grp">${esc(c.group)}</span><code>${fmtAlg(c.alg)}</code>
-      <p>Did you get it?</p><div class="row"><button class="primary" data-grade="1">Got it</button><button class="ghost" data-grade="0">Missed</button></div></div>`
+    ${tr.revealed ? `<div class="result"><b>OLL ${c.n}${c.nick ? ' · ' + esc(c.nick) : ''}</b><span class="grp">${esc(c.group)}</span><code>${fmtAlg(myAlg(c))}</code>
+      <p>Did you get it?</p><div class="row"><button class="primary" data-grade="1">✓ Got it</button><button class="ghost" data-grade="0">× Missed</button></div></div>`
       : `<p class="ask">Name the case, then reveal.</p><button class="primary" data-reveal>Reveal</button>`}</div></div>`;
 }
 
 // ---------- shell ----------
 function route() {
-  let v = location.hash.slice(1); if (!views[v]) v = 'pll';
+  let v = location.hash.slice(1);
+  if (v === 'train' || v.startsWith('train/')) { Drills.enter(v.split('/')[1]); v = 'train'; }
+  if (!Object.hasOwn(views, v)) v = 'pll';
   document.querySelectorAll('.tabs a').forEach(a => a.setAttribute('aria-current', a.dataset.v === v ? 'page' : 'false'));
   $('#main').classList.remove('tm-focusing');
   $('#main').innerHTML = views[v]();
@@ -261,23 +306,40 @@ function rerender() { const y = window.scrollY; $('#main').innerHTML = views[$('
 document.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
   if (t.hasAttribute('data-cb')) {
-    CB = !CB; try { localStorage.setItem('cfop-lab-cb', CB ? '1' : '0'); } catch (err) {}
+    CB = !CB; historyStore.preference('cfop-lab-cb', CB ? '1' : '0');
     document.documentElement.classList.toggle('cb', CB); syncCB(); rerender(); return;
   }
   if (t.dataset.copy != null) {
-    const done = () => { t.textContent = 'Copied'; setTimeout(() => t.textContent = 'Copy', 1200); };
-    try { navigator.clipboard.writeText(t.dataset.copy).then(done, () => {}); } catch (err) {}
+    const done = () => {
+      t.innerHTML = uiIcon('tick'); t.setAttribute('aria-label', 'Copied');
+      clearTimeout(t.resetCopy);
+      t.resetCopy = setTimeout(() => { t.innerHTML = uiIcon('copy'); t.setAttribute('aria-label', 'Copy algorithm'); }, 1400);
+    };
+    const failed = () => toast('Copy unavailable. Select the moves in the case to copy them.');
+    try { navigator.clipboard.writeText(t.dataset.copy).then(done, failed); } catch (err) { failed(); }
     return;
   }
-  if (t.dataset.id) { setS(t.dataset.id, (getS(t.dataset.id) + 1) % 3); rerender(); return; }
-  if (t.dataset.g) { filt[t.dataset.k].g = t.dataset.g; rerender(); return; }
-  if (t.dataset.s != null && t.dataset.k) { filt[t.dataset.k].s = +t.dataset.s; rerender(); return; }
-  if (t.dataset.trm) { tr.mode = t.dataset.trm; tr.cur = null; rerender(); return; }
+  if (t.dataset.layout) {
+    caseLayout = t.dataset.layout;
+    historyStore.preference('cfop-lab-layout', caseLayout);
+    rerender(); $(`[data-layout="${caseLayout}"]`)?.focus({ preventScroll: true }); return;
+  }
+  if (t.dataset.id) {
+    setS(t.dataset.id, (getS(t.dataset.id) + 1) % 3);
+    rerender();
+    if (!t.closest('.cm')) $(`#main [data-id="${CSS.escape(t.dataset.id)}"]`)?.focus({ preventScroll: true });
+    return;
+  }
+  if (t.dataset.g) {
+    filt[t.dataset.k].g = t.dataset.g; rerender();
+    $(`.chip[data-g="${CSS.escape(t.dataset.g)}"]`)?.focus({ preventScroll: true }); return;
+  }
+  if (t.dataset.trm) { location.hash = 'train/' + t.dataset.trm; return; }
   if (t.dataset.sc) { tr.scope = t.dataset.sc; tr.cur = null; rerender(); return; }
-  if (t.dataset.ans) { tr.pick = PLL.find(p => p.id === t.dataset.ans); tr.answered = true; tr.total++; if (tr.pick === tr.cur) { tr.right++; tr.streak++; } else tr.streak = 0; rerender(); return; }
+  if (t.dataset.ans) { if (tr.answered) return; tr.pick = PLL.find(p => p.id === t.dataset.ans); tr.answered = true; Practice.record(tr.cur.id, { mode: 'recall', ok: tr.pick === tr.cur, ms: Math.round(performance.now() - tr.started) }); tr.total++; if (tr.pick === tr.cur) { tr.right++; tr.streak++; } else tr.streak = 0; rerender(); $('[data-next]')?.focus({ preventScroll: true }); return; }
   if (t.hasAttribute('data-next')) { nextCase(); rerender(); return; }
-  if (t.hasAttribute('data-reveal')) { tr.revealed = true; rerender(); return; }
-  if (t.dataset.grade != null) { tr.total++; if (t.dataset.grade === '1') { tr.right++; tr.streak++; } else tr.streak = 0; nextCase(); rerender(); }
+  if (t.hasAttribute('data-reveal')) { tr.revealed = true; tr.elapsed = Math.round(performance.now() - tr.started); rerender(); return; }
+  if (t.dataset.grade != null) { Practice.record(tr.cur.id, { mode: 'recall', ok: t.dataset.grade === '1', ms: tr.elapsed }); tr.total++; if (t.dataset.grade === '1') { tr.right++; tr.streak++; } else tr.streak = 0; nextCase(); rerender(); }
 });
 window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
 // Theme: Auto follows the device (or the page host); Dark / Light force it. Remembered in this browser.
@@ -293,10 +355,9 @@ function applyTheme() {
 document.addEventListener('click', e => {
   if (!e.target.closest('[data-themebtn]')) return;
   THEME = { auto: 'dark', dark: 'light', light: 'auto' }[THEME];
-  try { localStorage.setItem('cfop-lab-theme', THEME); } catch (err) {}
+  historyStore.preference('cfop-lab-theme', THEME);
   applyTheme();
 });
 applyTheme();
 function syncCB() { const b = $('#cbtoggle'); if (b) { b.setAttribute('aria-pressed', CB); b.textContent = CB ? 'On' : 'Off'; } }
 syncCB();
-route();

@@ -5,7 +5,8 @@ function updatePill() {
   const b = document.getElementById('cubepill'); if (!b) return;
   if (SM.conn === 'connected') b.innerHTML = `<span class="dot connected"></span><span class="pname">${esc(shortCube(SM.name))}</span>${SM.battery != null ? `<span class="pbat">${SM.battery}%</span>` : ''}`;
   else if (SM.conn === 'connecting') b.innerHTML = `<span class="dot connecting"></span><span>Connecting…</span>`;
-  else b.innerHTML = `${BT_ICON}<span>Connect</span>`;
+  else b.innerHTML = `${BT_ICON}<span>Connect<span class="long"> cube</span></span>`;
+  b.classList.toggle('paired', SM.conn === 'connected');
   b.setAttribute('aria-label', SM.conn === 'connected' ? 'Cube: ' + SM.name : 'Connect cube');
   const pop = document.getElementById('cubepop'); if (pop && !pop.hidden) pop.innerHTML = cubePopHTML();
   if (SM.conn !== 'connected' && pop && !pop.hidden) closePops();
@@ -32,7 +33,7 @@ document.addEventListener('click', e => {
   }
   const sb = e.target.closest('[data-setbtn]'); if (sb) { togglePop('setpop', sb); return; }
   const ts = e.target.closest('[data-theme-set]');
-  if (ts) { THEME = ts.dataset.themeSet; try { localStorage.setItem('cfop-lab-theme', THEME); } catch (err) {} applyTheme(); syncThemeSegs(); return; }
+  if (ts) { THEME = ts.dataset.themeSet; historyStore.preference('cfop-lab-theme', THEME); applyTheme(); syncThemeSegs(); return; }
   // actions in the cube menu close it; clicks outside any menu close menus
   if (e.target.closest('#cubepop [data-sm], #cubepop a')) { setTimeout(closePops, 0); return; }
   if (!e.target.closest('.pop')) closePops();
@@ -54,7 +55,7 @@ async function wakeSync() {
 function wakeBtnSync() { const b = document.getElementById('waketoggle'); if (!b) return; b.setAttribute('aria-pressed', WAKE.on ? 'true' : 'false'); b.textContent = 'Keep awake while connected: ' + (WAKE.on ? 'on' : 'off'); if (!navigator.wakeLock) { b.disabled = true; b.title = "This browser can't keep the screen awake"; } }
 document.addEventListener('visibilitychange', wakeSync);
 setInterval(wakeSync, 2000);
-document.addEventListener('click', e => { if (!e.target.closest('[data-wake]')) return; WAKE.on = !WAKE.on; try { localStorage.setItem('cfop-lab-wake', WAKE.on ? '1' : '0'); } catch (err) {} wakeBtnSync(); wakeSync(); });
+document.addEventListener('click', e => { if (!e.target.closest('[data-wake]')) return; WAKE.on = !WAKE.on; historyStore.preference('cfop-lab-wake', WAKE.on ? '1' : '0'); wakeBtnSync(); wakeSync(); });
 wakeBtnSync();
 
 // ---- install as an app (Chrome / Edge on Android, Windows, Mac). The browser decides when it's allowed.
@@ -75,4 +76,4 @@ addEventListener('unhandledrejection', e => { try { const r = e.reason; SmartCub
 // 3D view: straighten when held still (see gyro3d.js)
 function straightBtnSync() { const b = document.getElementById('straighttoggle'); if (!b) return; const on = straightOn(); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.textContent = 'Straighten when held still: ' + (on ? 'on' : 'off'); }
 straightBtnSync();
-document.addEventListener('click', e => { if (!e.target.closest('[data-straight]')) return; try { localStorage.setItem('cfop-lab-straight', straightOn() ? '0' : '1'); } catch (err) {} straightBtnSync(); });
+document.addEventListener('click', e => { if (!e.target.closest('[data-straight]')) return; historyStore.preference('cfop-lab-straight', straightOn() ? '0' : '1'); straightBtnSync(); });

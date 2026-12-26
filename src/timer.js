@@ -4,18 +4,12 @@ const TM = {
   scramble: '', pending: [], startState: null, t0: 0, inspectStart: 0, penaltyInspect: 0,
   states: [], times: [], moves: [], last: null, next: null, raf: 0, inspection: true, lastCall: 0,
 };
-// Sessions: each has its own solves. Solves from before sessions existed move into "Default session".
-let SESS = null;
-try { SESS = JSON.parse(localStorage.getItem('cfop-lab-sessions') || 'null'); } catch (e) { SESS = null; }
-if (!SESS || !Array.isArray(SESS.list) || !SESS.list.length) {
-  let old = []; try { old = JSON.parse(localStorage.getItem('cfop-lab-solves') || '[]'); } catch (e) { old = []; }
-  SESS = { cur: 's1', list: [{ id: 's1', name: 'Default session', solves: old }] };
-}
-const curSess = () => SESS.list.find(s => s.id === SESS.cur) || SESS.list[0];
-let SOLVES = curSess().solves;
 try { TM.inspection = localStorage.getItem('cfop-lab-insp') !== '0'; } catch (e) {}
-const saveSolves = () => { curSess().solves = SOLVES; SESS.list.forEach(s => { if (s.solves.length > 1000) s.solves = s.solves.slice(-1000); }); SOLVES = curSess().solves; try { localStorage.setItem('cfop-lab-sessions', JSON.stringify(SESS)); } catch (e) {} };
-function switchSession(id) { SESS.cur = id; SOLVES = curSess().solves; TM.last = SOLVES[SOLVES.length - 1] || null; TM.celebrate = null; TM.showResult = false; saveSolves(); }
+function switchSession(id, removed = false) {
+  SESS.cur = id; SOLVES = curSess().solves; TM.last = SOLVES.at(-1) || null;
+  TM.celebrate = null; TM.showResult = false; TM.statsGuided = false; TM.page = 0; TM.clearArm = false;
+  saveSolves(removed ? undefined : null);
+}
 
 // ---- scrambles
 const OPP = { U: 'D', D: 'U', R: 'L', L: 'R', F: 'B', B: 'F' };
@@ -26,6 +20,7 @@ function newScramble() {
 const toGroups = alg => alg.split(' ').filter(Boolean).map(t => ({ f: t[0], a: t.endsWith('2') ? 2 : t.endsWith("'") ? 3 : 1 }));
 const gName = g => g.f + (g.a === 2 ? '2' : g.a === 3 ? "'" : '');
 function startScramble(fresh) {
+  TM.usedGuide = false;
   if (fresh || !TM.scramble) { TM.scramble = TM.next || newScramble(); TM.next = null; }
   TM.pending = toGroups(TM.scramble); TM.done = 0; TM.total = TM.pending.length;
   TM.phase = SM.conn === 'connected' ? (Detect.isSolved(SM.st) ? 'scrambling' : 'needSolved') : 'idle';
@@ -64,19 +59,19 @@ function stageAvg(list, key, n = 12) {
 }
 
 // ---- rendering
-function caseLabel(id) { if (!id) return '–'; if (id === 'skip') return 'Skip'; return id.startsWith('OLL') ? id : id + ' perm'; }
+function caseLabel(id) { if (!id) return '–'; if (id === 'skip') return 'Skip'; return String(id).startsWith('OLL') ? String(id) : id + ' perm'; }
 function splitsHTML(s) {
   const a = s.a; if (!a || a.cross == null) return `<p class="hint">Couldn't split this solve into stages.</p>`;
   const parts = [['Cross', a.cross], ['F2L', a.f2l], ['OLL', a.oll], ['PLL', a.pll]].filter(x => x[1] != null);
   const sum = parts.reduce((x, p) => x + p[1], 0) || 1;
-  const tps = (k, t) => a.stageMoves[k] != null && t ? (a.stageMoves[k] / (t / 1000)).toFixed(1) : '–';
+  const tps = (k, t) => a.stageMoves?.[k] != null && t ? (a.stageMoves?.[k] / (t / 1000)).toFixed(1) : '–';
   return `<div class="splitbar" role="img" aria-label="Stage times">${parts.map(([n, t], i) => `<div class="seg${i}" style="flex:${Math.max(t, 1)}"><span>${n}</span></div>`).join('')}</div>
-    <div class="splits">${parts.map(([n, t]) => { const k = n.toLowerCase(); return `<div><span>${n}</span><b>${fmtS(t)}</b><em>${a.stageMoves[k] ?? '–'} moves · ${tps(k, t)} tps</em></div>`; }).join('')}</div>
+    <div class="splits">${parts.map(([n, t]) => { const k = n.toLowerCase(); return `<div><span>${n}</span><b>${fmtS(t)}</b><em>${esc(a.stageMoves?.[k] ?? '–')} moves · ${tps(k, t)} tps</em></div>`; }).join('')}</div>
     <dl class="facts">
       <div><dt>F2L pairs</dt><dd>${(a.pairTimes || []).map(fmtS).join(' · ') || '–'}</dd></div>
-      <div><dt>Longest F2L pause</dt><dd>${a.pause ? fmtS(a.pause.longest) : '–'}${a.pause && a.pause.count ? ` <span class="muted">(${a.pause.count} over 0.6s, ${fmtS(a.pause.sum)} total)</span>` : ''}</dd></div>
-      <div><dt>OLL</dt><dd>${caseLabel(a.ollCase)}${a.twoLookOLL ? ' <span class="tag">2-look</span>' : ''}</dd></div>
-      <div><dt>PLL</dt><dd>${caseLabel(a.pllCase)}${a.twoLookPLL ? ' <span class="tag">2-look</span>' : ''}</dd></div>
+      <div><dt>Longest F2L pause</dt><dd>${a.pause ? fmtS(a.pause.longest) : '–'}${a.pause && a.pause.count ? ` <span class="muted">(${esc(a.pause.count)} over 0.6s, ${fmtS(a.pause.sum)} total)</span>` : ''}</dd></div>
+      <div><dt>OLL</dt><dd>${esc(caseLabel(a.ollCase))}${a.twoLookOLL ? ' <span class="tag">2-look</span>' : ''}</dd></div>
+      <div><dt>PLL</dt><dd>${esc(caseLabel(a.pllCase))}${a.twoLookPLL ? ' <span class="tag">2-look</span>' : ''}</dd></div>
     </dl>`;
 }
 function scrambleHTML() {
@@ -94,7 +89,9 @@ function scrambleHTML() {
 }
 function statusText() {
   switch (TM.phase) {
-    case 'idle': return SM.conn === 'connected' ? 'Press New scramble to start.' : `Manual timer: scramble your cube, then hold <kbd>Space</kbd> (or touch and hold the time) until it turns <b class="armedtxt">blue</b>, and let go to ${TM.inspection ? 'start inspection' : 'start'}. Connect a smart cube for automatic timing and analysis.`;
+    case 'idle': return SM.conn === 'connected' ? 'Press New scramble to start.' : TM.inspection
+      ? 'Scramble your cube, then tap the time or press <kbd>Space</kbd> to start inspection.'
+      : 'Scramble your cube, then hold the time or <kbd>Space</kbd> until you see <b>Let go to start</b>.';
     case 'needSolved': return 'Solve the cube first (or do D4 if it already is). The scramble starts from solved.';
     case 'scrambling': return 'Do the scramble. Each move lights up as you do it.';
     case 'mismatch': return "The cube doesn't match the scramble. Undo your last turns, or solve it to start this scramble again.";
@@ -175,7 +172,7 @@ function timerMainHTML() {
   if (['inspect', 'ready', 'running'].includes(TM.phase)) return `<div class="tm-focus">
       <p class="tm-focus-msg">${TM.phase === 'running' ? '&nbsp;' : 'You can start!'}</p>
       ${TM.manual ? '' : cubeSlot('tm')}
-      <div class="tm-clock ${TM.phase} ${TM.manual ? 'mzone' : ''}"><div id="tm-clock" class="clock ${TM.hold === 1 ? 'holding' : TM.hold === 2 ? 'armed' : ''}">${clockText()}</div><p class="tm-status">${focusStatus()}</p></div>
+      <div class="tm-clock ${TM.phase} ${TM.manual ? 'mzone' : ''}"><div id="tm-clock" class="clock ${TM.hold === 1 ? 'holding' : TM.hold === 2 ? 'armed' : ''}">${clockText()}</div><p role="status" class="tm-status">${focusStatus()}</p></div>
       ${typeof guidePanelHTML === 'function' ? guidePanelHTML() : ''}
       <div class="tm-abort">${TM.manual ? (TM.phase === 'running' ? `<span class="hint">Tap anywhere or press any key to stop · Esc aborts</span>` : `<button class="ghost small" data-tm="abort">Cancel</button>`) : TM.abortShow ? `<button class="ghost tm-abortbtn" data-tm="abort">Abort ${TM.phase === 'running' ? 'solve' : 'attempt'}</button>` : `<span class="hint">Tap or press Esc for abort</span>`}</div>
     </div>`;
@@ -187,7 +184,7 @@ function timerMainHTML() {
       ${SM.conn === 'connected' ? `<figure class="tm-fig">${cubeSlot('tm')}<figcaption>Your cube</figcaption></figure>` : ''}
       <figure class="tm-fig"><div id="tm-net">${TM.scramble ? netSVG(scrambleTarget()) : ''}</div><figcaption>Scramble layout · white top, green front</figcaption></figure>
     </div>
-    <div class="tm-clock ${TM.phase} ${SM.conn === 'connected' ? '' : 'mzone'}"><div id="tm-clock" class="clock">${clockText()}</div><p class="tm-status">${statusText()}</p></div>`}`;
+    <div class="tm-clock ${TM.phase} ${SM.conn === 'connected' ? '' : 'mzone'}"><div id="tm-clock" class="clock">${clockText()}</div><p role="status" class="tm-status">${statusText()}</p></div>`}`;
 }
 // average rotations over the last 12 solves that have gyro data
 function rotAvg(S) {
@@ -200,42 +197,76 @@ function bestAvg(S, n) {
   for (let i = n; i <= S.length; i++) { const v = avgOf(S.slice(i - n, i), n); if (v != null && v < b) b = v; }
   return b;
 }
+// Keep the original indices for analysis and edits. A guided solve neither enters
+// a solo average nor breaks its window. Cache the rolling bests between turns.
+let statsCache;
+function sessionGroups() {
+  if (statsCache && statsCache.list === SOLVES && statsCache.size === SOLVES.length) return statsCache;
+  const group = guided => ({ guided, solves: [], indices: [], best: null, bestIndex: -1 });
+  const solo = group(false), guided = group(true);
+  SOLVES.forEach((s, i) => {
+    const g = s.guided ? guided : solo, t = solveTime(s);
+    g.solves.push(s); g.indices.push(i);
+    if (g.best == null || t < g.best) { g.best = t; g.bestIndex = i; }
+  });
+  for (const g of [solo, guided]) {
+    g.ao5 = bestAvg(g.solves, 5); g.ao12 = bestAvg(g.solves, 12);
+    const times = g.solves.map(solveTime).filter(Number.isFinite);
+    g.mean = times.length ? times.reduce((a, b) => a + b, 0) / times.length : g.solves.length ? Infinity : null;
+  }
+  return statsCache = { list: SOLVES, size: SOLVES.length, solo, guided };
+}
+function selectedGroup() {
+  const { solo, guided } = sessionGroups();
+  return guided.solves.length && (TM.statsGuided || !solo.solves.length) ? guided : solo;
+}
+const historyPageSize = 100;
 // ---- sidebar: session, stats and every solve
 function sideHTML() {
-  const S = SOLVES, best = S.length ? Math.min(...S.map(solveTime)) : null;
-  const mean = S.length ? (() => { const v = S.map(solveTime).filter(x => x !== Infinity); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : Infinity; })() : null;
+  const { solo, guided } = sessionGroups(), group = selectedGroup();
+  const { solves: S, indices, best, bestIndex, mean } = group;
+  const pageCount = Math.ceil(S.length / historyPageSize);
+  const page = Math.max(0, Math.min(TM.page || 0, pageCount - 1));
+  const end = S.length - page * historyPageSize, rows = [];
+  for (let i = end - 1; i >= Math.max(0, end - historyPageSize); i--) {
+    rows.push({ s: S[i], i: indices[i], ao5: i < 4 ? null : avgOf(S.slice(i - 4, i + 1), 5) });
+  }
   const stat = (k, v) => `<div><span>${k}</span><b>${v == null ? '–' : fmtS(v)}</b></div>`;
   const E = TM.sessEdit, cur = curSess();
   const sessRow = E ? `<form class="sess-form" data-sessform="${E}"><input id="sess-name" maxlength="40" value="${E === 'rename' ? esc(cur.name) : ''}" placeholder="Session name" autocomplete="off"><button class="primary small" type="submit">${E === 'new' ? 'Create' : 'Save'}</button><button class="ghost small" type="button" data-sess="cancel">Cancel</button>${E === 'rename' && SESS.list.length > 1 ? `<button class="ghost small danger" type="button" data-sess="delete">${TM.sessDel ? 'Tap again to delete' : 'Delete session'}</button>` : ''}</form>`
     : `<div class="sess-row"><label for="tm-sess" class="sr">Session</label><select id="tm-sess">${SESS.list.map(s => `<option value="${esc(s.id)}" ${s.id === SESS.cur ? 'selected' : ''}>${esc(s.name)} (${s.solves.length})</option>`).join('')}</select></div>
       <div class="sess-btns"><button class="ghost small" data-sess="new">New</button><button class="ghost small" data-sess="rename">Rename</button><button class="ai-btn small" data-sa="open" title="AI analysis of this session"><span class="ai-spark" aria-hidden="true">✦</span>AI analyse</button></div>`;
-  const rows = S.map((s, i) => ({ s, i, ao5: i >= 4 ? avgOf(S.slice(0, i + 1), 5) : null })).reverse().slice(0, 300);
-  return `<div class="tm-sidehead"><span class="eyebrow">Session</span><button class="ghost small tm-sidetoggle" data-side="toggle" aria-expanded="${TM.sideOpen ? 'true' : 'false'}">${TM.sideOpen ? 'Hide solves' : `Solves (${S.length})`}</button></div>
-    <div class="tm-sidebody">
+  const mode = (g, label) => `<button class="seg ${g === group ? 'on' : ''}" data-stats="${g.guided ? 'guided' : 'solo'}" aria-pressed="${g === group}" ${g.solves.length ? '' : 'disabled'}>${label} (${g.solves.length})</button>`;
+  return `<div class="tm-sidehead"><span class="eyebrow">Session</span><button class="ghost small tm-sidetoggle" data-side="toggle" aria-expanded="${TM.sideOpen ? 'true' : 'false'}">${TM.sideOpen ? 'Hide solves' : `Solves (${SOLVES.length})`}</button></div>
+    <div class="tm-sidebody" aria-label="Session controls and history" role="group">
       ${sessRow}
-      <div class="side-cb" role="table" aria-label="Current and best">
+      ${guided.solves.length ? `<div class="segs small stats-modes" role="group" aria-label="Solve history and statistics">${mode(solo, 'Solo')}${mode(guided, 'Guided')}</div>` : ''}
+      ${S.length ? `<div class="side-cb" role="table" aria-label="Current and best">
         <span></span><span>Single</span><span>ao5</span><span>ao12</span>
-        <span>Current</span><b>${S.length ? `<button class="cb-link" data-open="${S.length - 1}" title="Open this solve's analysis">${S[S.length - 1].pen === 'DNF' ? 'DNF' : fmtS(solveTime(S[S.length - 1]))}</button>` : '–'}</b><b>${avgOf(S, 5) == null ? '–' : fmtS(avgOf(S, 5))}</b><b>${avgOf(S, 12) == null ? '–' : fmtS(avgOf(S, 12))}</b>
-        <span>Best</span><b class="pbv">${best == null ? '–' : best === Infinity ? 'DNF' : `<button class="cb-link" data-open="${S.findIndex(x => solveTime(x) === best)}" title="Open this solve's analysis">${fmtS(best)}</button>`}</b><b class="pbv">${bestAvg(S, 5) == null ? '–' : fmtS(bestAvg(S, 5))}</b><b class="pbv">${bestAvg(S, 12) == null ? '–' : fmtS(bestAvg(S, 12))}</b>
+        <span>Current</span><b>${S.length ? `<button class="cb-link" data-open="${indices.at(-1)}" title="Open this solve's analysis">${S[S.length - 1].pen === 'DNF' ? 'DNF' : fmtS(solveTime(S[S.length - 1]))}</button>` : '–'}</b><b>${fmtS(avgOf(S, 5))}</b><b>${fmtS(avgOf(S, 12))}</b>
+        <span>Best</span><b class="pbv">${best == null ? '–' : best === Infinity ? 'DNF' : `<button class="cb-link" data-open="${bestIndex}" title="Open this solve's analysis">${fmtS(best)}</button>`}</b><b class="pbv">${fmtS(group.ao5)}</b><b class="pbv">${fmtS(group.ao12)}</b>
       </div>
       <p class="hint side-note">Mean ${mean == null ? '–' : fmtS(mean)} · ${S.length} solve${S.length === 1 ? '' : 's'}</p>
-      <div class="side-stats small">${['cross', 'f2l', 'oll', 'pll'].map(k => stat(k === 'f2l' ? 'F2L' : k.toUpperCase(), stageAvg(S, k))).join('')}</div>
-      <p class="hint side-note">Stage averages: last 12 solves${rotAvg(S) ? ` · F2L rotations ${rotAvg(S).f2l.toFixed(1)} avg, ${rotAvg(S).total.toFixed(1)} per solve` : ''}</p>
-      <div class="tm-list" role="table" aria-label="Solves in this session">
+      ${S.slice(-12).some(s => s.a || s.rs) ? `<div class="side-stats small">${['cross', 'f2l', 'oll', 'pll'].map(k => stat(k === 'f2l' ? 'F2L' : k.toUpperCase(), stageAvg(S, k))).join('')}</div>
+      <p class="hint side-note">Stage averages: last 12 solves${rotAvg(S) ? ` · F2L rotations ${rotAvg(S).f2l.toFixed(1)} avg, ${rotAvg(S).total.toFixed(1)} per solve` : ''}</p>` : ''}` : '<div class="session-start">' + uiIcon('timer') + '<b>No solves yet</b><span>Your times and averages will appear here.</span></div>'}
+      <div class="tm-list" role="table" ${S.length ? '' : 'hidden'} aria-label="${group.guided ? 'Guided' : 'Solo'} solves in this session">
         <div class="tl-row head" role="row"><span>#</span><span>Time</span><span>ao5</span></div>
         ${rows.length ? rows.map(({ s, i, ao5 }) => `<button class="tl-row ${s === TM.last && TM.showResult ? 'cur' : ''}" role="row" data-open="${i}"><span>${i + 1}</span><b>${s.pen === 'DNF' ? 'DNF' : fmtS(solveTime(s)) + (s.pen ? '+' : '')}${s.guided ? ' <small class="gtag" title="Solved with the Guide">G</small>' : ''}</b><span>${ao5 == null ? '' : fmtS(ao5)}</span></button>`).join('') : `<p class="hint">No solves in this session yet.</p>`}
       </div>
-      ${S.length ? `<button class="ghost small" data-tm="clear">${TM.clearArm ? 'Tap again to clear all solves' : 'Clear session'}</button>` : ''}
+      ${pageCount > 1 ? `<div class="history-pages"><button class="ghost small" data-page="${page - 1}" ${page ? '' : 'disabled'}>Newer</button><span>${page + 1} / ${pageCount}</span><button class="ghost small" data-page="${page + 1}" ${page + 1 >= pageCount ? 'disabled' : ''}>Older</button></div>` : ''}
+      ${S.length ? `<button class="ghost small" data-tm="clear">${TM.clearArm ? `Clear all ${SOLVES.length} solves? Tap again` : 'Clear entire session'}</button>` : ''}
     </div>`;
 }
 function renderTimer() {
+  if (!historyStore.ready) return '<p role="status">Loading solve history…</p>';
   if (!TM.scramble) setTimeout(() => { startScramble(true); timerUpdate(); }, 30);
   const conn = SM.conn === 'connected';
-  return `<section class="intro tm-intro"><div><h1>Timer</h1>
-    <p class="helprow">${helpLink('timer')}${helpLink('splits', 'Splits and stats')}${helpLink('analysis', 'Analysing a solve')}</p></div>
-    <div class="tm-togs"><label class="tog"><input type="checkbox" id="tm-insp" ${TM.inspection ? 'checked' : ''}> 15s inspection</label>
-    <label class="tog ai-tog"><input type="checkbox" id="tm-aiauto" ${aiAutoOn() ? 'checked' : ''}> <span class="ai-spark" aria-hidden="true">✦</span> AI analysis after each solve</label>
-    <label class="tog" title="Shows the best CFOP solution while you solve (smart cube)"><input type="checkbox" id="tm-guide" ${guideChecked() ? 'checked' : ''}> Guide: show the best next moves</label>
+  return `<section class="intro tm-intro">
+    <div class="page-name"><h1>Timer</h1>${helpMenu([['timer', 'Using the timer'], ['splits', 'Splits and stats'], ['analysis', 'Analysing a solve']])}</div>
+    <div class="tm-togs">
+      <label class="tog"><input type="checkbox" role="switch" id="tm-insp" ${TM.inspection ? 'checked' : ''}>15s inspection</label>
+      <label class="tog" title="Show suggested moves during a smart cube solve"><input type="checkbox" role="switch" id="tm-guide" ${guideChecked() ? 'checked' : ''}>Guide</label>
+      <label class="tog ai-tog" title="Send each solve to your selected AI provider for analysis"><input type="checkbox" role="switch" id="tm-aiauto" ${aiAutoOn() ? 'checked' : ''}>Auto AI analysis</label>
     ${guideChecked() ? `<label class="tog gd-ll">Last layer <select id="tm-guide-ll"><option value="1" ${guideLL2() ? '' : 'selected'}>Full OLL/PLL</option><option value="2" ${guideLL2() ? 'selected' : ''}>2-look</option></select></label>` : ''}</div></section>
     <div class="tm-layout"><aside class="tm-side ${TM.sideOpen ? 'open' : ''}" id="tm-side" aria-label="Session and solves">${sideHTML()}</aside>
       <div class="tm-stage"><div id="tm-main">${timerMainHTML()}</div></div></div>`;
@@ -255,7 +286,7 @@ function tick() {
 const startTick = () => { if (!TM.raf) TM.raf = requestAnimationFrame(tick); };
 
 // ---- cube events
-const timerActive = () => $('#main').dataset.v === 'timer';
+const timerActive = () => historyStore.ready && !Replay.practising() && $('#main').dataset.v === 'timer';
 function timerOnMove(m, now) {
   if (!timerActive()) return;
   const ph0 = TM.phase;
@@ -298,8 +329,9 @@ function finishSolve(now) {
   TM.phase = 'done';
   const t = Math.round(now - TM.t0);
   let a = null; try { a = Analyze.analyze(TM.states, TM.times, TM.moves); } catch (e) { a = null; }
+  if (a?.idx) a.pairCases = Trends.pairCases(TM.states, a);
   const s = { t, pen: TM.penaltyInspect || 0, d: Date.now(), scr: TM.scramble, a, cube: SM.name, mv: TM.moves.join(' '), ts: TM.times.slice(1).map(x => Math.round(x - TM.t0)) };
-  if (guideUsed()) { s.guided = true; guideReset(); }
+  if (TM.usedGuide || guideUsed()) { s.guided = true; guideReset(); }
   if (TM.rot) {
     Rot.tick(TM.rot, now);
     s.rot = a && a.bottom ? Rot.label(TM.rot.list, a.bottom) : TM.rot.list.map(r => ({ t: r.t, a: r.a === 'tilt' ? 'x/z' : r.a }));
@@ -312,14 +344,15 @@ function finishSolve(now) {
 // shared by smart-cube and manual solves: save, celebrate, analyse, next scramble
 function saveNewSolve(s) {
   try { SmartCube.log(`solve saved: ${(s.t / 1000).toFixed(2)}s, ${s.mv ? s.mv.split(' ').length : 0} turns`); } catch (e) {}
-  const prevBest = SOLVES.length ? Math.min(...SOLVES.map(solveTime)) : null, prevAo5 = bestAvg(SOLVES, 5), prevAo12 = bestAvg(SOLVES, 12);
-  SOLVES.push(s); saveSolves(); TM.last = s;
-  const t2 = solveTime(s), pb = prevBest != null && t2 < prevBest && !s.guided, avgs = [];
-  if (!s.guided && prevAo5 != null && prevAo5 !== Infinity && avgOf(SOLVES, 5) < prevAo5) avgs.push('ao5');
-  if (!s.guided && prevAo12 != null && prevAo12 !== Infinity && avgOf(SOLVES, 12) < prevAo12) avgs.push('ao12');
-  TM.celebrate = { solve: s, pb, prev: pb ? prevBest : null, avgs }; TM.showResult = true;
+  const previous = sessionGroups().solo;
+  SOLVES.push(s); saveSolves(s); TM.last = s; TM.page = 0; TM.statsGuided = !!s.guided;
+  const solo = sessionGroups().solo.solves;
+  const pb = !s.guided && previous.best != null && solveTime(s) < previous.best, avgs = [];
+  if (!s.guided && Number.isFinite(previous.ao5) && avgOf(solo, 5) < previous.ao5) avgs.push('ao5');
+  if (!s.guided && Number.isFinite(previous.ao12) && avgOf(solo, 12) < previous.ao12) avgs.push('ao12');
+  TM.celebrate = { solve: s, pb, prev: pb ? previous.best : null, avgs }; TM.showResult = true;
   setTimeout(() => { window.scrollTo(0, 0); confetti(pb ? 'big' : avgs.length ? 'medium' : 'small'); }, 40);
-  recordFromSolve(s);
+  if (!s.guided) recordFromSolve(s);
   setTimeout(() => aiAuto(s), 0);
   startScramble(true);
 }
@@ -377,8 +410,8 @@ document.addEventListener('click', e => {
   if (a !== 'clear') TM.clearArm = false;
   if (a === 'abort') { abortSolve(); return; }
   if (a === 'new') { TM.showResult = false; startScramble(true); }
-  else if (a === 'p2' && L) { L.pen = L.pen === 2000 ? 0 : 2000; saveSolves(); }
-  else if (a === 'dnf' && L) { L.pen = L.pen === 'DNF' ? 0 : 'DNF'; saveSolves(); }
+  else if (a === 'p2' && L) { L.pen = L.pen === 2000 ? 0 : 2000; TM.celebrate = null; saveSolves(L); }
+  else if (a === 'dnf' && L) { L.pen = L.pen === 'DNF' ? 0 : 'DNF'; TM.celebrate = null; saveSolves(L); }
   else if (a === 'del' && L) { SOLVES = SOLVES.filter(s => s !== L); TM.last = SOLVES[SOLVES.length - 1] || null; TM.showResult = false; saveSolves(); }
   else if (a === 'clear') { if (TM.clearArm) { SOLVES = []; TM.last = null; TM.showResult = false; TM.clearArm = false; saveSolves(); toast('Session cleared'); } else TM.clearArm = true; }
   timerUpdate();
@@ -402,7 +435,7 @@ function mPaint() {
   c.classList.toggle('holding', TM.hold === 1); c.classList.toggle('armed', TM.hold === 2);
   if (TM.hold && TM.phase !== 'inspect') c.textContent = '0.00';
   const st = document.querySelector('.tm-focus .tm-status'); if (st) st.textContent = focusStatus();
-  const hint = document.querySelector('.tm-clock.mzone .tm-status');
+  const hint = document.querySelector('.tm-clock.mzone .tm-status, #tm-main > .tm-status.center');
   if (hint && TM.phase !== 'inspect') { if (TM.hold) { hint.dataset.was ??= hint.innerHTML; hint.textContent = TM.hold === 2 ? 'Let go to start' : 'Keep holding…'; } else if (hint.dataset.was != null) { hint.innerHTML = hint.dataset.was; delete hint.dataset.was; } }
 }
 function mHoldStart() {
@@ -482,9 +515,8 @@ document.addEventListener('click', e => {
   const b = document.querySelector('.tm-abortbtn'); if (b) b.focus({ preventScroll: true });
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && timerActive() && focusPhase() && !document.querySelector('.backdrop:not([hidden])')) { e.preventDefault(); abortSolve(); } });
-document.addEventListener('change', e => { if (e.target.id === 'tm-insp') { TM.inspection = e.target.checked; try { localStorage.setItem('cfop-lab-insp', TM.inspection ? '1' : '0'); } catch (err) {} } });
+document.addEventListener('change', e => { if (e.target.id === 'tm-insp') { TM.inspection = e.target.checked; historyStore.preference('cfop-lab-insp', TM.inspection ? '1' : '0'); } });
 
-if (location.hash === '#timer') route();
 
 // ---- confetti in the cube's colours (skipped when the device asks for reduced motion)
 function confetti(size) {
@@ -520,82 +552,27 @@ function confetti(size) {
 document.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
   if (t.dataset.side === 'toggle') { TM.sideOpen = !TM.sideOpen; timerUpdate(); return; }
+  if (t.dataset.stats || t.dataset.page != null) {
+    if (t.dataset.stats) TM.statsGuided = t.dataset.stats === 'guided';
+    TM.page = Number(t.dataset.page || 0); TM.clearArm = false; timerUpdate();
+    const focus = t.dataset.stats ? '.stats-modes .on' : '.history-pages button:not(:disabled)';
+    document.querySelector(focus)?.focus({ preventScroll: true });
+    return;
+  }
   const a = t.dataset.sess; if (!a) { if (!t.dataset.tm && TM.sessDel) { TM.sessDel = false; } return; }
   if (a === 'new' || a === 'rename') { TM.sessEdit = a; TM.sessDel = false; timerUpdate(); const i = document.getElementById('sess-name'); if (i) { i.focus(); i.select(); } return; }
   if (a === 'cancel') { TM.sessEdit = null; timerUpdate(); return; }
   if (a === 'delete') {
     if (!TM.sessDel) { TM.sessDel = true; timerUpdate(); return; }
-    const gone = curSess(); SESS.list = SESS.list.filter(s => s !== gone); TM.sessDel = false; TM.sessEdit = null; switchSession(SESS.list[SESS.list.length - 1].id); toast('Deleted ' + gone.name); timerUpdate();
+    const gone = curSess(); SESS.list = SESS.list.filter(s => s !== gone); TM.sessDel = false; TM.sessEdit = null; switchSession(SESS.list[SESS.list.length - 1].id, true); toast('Deleted ' + gone.name); timerUpdate();
   }
 });
 document.addEventListener('submit', e => {
   const f = e.target.closest('[data-sessform]'); if (!f) return; e.preventDefault();
   const name = (document.getElementById('sess-name').value || '').trim() || 'Session ' + (SESS.list.length + 1);
   if (f.dataset.sessform === 'new') { const id = 's' + Date.now().toString(36); SESS.list.push({ id, name, solves: [] }); switchSession(id); toast('Started ' + name); }
-  else { curSess().name = name; saveSolves(); }
+  else { curSess().name = name; saveSolves(null); }
   TM.sessEdit = null; timerUpdate();
 });
 document.addEventListener('change', e => { if (e.target.id === 'tm-sess') { switchSession(e.target.value); timerUpdate(); } });
 
-// ---------- Export and import sessions
-function saveFile(name, text, mime) {
-  const blob = new Blob([text], { type: mime });
-  // inside Claude the page may not download directly; use the downloads capability when it's there
-  const viaClaude = window.claude && typeof window.claude.use === 'function'
-    ? window.claude.use('downloads').then(d => d ? d.save({ filename: name, data: blob }).then(() => true) : false).catch(() => false) : Promise.resolve(false);
-  viaClaude.then(ok => {
-    if (ok) return;
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
-    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-  });
-}
-const fileSafe = s => String(s).replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'session';
-const isoDay = () => new Date().toISOString().slice(0, 10);
-function sessionCSV(sess) {
-  const q = v => { const t = v == null ? '' : String(v); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
-  const sec = ms => ms == null ? '' : (ms / 1000).toFixed(2);
-  const rows = [['No.', 'Time', 'Penalty', 'Result', 'Date', 'Scramble', 'Cross', 'F2L', 'OLL', 'PLL', 'OLL case', 'PLL case', 'Turns', 'TPS', 'Rotations', 'Timed by']];
-  sess.solves.forEach((s, i) => {
-    const res = solveTime(s), a = s.a || {}, turns = s.mv ? s.mv.split(' ').filter(Boolean).length : '';
-    rows.push([i + 1, sec(s.t), s.pen === 'DNF' ? 'DNF' : s.pen ? '+2' : '', isFinite(res) ? sec(res) : 'DNF', new Date(s.d).toLocaleString(), s.scr || '',
-      sec(a.cross), sec(a.f2l), sec(a.oll), sec(a.pll), a.ollCase || '', a.pllCase || '', turns, turns && s.t ? (turns / (s.t / 1000)).toFixed(2) : '',
-      s.rot ? s.rot.length : '', s.manual ? 'hand' : s.cube || 'smart cube']);
-  });
-  return rows.map(r => r.map(q).join(',')).join('\r\n');
-}
-function exportSessions(kind) {
-  saveSolves();
-  if (kind === 'csv') { const s = curSess(); if (!s.solves.length) { toast('This session has no solves yet'); return; } saveFile(`cubest-${fileSafe(s.name)}-${isoDay()}.csv`, '﻿' + sessionCSV(s), 'text/csv'); return; }
-  const data = { app: 'Cubest', kind: 'sessions', version: 1, exported: new Date().toISOString(), sessions: kind === 'one' ? [curSess()] : SESS.list };
-  saveFile(kind === 'one' ? `cubest-${fileSafe(curSess().name)}-${isoDay()}.json` : `cubest-backup-${isoDay()}.json`, JSON.stringify(data), 'application/json');
-}
-// merge a backup in: new sessions are added, matching sessions gain any solves they don't already have
-function importSessions(text) {
-  let data; try { data = JSON.parse(text); } catch (e) { toast("That file isn't a Cubest backup"); return; }
-  const list = data && data.app === 'Cubest' && Array.isArray(data.sessions) ? data.sessions : null;
-  if (!list) { toast("That file isn't a Cubest backup"); return; }
-  let addedS = 0, addedT = 0;
-  for (const s of list) {
-    if (!s || !Array.isArray(s.solves)) continue;
-    const solves = s.solves.filter(x => x && typeof x.t === 'number' && typeof x.d === 'number');
-    let mine = SESS.list.find(x => x.id === s.id);
-    if (!mine) { mine = { id: SESS.list.some(x => x.id === s.id) || !s.id ? 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5) : s.id, name: s.name || 'Imported session', solves: [] }; SESS.list.push(mine); addedS++; }
-    const have = new Set(mine.solves.map(x => x.d + ':' + x.t));
-    for (const x of solves) if (!have.has(x.d + ':' + x.t)) { mine.solves.push(x); addedT++; }
-    mine.solves.sort((a, b) => a.d - b.d);
-  }
-  SOLVES = curSess().solves; saveSolves(); TM.last = SOLVES[SOLVES.length - 1] || null;
-  rerender();
-  toast(addedS || addedT ? `Imported ${addedT} solve${addedT === 1 ? '' : 's'}${addedS ? ` and ${addedS} new session${addedS === 1 ? '' : 's'}` : ''}` : 'Nothing new: all those solves were already here');
-}
-document.addEventListener('click', e => {
-  const b = e.target.closest('[data-exp]'); if (!b) return;
-  const k = b.dataset.exp;
-  if (k === 'import') { const f = document.getElementById('imp-file'); if (f) { f.value = ''; f.click(); } return; }
-  try { closePops(); } catch (err) {}
-  exportSessions(k);
-});
-document.addEventListener('change', e => {
-  if (e.target.id !== 'imp-file' || !e.target.files || !e.target.files[0]) return;
-  const r = new FileReader(); r.onload = () => { try { closePops(); } catch (err) {} importSessions(String(r.result)); }; r.readAsText(e.target.files[0]);
-});

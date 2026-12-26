@@ -2,7 +2,7 @@
 // Anthropic API key) or Gemini (your own Google AI key). Keys stay in this browser; calls go straight to the provider.
 const AI_DEFAULT = { provider: 'claude', keys: { claude: '', gemini: '' }, model: { claude: 'claude-sonnet-5-5', gemini: 'gemini-3.6-flash' } };
 let AIS = (() => { try { const v = JSON.parse(localStorage.getItem('cfop-lab-ai') || 'null'); return v ? { ...AI_DEFAULT, ...v, keys: { ...AI_DEFAULT.keys, ...v.keys }, model: { ...AI_DEFAULT.model, ...v.model } } : JSON.parse(JSON.stringify(AI_DEFAULT)); } catch (e) { return JSON.parse(JSON.stringify(AI_DEFAULT)); } })();
-const aiSave = () => { try { localStorage.setItem('cfop-lab-ai', JSON.stringify(AIS)); } catch (e) {} };
+const aiSave = () => historyStore.preference('cfop-lab-ai', JSON.stringify(AIS));
 const AI = { busy: false, err: '', open: false, builtIn: undefined };
 // built-in Claude (only inside the claude.ai artifact); resolves null elsewhere
 let aiBuiltInP = null;
@@ -17,10 +17,11 @@ const aiReady = () => !!(AI.builtIn && AIS.provider === 'claude') || !!AIS.keys[
 // ---- what the coach is told
 function aiData(s) {
   const R = reconstruct(s); if (!R || !R.ok) return null;
-  const A = R.a, i = SOLVES.indexOf(s), sec = ms => ms == null ? null : Math.round(ms) / 1000;
+  const group = s.guided ? sessionGroups().guided : sessionGroups().solo, peers = group.solves;
+  const A = R.a, i = peers.indexOf(s), sec = ms => ms == null ? null : Math.round(ms) / 1000;
   let used = {}; try { used = algUseFromSolve(s); } catch (e) {}
   const algInfo = u => !u ? null : { case: u.c && u.c.id, alg_used: u.det ? (u.det.alg || u.det.user) : null, listed: !!(u.det && u.det.alg), my_alg: u.c ? myAlg(u.c) : null };
-  const prev = SOLVES.slice(Math.max(0, i - 12), i);
+  const prev = peers.slice(Math.max(0, i - 12), i);
   return {
     time_s: sec(solveTime(s)), penalty: s.pen || null, scramble: s.scr, cross_colour: CNAME[R.crossColour],
     turns: R.steps.reduce((a, x) => a + x.turns, 0), rotations: s.rot ? s.rot.length : 'not recorded (no gyro)',
@@ -28,7 +29,7 @@ function aiData(s) {
       recognition_s: sec(x.recog), execution_s: sec(x.exec), total_s: sec(x.time), turns: x.turns, tps: x.time ? +(x.turns / (x.time / 1000)).toFixed(2) : null,
       rotations: x.rots ? x.rots.map(r => r.a) : undefined, moves: x.notation.join(' ') })),
     two_look: { oll: A.twoLookOLL, pll: A.twoLookPLL }, oll_alg: algInfo(used.oll), pll_alg: algInfo(used.pll),
-    session: { solves: SOLVES.length, best_s: sec(Math.min(...SOLVES.map(solveTime))), ao5_s: sec(avgOf(SOLVES.slice(0, i + 1), 5)), ao12_s: sec(avgOf(SOLVES.slice(0, i + 1), 12)),
+    session: { mode: s.guided ? 'guided' : 'solo', solves: peers.length, best_s: sec(group.best), ao5_s: sec(avgOf(peers.slice(0, i + 1), 5)), ao12_s: sec(avgOf(peers.slice(0, i + 1), 12)),
       avg_previous_12: prev.length ? { cross: sec(stageAvg(prev, 'cross')), f2l: sec(stageAvg(prev, 'f2l')), oll: sec(stageAvg(prev, 'oll')), pll: sec(stageAvg(prev, 'pll')) } : null },
   };
 }
@@ -93,8 +94,8 @@ async function aiRun(T) {
     const r = await aiCall(prompt), out = aiParse(r.text);
     if (!out && r.cut) throw new Error(`${PROV[AIS.provider]} ran out of room before finishing its answer. Try Regenerate.`);
     s.ai = out ? { out, by: r.by, at: Date.now() } : { raw: (r.text || '').slice(0, 4000), by: r.by, at: Date.now() };
-    if (T.kind === 'session') s.ai.n = SOLVES.length;
-    saveSolves();
+    if (T.kind === 'session') { s.ai.n = T.count; s.ai.mode = T.mode; }
+    saveSolves(T.kind === 'session' ? null : s);
   } catch (e) {
     AI.err = aiErrMsg(e);
   }
@@ -134,11 +135,17 @@ function aiBoxHTML(T) {
       <button class="ghost small" data-ai="settings" aria-expanded="${AI.open}">AI settings</button>
       <span class="hint ai-who">${ready ? 'Using ' + who : `Add a ${PROV[AIS.provider]} key in AI settings, or use Copy for AI chat`}</span></div>`;
   return head + (AI.open ? aiSettingsHTML() : '') + (AI.err ? `<p class="ai-err" role="alert">${esc(AI.err)}</p>` : '')
-    + (s.ai ? aiResultHTML(s.ai) + `<p class="hint ai-by">By ${esc(s.ai.by)} · ${new Date(s.ai.at).toLocaleString()}${s.ai.n != null ? ` · based on ${s.ai.n} solves${SOLVES.length > s.ai.n ? ` (${SOLVES.length - s.ai.n} new since, Regenerate to include them)` : ''}` : ''}. AI can be wrong; check it against ${T.kind === 'session' ? 'your solves' : 'the reconstruction'}.</p>` : '');
+    + (T.kind === 'session' && s.ai && !s.ai.mode && sessionGroups().guided.solves.length
+      ? '<p class="hint">This older analysis may include both Solo and Guided solves. Regenerate for Solo results only.</p>' : '')
+    + (s.ai ? aiResultHTML(s.ai) + `<p class="hint ai-by">By ${esc(s.ai.by)} · ${new Date(s.ai.at).toLocaleString()}${s.ai.n != null ? ` · based on ${esc(s.ai.n)} solves${T.count > s.ai.n ? ` (${T.count - s.ai.n} new since, Regenerate to include them)` : ''}` : ''}. AI can be wrong; check it against ${T.kind === 'session' ? 'your solves' : 'the reconstruction'}.</p>` : '');
 }
 // what the AI box is about right now: the open session analysis, else the open solve
 function aiTarget() {
-  if (SA) return { kind: 'session', obj: curSess(), prompt: aiSessionPrompt };
+  if (SA) {
+    const group = selectedGroup(), session = curSess();
+    const obj = group.guided ? (session.guidedAnalysis ??= {}) : session;
+    return { kind: 'session', obj, mode: group.guided ? 'guided' : 'solo', count: group.solves.length, prompt: aiSessionPrompt };
+  }
   if (SV != null && SOLVES[SV]) return { kind: 'solve', obj: SOLVES[SV], prompt: aiPrompt };
   return null;
 }
@@ -169,7 +176,7 @@ document.addEventListener('submit', e => {
 // ---------- Session analysis: numbers across the session's solves, plus an AI coach
 let SA = false;
 function sessionData() {
-  const S = SOLVES, recent = S.slice(-50), sec = ms => ms == null || !isFinite(ms) ? null : Math.round(ms) / 1000, mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  const group = selectedGroup(), S = group.solves, recent = S.slice(-50), sec = ms => ms == null || !isFinite(ms) ? null : Math.round(ms) / 1000, mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
   const R = recent.map(s => { try { const r = reconstruct(s); return r && r.ok ? r : null; } catch (e) { return null; } });
   const ok = R.map((r, i) => r && { r, s: recent[i] }).filter(Boolean);
   const stage = name => ok.map(({ r }) => r.steps.filter(x => name === 'F2L' ? x.name.startsWith('Slot') : x.name === name)).filter(x => x.length);
@@ -187,9 +194,9 @@ function sessionData() {
   const pairTurns = ok.flatMap(({ r }) => r.steps.filter(x => x.name.startsWith('Slot')).map(x => x.turns));
   const crossTurns = ok.map(({ r }) => r.steps[0].turns);
   return {
-    session: curSess().name, solves: S.length, dnfs: times.length - fin.length, analysed_solves: ok.length,
-    mean_s: sec(mean(fin)), best_s: sec(Math.min(...times)), worst_s: sec(fin.length ? Math.max(...fin) : null),
-    ao5_now_s: sec(avgOf(S, 5)), ao12_now_s: sec(avgOf(S, 12)), best_ao5_s: sec(bestAvg(S, 5)), best_ao12_s: sec(bestAvg(S, 12)),
+    session: curSess().name, mode: group.guided ? 'guided' : 'solo', solves: S.length, dnfs: times.length - fin.length, analysed_solves: ok.length,
+    mean_s: sec(mean(fin)), best_s: sec(group.best), worst_s: sec(fin.length ? fin.reduce((a, b) => Math.max(a, b), 0) : null),
+    ao5_now_s: sec(avgOf(S, 5)), ao12_now_s: sec(avgOf(S, 12)), best_ao5_s: sec(group.ao5), best_ao12_s: sec(group.ao12),
     trend: fin.length >= 6 ? { first_half_mean_s: sec(mean(fin.slice(0, half))), second_half_mean_s: sec(mean(fin.slice(half))) } : null,
     times_s: recent.map(s => s.pen === 'DNF' ? 'DNF' : sec(solveTime(s))),
     stages: { cross: agg('Cross'), f2l: agg('F2L'), oll: agg('OLL'), pll: agg('PLL') },
@@ -227,7 +234,8 @@ function openSessionAI() {
   SA = true; AI.err = '';
   let el = document.getElementById('sa-modal');
   if (!el) { el = document.createElement('div'); el.id = 'sa-modal'; el.className = 'backdrop'; document.body.appendChild(el); }
-  el.innerHTML = `<div class="modal sv" role="dialog" aria-modal="true" aria-labelledby="sa-h"><div class="sv-head"><div><h2 id="sa-h">Session analysis</h2><p class="muted">${esc(curSess().name)} · ${SOLVES.length} solve${SOLVES.length === 1 ? '' : 's'}</p></div>
+  const group = selectedGroup(), count = group.solves.length;
+  el.innerHTML = `<div class="modal sv" role="dialog" aria-modal="true" aria-labelledby="sa-h"><div class="sv-head"><div><h2 id="sa-h">Session analysis</h2><p class="muted">${esc(curSess().name)} · ${group.guided ? 'Guided' : 'Solo'} · ${count} solve${count} === 1 ? '' : 's'}</p></div>
       <div class="row"><button class="modalx static" data-sa="close" aria-label="Close">×</button></div></div>
     ${sessionStatsHTML()}<h3 class="sv-h3">AI coach</h3><div id="ai-box" aria-live="polite">${aiBoxHTML(aiTarget())}</div></div>`;
   el.hidden = false; el.querySelector('[data-sa=close]').focus();
@@ -255,7 +263,7 @@ async function aiAuto(s) {
     const r = await aiCall(prompt), out = aiParse(r.text);
     if (!out && r.cut) throw new Error(`${PROV[AIS.provider]} ran out of room before finishing. Open Analysis and Regenerate.`);
     s.ai = out ? { out, by: r.by, at: Date.now() } : { raw: (r.text || '').slice(0, 4000), by: r.by, at: Date.now() };
-    saveSolves();
+    saveSolves(s);
   } catch (e) { AUTO.err = aiErrMsg(e); AUTO.errFor = s; }
   if (AUTO.pending === s) AUTO.pending = null;
   timerUpdate(); aiRefresh();

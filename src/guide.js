@@ -56,6 +56,20 @@ function GuideEngine(PERM) {
     }
     return out.map(m => MOVES[m]);
   }
+  // Uniformly sample one of the cross positions at the requested exact depth.
+  // Reuse the distance table, even at depth 8 where rejection sampling is slow.
+  function sampleCross(depth) {
+    let key = -1, count = 0;
+    for (let k = 0; k < crossD.length; k++) {
+      if (crossD[k] !== depth) continue;
+      count++;
+      if (Math.random() * count < 1) key = k;
+    }
+    if (key < 0) return [];
+    const cross = new Array(4);
+    for (let i = 3; i >= 0; i--) { cross[i] = key % 24; key = Math.floor(key / 24); }
+    return crossSolution({ cross });
+  }
   // IDA*: solve pair `k` while keeping the cross and every already-solved pair
   function pairSolution(st, k, moveSet, maxDepth) {
     const keep = [0, 1, 2, 3].filter(j => j !== k && slotDone(st, j));
@@ -101,7 +115,11 @@ function GuideEngine(PERM) {
     cands.sort((a, b) => a.cost - b.cost);
     return cands.length ? { stage: 'f2l', slot: cands[0].slot, moves: cands[0].moves, others: cands.slice(1).map(c => ({ slot: c.slot, n: c.moves.length })), done: 4 - open.length } : { stage: 'stuck' };
   }
-  return { plan, MOVES };
+  function request({ f, depth }) {
+    if (depth == null) return plan(f);
+    return { restore: crossSolution(locate(f)), moves: sampleCross(depth) };
+  }
+  return { plan, request, MOVES };
 }
 
 // ---------- page side: tables from the simulator, the worker, and the live guide ----------
@@ -119,10 +137,22 @@ const Guide = (() => {
     if (worker || local) return;
     const P = permTables();
     try {
-      const src = `${GuideEngine.toString()}\nconst E = GuideEngine(${JSON.stringify(P)});\nonmessage = e => postMessage({ id: e.data.id, r: E.plan(e.data.f) });`;
-      worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
-      worker.onmessage = e => { const cb = pending.get(e.data.id); pending.delete(e.data.id); if (cb) cb(e.data.r); };
-      worker.onerror = () => { worker = null; local = GuideEngine(P); };
+      const src = `${GuideEngine.toString()}\nconst E = GuideEngine(${JSON.stringify(P)});\nonmessage = e => postMessage({ id: e.data.id, r: E.request(e.data) });`;
+      const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+      try { worker = new Worker(url); } finally { URL.revokeObjectURL(url); }
+      worker.onmessage = e => {
+        const item = pending.get(e.data.id);
+        pending.delete(e.data.id);
+        if (item) item.resolve(e.data.r);
+      };
+      // A worker can fail after construction, e.g. when blob execution is blocked.
+      // Finish any outstanding Guide or drill requests with the local engine.
+      worker.onerror = e => {
+        e.preventDefault();
+        worker.terminate(); worker = null; local = GuideEngine(P);
+        for (const { args, resolve } of pending.values()) resolve(local.request(args));
+        pending.clear();
+      };
     } catch (e) { worker = null; local = GuideEngine(P); }
   }
   // facelets in the solver's frame (white bottom, green front): the cube model has white on top, so turn it over (z2)
@@ -131,11 +161,18 @@ const Guide = (() => {
     const map = {}; 'URFDLB'.split('').forEach((f, i) => { map[raw[i * 9 + 4]] = f; });
     return raw.split('').map(c => map[c] || '?').join('');
   }
-  function plan(st) {
-    ensure(); const f = solverFacelets(st), id = ++seq;
-    return new Promise(res => { if (local) { res(local.plan(f)); return; } pending.set(id, res); worker.postMessage({ id, f }); });
+  function request(args) {
+    ensure();
+    return new Promise(resolve => {
+      if (local) return resolve(local.request(args));
+      const id = ++seq;
+      pending.set(id, { args, resolve });
+      worker.postMessage({ id, ...args });
+    });
   }
-  return { plan, solverFacelets, ensure };
+  const plan = st => request({ f: solverFacelets(st) });
+  const sampleCross = (f, depth) => request({ f, depth });
+  return { plan, solverFacelets, ensure, sampleCross };
 })();
 
 // ---------- Guide mode in the timer: shows the next step while you solve and follows your turns ----------
@@ -174,10 +211,10 @@ function bestHold(moves, from, slot) {
   }
   return best;
 }
-function guideStart() { guideReset(); const gh = gyroHold(); if (gh && gh.h != null) GD.hold = gh.h; if (guideOn()) { GD.used = true; guideReplan(); } }
+function guideStart() { guideReset(); const gh = gyroHold(); if (gh && gh.h != null) GD.hold = gh.h; if (guideOn()) { GD.used = true; TM.usedGuide = true; guideReplan(); } }
 // the last layer: your chosen algorithm for the case, with the top-layer turn it needs first (and after, for PLL)
-function guideLL(st) {
-  const h = GD.hold || 0, d = Detect.detect(st), disp = Cube.apply(Cube.clone(st), ['z2', ROT_TOK[h]].filter(Boolean).join(' ')), AUF = ['', 'U', 'U2', "U'"];
+function guideLL(st, h = GD.hold || 0) {
+  const d = Detect.detect(st), disp = Cube.apply(Cube.clone(st), ['z2', ROT_TOK[h]].filter(Boolean).join(' ')), AUF = ['', 'U', 'U2', "U'"];
   const topDone = c => { const f = Detect.toFacelets(c); return f.slice(0, 9).split('').every(x => x === f[4]); };
   if (d.stage === 'solved') return { stage: 'done', moves: [] };
   if (d.stage === 'auf') { for (const v of AUF.slice(1)) if (Detect.isSolved(Cube.apply(Cube.clone(disp), v))) return { stage: 'auf', moves: [yBack(h, v)], shown: [v] }; }
@@ -270,12 +307,12 @@ function guidePanelHTML() {
 function guidePaint() { const el = document.querySelector('.guide'); if (el) el.outerHTML = guidePanelHTML() || '<div class="guide" hidden></div>'; else if (guideOn() && GD.used && typeof timerUpdate === 'function' && timerActive()) timerUpdate(); }
 document.addEventListener('change', e => {
   if (e.target.id === 'tm-guide-ll') {
-    GD.ll2 = e.target.value === '2'; try { localStorage.setItem('cfop-lab-guide-ll', GD.ll2 ? '2' : '1'); } catch (err) {}
+    GD.ll2 = e.target.value === '2'; historyStore.preference('cfop-lab-guide-ll', GD.ll2 ? '2' : '1');
     if (GD.plan && ['oll', 'pll', 'auf'].includes(GD.plan.stage)) { const np = guideLL(Cube.clone(SM.st)); GD.plan = np; GD.tr = np.moves && np.moves.length ? makeTracker(np.moves.join(' ')) : null; guidePaint(); }
     return;
   }
   if (e.target.id !== 'tm-guide') return;
-  GD.on = e.target.checked; try { localStorage.setItem('cfop-lab-guide', GD.on ? '1' : '0'); } catch (err) {}
+  GD.on = e.target.checked; historyStore.preference('cfop-lab-guide', GD.on ? '1' : '0');
   if (GD.on && SM.conn !== 'connected') toast('Guide needs a connected smart cube');
   if (GD.on && ['inspect', 'ready', 'running'].includes(TM.phase)) { guideStart(); timerUpdate(); } else { guideReset(); rerender(); }
 });

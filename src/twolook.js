@@ -10,7 +10,7 @@ const EO = (() => {
   // top-edge pattern of a cube with the first two layers solved: 'cross' | 'line' | 'L' | 'dot'
   // bottom: the cube face holding the cross; locked for practice so another side can't look "done" by coincidence
   function read(st, bottom) {
-    for (const r of (bottom ? [{ U: 'x2', D: '', F: "x'", B: 'x', R: "z'", L: 'z' }[bottom]] : ROTS)) {
+    for (const r of (bottom ? [{ U: 'x2', D: '', F: "x'", B: 'x', R: 'z', L: "z'" }[bottom]] : ROTS)) {
       const o = r ? Cube.apply(Cube.clone(st), r) : st;
       if (!Cube.f2lSolved(o)) continue;
       const top = Cube.at(o, [0, 1, 0], [0, 1, 0]).c, v = EDGES.map(p => Cube.at(o, p, [0, 1, 0]).c === top ? 1 : 0), n = v.reduce((a, b) => a + b, 0);
@@ -42,10 +42,6 @@ function eoSVG(c) {
 function eoCardsHTML() {
   const f = filt.oll, list = EOC.filter(c => f.s < 0 || getS(c.id) === f.s);
   if (!list.length) return '';
-  return `<h2 class="gh">Step 1: orient the edges <span>${list.length}</span></h2><p class="gtip">Corners can be anything at this step, so they're drawn blank. Then use one of the Cross cases below.</p>
-    <div class="grid">${list.map(c => `<article class="card" data-case="${esc(c.id)}">
-      <div class="cardhead"><h3><button class="title-btn" data-case-open="${esc(c.id)}">${esc(c.name)}</button> <span class="tl">2-look</span></h3>${statusBtn(c.id)}</div>
-      <div class="cardbody"><button class="dia-btn" data-case-open="${esc(c.id)}" aria-label="Open ${esc(c.name)}">${eoSVG(c)}</button>
-        <div class="txt"><div class="alg"><code>${fmtAlg(myAlg(c))}</code>${copyBtn(myAlg(c))}</div>${altLine(c)}<p class="tip">${esc(c.tip)}</p></div></div>
-    </article>`).join('')}</div><h2 class="gh">Step 2: orient the corners</h2>`;
+  return `<h2 class="gh case-group">Step 1 · Orient the edges <span>${list.length}</span></h2>
+    <p class="gtip">Blank corners can face any direction.</p>${caseGrid(list, eoSVG)}`;
 }

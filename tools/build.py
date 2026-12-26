@@ -18,10 +18,11 @@ SRC = ROOT / 'src'
 
 # Load order matters: later files use names defined by earlier ones.
 MODULES = [
-    'core.js', 'faceonly.js', 'data.js', 'algopts.js', 'f2ldata.js', 'content.js', 'app.js', 'algmatch.js',
+    'core.js', 'faceonly.js', 'data.js', 'algopts.js', 'f2ldata.js', 'content.js', 'ui.js', 'app.js', 'algmatch.js',
     'detect.js', 'cubesync.js', 'bt.js', 'gyro3d.js', 'rotations.js', 'smart.js', 'analyze.js', 'f2l.js',
-    'timer.js', 'solveview.js', 'ai.js', 'guide.js', 'alglive.js', 'casemodal.js', 'f2lcases.js', 'twolook.js',
-    'help.js', 'header.js',
+    'history.js', 'timer.js', 'solveview.js', 'ai.js', 'guide.js', 'alglive.js', 'casemodal.js', 'f2lcases.js', 'twolook.js',
+    'help.js', 'header.js', 'backup.js', 'trends.js', 'insights.js', 'replay.js',
+    'practice.js', 'pairdrill.js', 'crossdrill.js', 'drills.js', 'start.js',
 ]
 ICONS = ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'icon.svg']
 
@@ -40,6 +41,7 @@ def main():
         datetime.timezone(datetime.timedelta(hours=8))).strftime('%Y-%m-%d %H:%M')
     scripts = '\n'.join(strip_exports(read(SRC / m)) for m in MODULES)
     template = read(SRC / 'template.html').replace('/*BUILD*/', version)
+    template = template.replace('/*UI*/', read(SRC / 'ui.css') + '\n' + read(SRC / 'analysis.css') + '\n' + read(SRC / 'training.css'))
     body = template.replace(
         '<script>\n/*SCRIPTS*/\n</script>',
         '<script>/* aes-js 3.1.2, MIT licence, Richard Moore */\n' + read(SRC / 'vendor/aes-js.js') + '\n</script>\n'

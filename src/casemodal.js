@@ -1,6 +1,6 @@
 // ---------- Case page: live cube, tracked setup, algorithm options, detection of the alg you used ----------
 const ls = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } };
-const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const lsSet = (k, v) => { historyStore.preference(k, JSON.stringify(v)); };
 let MYALG = ls('cfop-lab-myalg', {}), ALGT = ls('cfop-lab-algtimes', {}), CUSTOM = ls('cfop-lab-customalgs', {});
 // F2L practice: yellow on top, so the white cross (the cube's own U face) is at the bottom
 const F2L_BOTTOM = 'U', YELLOW_FACE = 'D';
@@ -129,11 +129,11 @@ function openCase(id) {
   el.hidden = false; cmRender(true);
 }
 function closeCase() { if (CM) clearTimeout(CM.idle); CM = null; const el = document.getElementById('cm-modal'); if (el) { el.hidden = true; el.innerHTML = ''; } rerenderIfList(); }
-function rerenderIfList() { const v = $('#main').dataset.v; if (v === 'pll' || v === 'oll') rerender(); }
+function rerenderIfList() { const v = $('#main').dataset.v; if (v === 'pll' || v === 'oll' || v === 'f2l') rerender(); }
 function cmPracticeHTML() {
   const c = CM.c, k = kindOf(c), r = CM.result;
   let body = '';
-  if (CM.phase === 'offline') body = `<p class="step">Connect your smart cube to practise this case.</p><p class="hint"><a href="#smart" data-cm="close">Connect in the Smart cube tab</a></p>`;
+  if (CM.phase === 'offline') body = '<a class="practice-link" href="#smart" data-cm="close">Connect a cube to practise</a>';
   else if (CM.phase === 'needSolved') {
     const d = Detect.detect(SM.st), fix = d.stage === 'auf' ? ['U', "U'", 'U2', 'D', "D'", 'D2', 'R', "R'", 'R2', 'L', "L'", 'L2', 'F', "F'", 'F2', 'B', "B'", 'B2'].find(m => Detect.isSolved(Cube.apply(Cube.clone(SM.st), m))) : null;
     body = k === 'eo' ? `<p class="step">Solve the first two layers and orient the top edges</p><p class="hint">Edge setups start from a yellow cross on top; the corners can be anything. Or do D4 if the cube is solved.</p>` : k === 'f2l' ? `<p class="step">Solve the first two layers</p><p class="hint">F2L setups start from the cross and all four pairs solved. Or do D4 if the cube is solved.</p>` : fix ? `<p class="step">Finish with one turn</p><p class="hint">Turn <code>${fix}</code> to solve the cube, and the next setup appears.</p>`
@@ -155,15 +155,21 @@ function cmRender(focus) {
   const el = document.getElementById('cm-modal'); if (!el || !CM) return;
   const c = CM.c, k = kindOf(c), opts = optionsFor(c), mine = myAlg(c), lastAlg = CM.result && CM.result.det && CM.result.det.alg;
   const tip = k === 'pll' || k === 'eo' ? c.tip : k === 'f2l' ? F2L_GROUP_TIPS[c.group] : OLL_GROUP_TIPS[c.group];
-  el.innerHTML = `<div class="modal sv cm" role="dialog" aria-modal="true" aria-labelledby="cm-h">
+  const recognition = `<div class="case-notes">
+    ${tip ? `<p class="tip cm-tip"><b>Recognition</b>${esc(tip)}</p>` : ''}
+    ${c.ft ? `<p class="tip cm-tip"><b>Fingertricks</b>${esc(c.ft)}</p>` : ''}
+    ${c.sides ? `<dl class="sides">${Object.entries(c.sides).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>` : ''}
+    </div>`;
+  const offline = SM.conn !== 'connected';
+  el.innerHTML = `<div class="modal sv cm ${offline ? 'cm-off' : ''}" role="dialog" aria-modal="true" aria-labelledby="cm-h">
     <div class="sv-head"><div><h2 id="cm-h">${esc(caseName(c))}</h2><p class="muted">${esc(c.group)}${c.twoLook ? ' · in 2-look' : ''}</p></div>
       <div class="row">${statusBtn(c.id)}<button class="modalx static" data-cm="close" aria-label="Close">×</button></div></div>
     <div class="cm-top">
       <div class="cm-cube">${SM.conn === 'connected' ? cubeSlot('cm', 'Your cube') : ''}${k === 'f2l' ? isoSVG(c.st, f2lColor) : k === 'eo' ? eoSVG(c) : topSVG(c.tl, k === 'pll' ? 'pll' : 'oll', k === 'pll' ? c.arrows : null)}</div>
-      <div class="cm-prac" id="cm-prac">${cmPracticeHTML()}</div>
+      <div class="case-coach">${offline ? recognition : ''}<div class="cm-prac" id="cm-prac">${cmPracticeHTML()}</div></div>
     </div>
-    ${tip ? `<p class="tip cm-tip"><b>Recognition:</b> ${esc(tip)}</p>` : ''}${c.ft ? `<p class="tip cm-tip"><b>Fingertricks:</b> ${esc(c.ft)}</p>` : ''}
-    <div class="cm-algh"><h3 class="sv-h3">Algorithms</h3>${helpLink('algs', 'How choosing works')}${helpLink('casepage', 'How practice works')}</div>
+    ${offline ? '' : recognition}
+    <div class="cm-algh"><h3 class="sv-h3">Algorithms</h3>${helpMenu([['algs', 'Choosing an algorithm'], ['casepage', 'Practising a case']])}</div>
     <div class="cm-algs">${opts.map((a, i) => { const s = algStats(c, a), isMine = a === mine, custom = (CUSTOM[c.id] || []).includes(a);
       return `<div class="cm-alg ${isMine ? 'mine' : ''} ${a === lastAlg ? 'used' : ''}">
         <div class="cm-alg-h"><span class="cm-n">${i + 1}</span>${isMine ? '<span class="tag">My alg</span>' : `<button class="ghost small" data-cm="mine" data-i="${i}">Use this one</button>`}${a === lastAlg ? '<span class="tag ok">Just used</span>' : ''}${custom ? `<button class="linkbtn" data-cm="delalg" data-i="${i}">Remove</button>` : ''}</div>

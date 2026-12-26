@@ -9,7 +9,7 @@ const SM = {
 const PHYS = { U: 'D', D: 'U', R: 'L', L: 'R', F: 'F', B: 'B' }; // WCA white-top cube -> app colours (yellow-top)
 let TIMES = {};
 try { TIMES = JSON.parse(localStorage.getItem('cfop-lab-times') || '{}'); } catch (e) { TIMES = {}; }
-const saveTimes = () => { try { localStorage.setItem('cfop-lab-times', JSON.stringify(TIMES)); } catch (e) {} };
+const saveTimes = () => { historyStore.preference('cfop-lab-times', JSON.stringify(TIMES)); };
 const fmtT = ms => (ms / 1000).toFixed(2) + 's';
 const inFrame = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
 const SETUP = {};
@@ -95,8 +95,8 @@ function renderSmart() {
   let banner = '';
   if (!SmartCube.supported()) banner = `<aside class="note warn"><b>This browser can't use Bluetooth.</b> Use Chrome or Edge on Windows, Mac or Android. On iPhone or iPad, open the page in the free <b>Bluefy</b> browser app.</aside>`;
   else if (inFrame) banner = `<aside class="note warn"><b>Bluetooth is blocked in this preview.</b> Pages inside Claude can't reach Bluetooth devices. Open the hosted copy of Cubest (the HTML file Claude sent you, put on Netlify) to connect your cube.</aside>`;
-  return `<section class="intro"><div><h1>Smart cube</h1>
-    <p class="helprow">${helpLink('connect', 'Connecting')}${helpLink('sync', 'Syncing')}${helpLink('gestures', 'U4 and D4')}</p></div></section>
+  return `<section class="intro"><div class="page-name"><h1>Smart cube</h1>
+    ${helpMenu([['connect', 'Connecting'], ['sync', 'Syncing'], ['gestures', 'U4 and D4']])}</div></section>
     ${banner}
     <div class="connbar">
       <span class="dot ${SM.conn}"></span>
@@ -155,7 +155,8 @@ function onState() {
   const d = Detect.detect(SM.st); SM.last = d;
   if (SM.sync) { drawCubes(); smUpdate(); return; }
   timerOnState(); timerUpdate(); algUpdate(); cmUpdate();
-  if (SM.practice && SM.target) {
+  Drills.sync();
+  if (!Drills.owns() && !Replay.practising() && SM.practice && SM.target) {
     const kind = SM.target.id.startsWith('OLL') ? 'oll' : 'pll';
     const atCase = d.stage === kind && d.case === SM.target;
     if (atCase) SM.top = d.topColour;
@@ -184,6 +185,7 @@ SmartCube.on('status', s => {
     clearTimeout(SM.syncTimer); SM.syncTimer = setTimeout(() => { if (!SM.sync && !SM.synced && SM.conn === 'connected') openSync('unreported'); }, 3500);
   }
   if (CM) { cmSetup(); cmRender(); }
+  Drills.sync();
   rerenderSmart();
 });
 SmartCube.on('battery', b => { if (b === SM.battery) return; SM.battery = b; try { updatePill(); } catch (e) {} if (SM.conn === 'connected' && $('#main').dataset.v === 'smart') rerender(); });
@@ -215,7 +217,11 @@ SmartCube.on('moves', ms => {
     _preHook();
     Cube.apply(SM.st, m); if (SM.rawSt) Cube.apply(SM.rawSt, m); SM.moves.push(m); SM.moveTimes.push(now); SM.moveCount++; animPush(m, now); gyroOnTurn(now);
     const tph0 = TM.phase;
-    if (!SM.sync) { timerOnMove(m, now); cmOnMove(m, now); }
+    if (!SM.sync) {
+      if (Replay.practising()) Replay.turn(now);
+      else if (Drills.owns()) Drills.turn(m, now);
+      else { timerOnMove(m, now); cmOnMove(m, now); }
+    }
     gesture = gestureFrom(m) || gesture;
     // A gesture never spans the end of a scramble or the end of a solve. Without this, the last turns of a
     // scramble (e.g. D2) plus the first turns of the solve (D2) counted as D4, which "marked the cube
@@ -236,12 +242,13 @@ function markSolved() {
   if (SM.practice && SM.target && ['setup', 'ready', 'lost', 'needSolved', 'running'].includes(SM.phase)) { clearTimeout(SM.idle); SM.phase = 'setup'; }
   if (['scrambling', 'inspect', 'ready', 'running', 'needSolved', 'mismatch', 'idle'].includes(TM.phase) && TM.scramble) { cancelAnim(); startScramble(false); }
   cmAfterSolvedMark();
+  Drills.resync();
 }
 function handleGesture(g) {
   // D4 marks the cube solved. During a practice setup or attempt, four yellow-face turns can happen by accident
   // (a setup ending in U2, then a U2 adjustment), so it's ignored there; the Mark as solved button still works.
   const practising = (typeof CM !== 'undefined' && CM && ['setup', 'ready', 'running'].includes(CM.phase)) || (SM.practice && ['setup', 'ready', 'running'].includes(SM.phase));
-  if (g === 'D4' && practising) return;
+  if (g === 'D4' && (practising || Drills.owns())) return;
   const onTimer = $('#main').dataset.v === 'timer';
   // A gesture right at the start of a timed attempt cancels the attempt (no solve opens with four turns of one face).
   const timerRun = onTimer && TM.phase === 'running', pracRun = SM.practice && SM.phase === 'running';
@@ -263,6 +270,7 @@ SmartCube.on('report', f => {
   if (want === Detect.toFacelets(SM.st)) return;
   SmartCube.log(`auto-corrected from the cube's own state (timer ${typeof TM !== 'undefined' ? TM.phase : '?'})`);
   SM.st = Detect.fromFacelets(want); SM.resyncs++; animReset();
+  Drills.resync();
   onState();
 });
 SmartCube.on('lost', () => { SM.lostMsgs++; });
@@ -315,13 +323,12 @@ document.addEventListener('change', e => { if (e.target.id === 'sm-hide') { SM.h
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && SM.sync) closeSync(SM.sync.mode === 'reported' ? 'keep' : null); });
 (() => { const m = document.createElement('div'); m.id = 'sm-modal'; m.className = 'backdrop'; m.hidden = true; document.body.appendChild(m);
   const t = document.createElement('div'); t.id = 'sm-toast'; t.className = 'toast'; t.setAttribute('role', 'status'); t.hidden = true; document.body.appendChild(t); })();
-if (location.hash === '#smart') route();
 
 function animControl() {
   return `<div class="segs small" role="group" aria-label="Turn animation">${[['smooth', 'Smooth'], ['fast', 'Fast'], ['off', 'Off']].map(([v, l]) => `<button class="seg ${ANIM.mode === v ? 'on' : ''}" data-anim="${v}">${l}</button>`).join('')}</div>`;
 }
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-anim]'); if (!t) return;
-  ANIM.mode = t.dataset.anim; try { localStorage.setItem('cfop-lab-anim', ANIM.mode); } catch (err) {}
+  ANIM.mode = t.dataset.anim; historyStore.preference('cfop-lab-anim', ANIM.mode);
   animReset(); smUpdate(); drawCubes();
 });

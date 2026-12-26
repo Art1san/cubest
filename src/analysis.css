@@ -1,0 +1,148 @@
+/* Insights and 3D replay share the app's theme and diagram palette. */
+.in-layout { display: grid; grid-template-columns: minmax(0,1.65fr) minmax(316px,1fr); gap: 18px; font-variant-numeric: tabular-nums }
+.in-wide { grid-column: 1 / -1 }
+.in-box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(16px, 2vw, 26px); box-shadow: var(--lift); min-width: 0 }
+.in-box h2, .rp h3 { font-size: 19px; letter-spacing: -.025em; margin: 0; font-weight: 700 }
+.in-box h3 { font-size: 15px; margin: 18px 0 4px }
+.in-box p, .modal .rp p { margin: 6px 0 0; color: var(--muted); font-size: 13px; line-height: 1.55 }
+.in-head, .in-tools, .in-case, .in-record, #in-detail { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap }
+.in-tools { justify-content: flex-start; min-width: 0; max-width: 100% }
+.in-tools .segs { background: var(--line); font-size: 13px }
+.in-tools .seg.on { color: var(--ink) }
+.in-tools a { text-decoration: none }
+.in-tools .ghost, .in-tools .primary { padding: 10px 15px }
+[data-v="insights"] select, .rp select { background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 8px; font: 600 13px var(--f-body); color: var(--ink); max-width: 100%; min-height: 37px }
+.in-tools select { background: var(--surface) }
+#in-session { max-width: min(100%, 240px) }
+.in-link { background: none; border: 0; padding: 4px 0; font-weight: 600; font-size: 14px; color: var(--accent); text-align: left }
+.in-link:hover { text-decoration: underline }
+.in-empty { display: flex; align-items: center; justify-content: center; gap: clamp(16px,5vw,68px); padding-block: clamp(48px,9vw,116px) }
+.in-illustration { width: min(190px,30vw); flex: none; background: var(--accent-soft); border-radius: 50%; padding: 13px; display: grid; place-items: center }
+.in-illustration .iso { width: 100%; transform: rotate(-9deg); filter: drop-shadow(0 8px 8px #0c123228) }
+.in-empty h2 { font-size: clamp(22px,2.3vw,29px); letter-spacing: -.04em; line-height: 1.2; text-wrap: balance }
+.in-empty p { max-width: 47ch; margin: 12px 0 20px; font-size: 15px }
+.in-avg table { width: 100%; border-collapse: collapse; text-align: right; margin-block: 15px; font-size: 15px }
+.in-avg th:first-child { text-align: left }
+.in-avg th { font-weight: 550; color: var(--muted); font-size: 14px }
+.in-avg td, .in-avg th { padding: 6px 0 }
+.in-avg td { font-weight: 650 }
+.in-avg .in-link { font-size: inherit }
+.in-avg tr + tr, .in-avg tbody, .in-case + .in-case, .in-record + .in-record { border-top: 1px solid var(--line) }
+.in-record { padding-block: 9px; font-size: 14px; display: grid; grid-template-columns: 1fr 1fr auto }
+.in-record:first-of-type + div { margin-top: 8px }
+.in-record span:nth-child(2), #in-detail span { color: var(--muted) }
+.in-case { padding-block: 10px; flex-wrap: nowrap }
+.in-case button { flex-shrink: 0 }
+.in-case p { margin: 0 }
+.in-case b { color: var(--ok); font-size: 14px }
+.in-stages button { display: grid; grid-template-columns: 96px minmax(20px,1fr) 64px 62px; align-items: center; width: 100%; text-align: right; border: none; padding: 12px 0; background: none; font-size: 14px; border-radius: 6px; font-variant-numeric: tabular-nums }
+.in-stages { margin: 12px 0 }
+.in-stages button:hover { background: var(--bg) }
+.in-stages button span:first-child { text-align: left; font-weight: 600 }
+.in-stages button span:last-child, .in-stages small { color: var(--muted); font-weight: 450 }
+.in-stages i { height: 9px; display: block; background: var(--bg); border-radius: 5px }
+.in-stages i i { background: var(--accent) }
+.in-box .in-tip { padding: 12px; background: var(--accent-soft); color: var(--ink); border-radius: 10px; font-size: 14px }
+.in-chart { display: flex; flex-direction: column }
+#in-plot { flex: 1; display: flex; flex-direction: column }
+.in-nodata { padding-block: 50px; text-align: center }
+.in-legend { display: flex; gap: 16px; margin-top: 10px; font-size: 12px; font-weight: 600 }
+.in-legend span::before { content: ""; display: inline-block; vertical-align: middle; width: 22px; border-top: 3px solid var(--accent); margin-right: 7px }
+.in-legend span + span::before { border-top: 3px dashed var(--bad) }
+.in-graph { position: relative; min-height: 156px; flex: 1; margin: 24px 10px 38px 60px; font-size: 11px; color: var(--muted) }
+.in-graph svg, #in-cursor { position: absolute; width: 100%; height: 100%; inset: 0; overflow: visible }
+.in-line { stroke: var(--accent); stroke-width: 2.2; stroke-linejoin: round }
+.in-dash { stroke: var(--bad); stroke-width: 2.3; stroke-dasharray: 7 4 }
+.in-dot, .in-point { position: absolute; transform: translate(-50%, -50%); border-radius: 100%; width: 6px; height: 6px; background: var(--accent) }
+.in-dot.second { border-radius: 1px; background: var(--bad) }
+.in-point { width: 12px; height: 12px; border: 2px solid var(--surface); box-shadow: 0 0 0 2px var(--accent) }
+.in-gridline { position: absolute; width: 100%; border-top: 1px dashed var(--line) }
+.in-gridline span { position: absolute; right: calc(100% + 12px); transform: translateY(-50%) }
+.in-axis { position: absolute; top: calc(100% + 9px); left: -5px; right: -8px; display: flex; justify-content: space-between }
+#in-cursor { margin: 0; opacity: 0; cursor: crosshair; width: calc(100% + 16px); left: -8px }
+.in-cursor { position: absolute; height: calc(100% + 14px); top: -7px; border-left: 1px solid var(--muted) }
+.in-graph:focus-within { outline: 2px solid var(--accent); outline-offset: 6px }
+#in-detail { border-top: 1px solid var(--line); font-size: 14px; padding-top: 12px }
+#in-detail b { margin-right: auto }
+#sv-modal { grid-template-columns: minmax(0,1fr) }
+#sv-modal[hidden], .rp [hidden] { display: none }
+.rp { display: grid; grid-template-columns: minmax(200px, 32%) minmax(0, 1fr); align-items: center; background: var(--bg); border: 1px solid var(--line); border-radius: 16px; padding: 16px; gap: 22px; font-variant-numeric: tabular-nums }
+.rp-stage { position: relative; text-align: center }
+.rp-stage canvas { display: block; width: min(100%,230px); aspect-ratio: 1; margin: auto; cursor: grab; touch-action: none }
+.rp-stage canvas:active { cursor: grabbing }
+.rp-desk { min-width: 0 }
+.rp-time, .rp-count { font-size: 13px; color: var(--muted); font-weight: 550; white-space: nowrap }
+.rp-steps, .rp-track, .rp-controls, .rp-tools, .rp-marks { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 12px }
+.rp-steps button, .rp-track button { background: var(--surface); border-radius: 7px; border: 1px solid var(--line); font-weight: 600; padding: 6px 9px; font-size: 13px }
+.rp button:disabled { opacity: .45 }
+.rp-steps button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); box-shadow: inset 0 -2px var(--accent) }
+.rp-track { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: thin; position: relative; padding: 4px; background: var(--surface); border-radius: 10px; gap: 2px }
+.rp-track button { font: 600 15px var(--f-mono); border: none; padding: 9px; min-width: 36px }
+.rp-track button[aria-current] { background: var(--ink); color: var(--surface); text-decoration: underline; text-underline-offset: 3px }
+.rp input { width: 100%; margin: 8px 0 0; cursor: pointer; display: block; height: 24px }
+.rp-controls { margin-top: 4px }
+.rp-controls button, .rp-stage button { padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 50%; height: 38px; width: 38px; display: grid; place-items: center }
+.rp button:not(:disabled):hover { color: var(--accent); background: var(--accent-soft) }
+.rp-controls [data-rp=play] { width: 44px; height: 44px; color: white; border: 0; background: var(--action) }
+.rp-controls [data-rp=play]:hover { background: var(--action-hover); color: white }
+.rp-stage button { position: absolute; right: 0; top: 0 }
+.rp-count { margin-left: auto }
+.rp-tools { gap: 2px 18px; margin-top: 10px }
+.rp-tools .in-link { font-size: 13px }
+.rp-extra { grid-column: 1 / -1; background: var(--surface); padding: 12px 16px; border-radius: 12px }
+.rp-extra h4 { margin: 0; font-size: 15px }
+.rp-extra code { display: block; margin-block: 4px; font-weight: 600; font-size: 15px; word-spacing: .15em }
+.rp-extra .in-head:last-child { margin-top: 12px }
+.rp-extra [role=status] { font-size: 14px }
+.rp-marks { max-height: 145px; overflow: auto }
+@media (min-width: 846px) and (max-width: 1070px) {
+  .bar { grid-template-columns: auto 1fr auto; gap: 12px }
+  .tabs { gap: 12px; justify-content: center }
+}
+@media (max-width: 800px) {
+  .in-layout { grid-template-columns: minmax(0, 1fr); gap: 14px }
+  .in-avg td, .in-avg th { padding: 4px 0 }
+}
+@media (max-width: 720px) {
+  #sv-modal .modal { padding: 14px }
+  .rp { grid-template-columns: minmax(0,1fr); gap: 12px; padding: 10px }
+  .rp-stage canvas { width: min(42vw,175px) }
+  .rp-stage p { margin-top: 0 }
+  .rp-steps { gap: 4px }
+  .rp-steps button { font-size: 12px; padding: 6px }
+  .rp-controls { gap: 4px }
+  .rp-controls button { width: 34px; height: 34px }
+  .rp-controls [data-rp=play] { width: 38px; height: 38px }
+  .rp select { padding: 5px }
+  .rp-tools { gap: 2px 12px }
+  .rp-extra { padding: 10px }
+  .rp-track { margin-top: 6px }
+  .in-empty { flex-direction: column; text-align: center; padding-block: clamp(18px, 3.5vh, 32px); gap: 18px }
+  .in-illustration { width: min(155px, 32vw, 21vh); padding: 9px }
+  #sv-modal .sv-head { flex-wrap: nowrap; gap: 8px }
+  #sv-modal .sv-head > :first-child { min-width: 0; overflow-wrap: anywhere }
+  #sv-modal .sv-head .row { flex: none }
+  #sv-modal .sv-head p { font-size: 12px }
+  #sv-modal .sv-stats { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px }
+  #sv-modal .sv-stats b { font-size: 17px }
+  #sv-modal .sv-stats span { font-size: 10px; letter-spacing: .015em }
+  .in-empty .in-tools { justify-content: center }
+  .in-empty p { font-size: 14px }
+  .in-tools { gap: 8px }
+  .in-intro .in-tools { width: 100% }
+  .in-intro .segs { flex: 0 0 100% }
+  .in-intro .seg { flex: 1 }
+  #in-session { flex: 1; max-width: 100%; min-width: 0 }
+  .in-stages button { grid-template-columns: 74px minmax(20px,1fr) 53px 56px; font-size: 13px }
+  .in-record, #in-detail { font-size: 13px; gap: 6px }
+}
+@media (max-width: 380px) {
+  .rp-count { font-size: 11px }
+  #sv-modal .sv-stats { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  #sv-modal .sv-head .row { gap: 4px }
+  #sv-modal .sv-head .row .ghost { padding-inline: 9px }
+  .rp-tools { gap: 0 8px }
+  .rp-tools .in-link { font-size: 12px }
+  .in-graph { margin-left: 48px }
+  .in-gridline span { right: calc(100% + 6px) }
+}

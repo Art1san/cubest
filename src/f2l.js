@@ -23,7 +23,7 @@ const F2L = (() => {
   function readyIn(o) { if (!Analyze.crossDone(o)) return false; const s = Analyze.solvedSlots(o); return !s.includes(SLOT_FR) && OTHERS.every(k => s.includes(k)); }
   const CASES = [], BYKEY = {};
   function add(c) { CASES.push(c); BYKEY[c.key] = c; }
-  const TO_BOTTOM = { U: 'x2', D: '', F: "x'", B: 'x', R: "z'", L: 'z' };
+  const TO_BOTTOM = { U: 'x2', D: '', F: "x'", B: 'x', R: 'z', L: "z'" };
   const orientsWithBottom = b => ['', 'y', 'y2', "y'"].map(y => (TO_BOTTOM[b] + ' ' + y).trim());
   // which F2L case is on the cube (cross + three slots solved, one open); bottom = the cross face, if known
   function detect(st, bottom) {
@@ -41,7 +41,7 @@ const F2L = (() => {
   }
   // a pair step in a timed solve: which case was it? Compares the state before and after the step.
   function caseForPair(before, after, bottomFace) {
-    const tb = { U: 'x2', D: '', F: "x'", B: 'x', R: "z'", L: 'z' }[bottomFace];
+    const tb = TO_BOTTOM[bottomFace];
     for (const yy of ['', 'y', 'y2', "y'"]) {
       const r = (tb + ' ' + yy).trim(), b = r ? Cube.apply(Cube.clone(before), r) : before, a = r ? Cube.apply(Cube.clone(after), r) : after;
       if (!Analyze.crossDone(b)) continue;

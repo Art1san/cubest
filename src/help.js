@@ -3,7 +3,7 @@ const FAQ = [
   { group: 'Learning algorithms', items: [
     { id: 'diagrams', q: 'How do I read the case diagrams?', a: `
       <p>Each diagram is the top of the cube, drawn at the angle you start the algorithm from. The thin strips around the edge are the side stickers you see from the front, right, back and left.</p>
-      <ul><li><b>PLL:</b> arrows show where pieces travel. The Front, Right, Back and Left readouts under each card say what to look for on that side: headlights, a 2-bar, a full bar or opposite colours.</li>
+      <ul><li>In PLL diagrams, arrows show where pieces travel. Open a case to see the recognition cues for the front, right, back and left sides.</li>
       <li><b>OLL:</b> yellow is yellow, grey is any other colour. Cases are grouped by the yellow shape on top.</li>
       <li><b>Colourblind mode</b> puts a letter on every coloured sticker: G green, O orange, R red, B blue, W white. Yellow is left blank.</li></ul>` },
     { id: 'order', q: 'What order should I learn the cases in?', a: `
@@ -15,17 +15,29 @@ const FAQ = [
     { id: 'progress', q: 'How do I track which cases I know?', a: `
       <p>Tap the New / Learning / Learned tag on a case to change it. The filters at the top of each list use it, and so does "Not learned yet" in the trainers. Practising a case on the smart cube moves it from New to Learning automatically.</p>` },
     { id: 'algs', q: 'How do I choose my algorithm for a case?', a: `
-      <p>Tap a case's name or diagram to open its page. Most cases list two to five algorithms from SpeedCubeDB, each checked to solve that case. Tap <b>Use this one</b> and it becomes the algorithm shown on the case card.</p>
+      <p>Switch between the grid and list using the icons beside the status filter. Cubest remembers the layout. Tap a case to open its recognition tips and algorithms. Use the copy icon beside a sequence to copy the moves.</p>
+      <p>Tap <b>Use this one</b> to display that algorithm in the library. Most cases have two to five options from SpeedCubeDB.</p>
       <p>Each algorithm shows how many times you've used it, with your best and average time. Those come from practising on the case page and from your timed solves.</p>
       <p>If you solve a case with an algorithm that isn't listed, the case page offers to add it as an option.</p>` },
     { id: 'f2l', q: 'How do the F2L cases work?', a: `
       <p>The F2L tab lists the 41 standard cases for the front-right slot: the cross and three pairs are solved, and the last corner and edge are in the top layer or in the slot. Cases are grouped by where those two pieces are, and numbered as on SpeedCubeDB.</p>
       <p>In each diagram, the two coloured pieces in the top layer or slot are the pair you're solving. Grey is the rest of the top layer. Some cases have fingertrick notes, and the Fingertricks guide at the bottom covers grips, moves and lookahead drills.</p>
       <p>When your smart cube has the cross and three pairs solved, the F2L tab names the last pair's case at any angle. Timed solves name the case of every pair. "Advanced pair" means a piece was stuck in another slot.</p>` },
-    { id: 'trainer', q: 'How does the Trainer tab work?', a: `
-      <ul><li><b>PLL 2-side:</b> shows a random PLL at a random angle, with only two sides visible, like in a real solve. Pick which case it is.</li>
-      <li><b>OLL cards:</b> flashcards at a random angle. Name the case in your head, then reveal and mark whether you got it.</li></ul>
-      <p>"Not learned yet" limits either mode to cases you haven't marked Learned.</p>` },
+    { id: 'trainer', q: 'How do I practise recognition?', a: `
+      <p>In <b>PLL</b>, identify a case from two sides. In <b>OLL</b>, name the case, reveal the answer and mark it yourself. Both vary the viewing angle. A tick and a cross mark right and wrong answers.</p>
+      <p><b>Adaptive</b> prioritises recent mistakes, difficult cases in your Solo solves and due reviews. Choose <b>All cases</b> for random practice or <b>Not learned yet</b> to focus on cases you have left to learn.</p>` },
+    { id: 'schedule', q: 'How does Daily practice work?', a: `
+      <p>Start a ten-drill plan in <b>Trainer → Daily</b>. It uses up to 100 recent Solo solves in your current session and your practice history. With no solves yet, you get a starter mix of recognition, timed cases and cross practice.</p>
+      <p>Each graded drill saves your place for today in this session. Misses can return later in the plan. Correct study days extend review intervals to 1, 3, 7, 14 and 30 days. Recognition and execution are tracked separately across sessions.</p>
+      <p>Drills stay out of Timer results and personal bests. A full backup includes drill history and today's plans.</p>` },
+    { id: 'pairs', q: 'How do I practise F2L?', a: `
+      <p>Choose a slot, a group or any of the 41 cases. In <b>Recognise</b>, plan your insertion and reveal a solution without rotations. Drag the cube or use the arrow keys to look behind it.</p>
+      <p>For a timed drill, hold white down and green in front. Follow the setup from solved, or connect a smart cube and follow the moves from its current position. Timing starts on the next turn after setup and stops when the required pairs and cross are solved. Pause after a mistake to see a recovery hint when available.</p>
+      <p><b>Fixed grip</b> checks whole-cube rotations with a live gyro. Otherwise, mark it yourself. <b>Lookahead</b> gives you two pairs. Track the second while inserting the first. Smart timing shows the gap to your next turn. With manual timing, tap <b>Pair 1 done</b> to split the time.</p>` },
+    { id: 'crossdrill', q: 'How do I practise the cross?', a: `
+      <p>Hold the selected cross colour down with the named front face towards you. Choose 1–8 moves for the shortest possible cross or use <b>Auto</b> to adapt to recent results. A half turn counts as one move.</p>
+      <p><b>Inspection</b> lets you enter a plan with space-separated face turns such as R U2 F′. Try the 15-second countdown to hide the cube before entering your moves. Any solution that aligns the four edges with their centres works.</p>
+      <p><b>Timed</b> compares your smart-cube turns with an optimal cross. <b>Cross + 1</b> adds any first pair. You can also time and grade yourself with a regular cube.</p>` },
   ] },
   { group: 'Smart cube', items: [
     { id: 'connect', q: 'Which cubes and browsers work?', a: `
@@ -81,7 +93,7 @@ const FAQ = [
       <ol><li><b>Scramble.</b> Hold white on top and green facing you, the official way to apply a scramble. Each move lights up as you do it. If you turn the wrong face, the fix appears in a dashed box.</li>
       <li><b>Inspection.</b> A 15-second countdown starts when the scramble is done, with warnings at 8 and 12 seconds. Starting after 15 seconds adds +2, and after 17 is a DNF. You can switch inspection off.</li>
       <li><b>Solve.</b> The timer starts on your first turn and stops when the cube is solved. Your result shows straight away with a stage bar and an Analysis button, and stays until you start the next scramble.</li></ol>
-      <p><b>Without a smart cube:</b> the timer works by hand. Scramble your cube from the scramble shown, then hold <b>Space</b> (or touch and hold the time on a phone) until the time turns <b>blue</b>, and let go to start. With inspection on, the first tap starts the 15 seconds, then hold and let go to start the solve. Press any key or tap anywhere to stop. Manual solves count in your session stats and averages, but have no step breakdown, since the app can't see your turns.</p>
+      <p>For manual timing, scramble the cube. If inspection is on, tap the time or press <b>Space</b> to start the 15 seconds. Hold the time or <b>Space</b> until you see <b>Let go to start</b>, then release. Tap or press a key to stop. Manual times count towards Solo statistics. Step breakdowns need a smart cube.</p>
       <p><b>Abort:</b> during inspection or a solve, tap anywhere (or press Esc) and an <b>Abort</b> button appears under the time. Aborting throws the attempt away without saving it, and a new scramble appears once the cube is solved again.</p>
       <p>Use +2, DNF and Delete under the time to correct a result.</p>` },
     { id: 'splits', q: 'What do the splits and stats mean?', a: `
@@ -89,14 +101,16 @@ const FAQ = [
       <li><b>F2L pairs:</b> the time for each pair.</li>
       <li><b>Longest F2L pause:</b> your biggest stop during F2L, and how many stops went over 0.6 seconds. These pauses are where lookahead shows.</li>
       <li><b>2-look tag:</b> you did that step in two algorithms.</li>
-      <li><b>Session:</b> best, ao5, ao12 and mean, plus stage averages over your last 12 solves.</li></ul>` },
+      <li>Session stats show your best time, ao5, ao12, mean and recent stage averages. <b>Solo</b> includes manual and unassisted smart cube solves. If you use the Guide at any point in a solve, it counts towards <b>Guided</b>. Switch between these groups to see their separate records, solve lists and session analysis. Only Solo solves can earn a PB.</li></ul>` },
     { id: 'sessions', q: 'How do sessions work?', a: `
       <p>Each session keeps its own solves and stats, so you can separate, say, warm-up from practice or one cube from another. Use the session box in the sidebar (or "Solves" at the top on a phone) to switch, start a <b>New</b> session, <b>Rename</b> it or <b>Delete</b> it. Delete and Clear session both ask you to tap twice.</p>
       <p>Solves you timed before sessions existed are in "Default session". Delete is inside <b>Rename</b>.</p>
-      <p><b>Export and backup</b> (settings menu, top right, under Sessions):</p>
-      <ul><li><b>Export this session (CSV)</b>: a spreadsheet of every solve with time, penalty, date, scramble, stage times, cases, turns, TPS and rotations. Opens in Excel or Google Sheets.</li>
-      <li><b>Export this session (Cubest file)</b> or <b>Back up all sessions</b>: a full copy, including the turn-by-turn data the Analysis uses.</li>
-      <li><b>Import a Cubest file</b> brings a backup back, for example on another device or a new web address. It adds new sessions and any solves you don't already have, so importing the same file twice won't double anything.</li></ul>
+      <p>Use <b>Older</b> and <b>Newer</b> to browse long histories. Clearing the session removes both Solo and Guided solves.</p>
+      <p>Find <b>Sessions and backups</b> in Settings.</p>
+      <ul><li><b>Export this session (CSV)</b> creates a spreadsheet of both groups, including penalties, scrambles, splits and a Mode column.</li>
+      <li><b>Export this session (Cubest file)</b> saves one session with its recordings and analysis.</li>
+      <li><b>Back up all data</b> saves every session, case progress, your chosen and custom algorithms, practice times and preferences. AI settings, API keys and Bluetooth addresses stay on this device.</li>
+      <li><b>Import a Cubest file</b> merges sessions and fills in missing preferences. Cubest keeps your local algorithm choices and the higher learning status for each case. Each practice history holds up to 50 times, with local times taking priority. You can import the same file again without duplicating results.</li></ul>
       <p>Your solves only live in this browser, so a backup now and then is a good idea.</p>` },
     { id: 'aicoach', q: 'How does the AI coach work?', a: `
       <p>At the bottom of a solve's Analysis, <b>Generate AI analysis</b> sends that solve's breakdown (steps, times, turns, cases, rotations and your recent stage averages) to an AI, which replies with a verdict, where you lost the most time, what happened and what to practise next. The result is saved with the solve.</p>
@@ -119,8 +133,17 @@ const FAQ = [
       <li>Each rotation usually costs 0.2–0.4 s and breaks your look-ahead. Most rotations in F2L are y's to bring a pair to the front-right; solving pairs in the back and left slots cuts them down. Fast solvers often do F2L with 0–2.</li>
       <li>Some OLL and PLL algorithms rotate on purpose (an x in a few OLLs, the E perm), so a rotation there isn't always a mistake.</li>
       <li>Only solves timed with a gyro cube connected have rotations, and the count can occasionally be off by one if the gyro drifts.</li></ul>` },
+    { id: 'insights', q: 'How do I read Insights and choose what to practise?', a: `
+      <p><a href="#insights">Insights</a> is labelled <b>Stats</b> on phones. It works offline. It shares the Timer’s session and keeps Guided and Solo results separate. Only Solo results set personal bests.</p>
+      <p>Choose the last 25, 100 or 250 solves or the whole session. Drag across the chart or use the arrow keys to select a solve. The solid line shows your selected metric. The dashed line shows ao12 alongside solve time or execution alongside recognition. Gaps mean no usable value. The range limits the chart and stage and case comparisons. Session averages and record history use the whole session.</p>
+      <p>ao5 through ao100 drop the fastest and slowest 5% of times, rounding the number to drop up on each side. A +2 counts towards your result. A DNF is ranked last and makes the average a DNF if it survives the trim. The mean leaves out DNFs.</p>
+      <p>Stage and case comparisons use completed smart-cube solves without time penalties added. Recognition estimates the pause before the first turn of each pair and last-layer step. Execution covers the remaining time, including the cross. Turns use the stored half-turn count. TPS divides that by raw solve time. Rotations require gyro data.</p>
+      <p>With five timed attempts, a stage’s potential saving is the gap from your median to your 25th percentile. Skips are left out. These gaps describe your own variability and may overlap.</p>
+      <p>Cases to review compares the median of at least three attempts with at least three attempts at other cases in the same stage. A case must be at least 0.25 seconds and 10% slower. When available, the larger gap in starting pauses or execution suggests what to work on. Select a case to practise or the time gap to review a typical solve. Most improved compares equal early and recent halves with at least three attempts each and a gain of at least 0.10 seconds.</p>` },
     { id: 'analysis', q: 'How do I analyse a solve?', a: `
-      <p>Tap <b>Analyse solve</b> on the last solve, or tap any time in your history.</p>
+      <p>Tap <b>Analysis</b> on your last solve or select a time in your history or Insights.</p>
+      <p>For a complete smart-cube recording, play the 3D replay at 0.25× to 2×, drag the cube to change your view, or jump to a stage. The slider counts individual recorded moves. The reconstruction combines consecutive turns. The view keeps the cross on the bottom. Rotation markers show gyro events, including possible regrips when two rotations on the same axis occur without a face turn between them. A pause is a gap of at least 0.60 seconds.</p>
+      <p><b>Compare with Guide</b> shows a suggested next step from that position. <b>Retry stage</b> gives the exact setup from solved. With a connected smart cube the retry starts on your first turn and stops at the stage goal. You can also start and stop it manually. Retries do not affect your session.</p>
       <ul><li><b>Timeline:</b> each step split into recognition (the pause before you start it) and execution.</li>
       <li><b>Reconstruction:</b> your turns for each step, written with your cross colour on the bottom. Cube rotations aren't written into the turns, so a back-slot pair may appear as B or L turns, but each step is tagged with the rotations you made in it.</li>
       <li><b>Step table:</b> recognition, execution, step time, running total, turns and TPS for each step. OLL and PLL also show which algorithm you used.</li></ul>
@@ -128,7 +151,7 @@ const FAQ = [
   ] },
   { group: 'Your data', items: [
     { id: 'data', q: 'Where are my times and settings saved?', a: `
-      <p>In this browser on this device only. That covers solves, case progress, chosen algorithms, the theme and colourblind settings. Nothing is uploaded. Clearing your browser's site data removes them, and another device or browser starts fresh.</p>` },
+      <p>Cubest saves solves in this browser on this device, with no fixed limit on session length. Available space depends on your browser. If saving fails, use <b>Back up now</b> before closing the tab. Free up space and choose <b>Retry save</b> when available. Clearing site data removes your history, progress and settings. Keep a backup before changing browsers or devices.</p>` },
     { id: 'credits', q: 'Credits', a: `
       <ul><li>Smart cube protocols follow <a href="https://github.com/cs0x7f/cstimer" target="_blank" rel="noopener">csTimer</a> (GPL-3.0).</li>
       <li>Gyro decoding follows <a href="https://github.com/poliva/smartcube-web-bluetooth" target="_blank" rel="noopener">smartcube-web-bluetooth</a> (MIT).</li>
@@ -162,4 +185,3 @@ document.addEventListener('input', e => {
   document.getElementById('faq-none').hidden = any;
 });
 function helpLink(id, label) { return `<a class="helplink" href="#help" data-faq="${id}">${label || 'How it works'}</a>`; }
-if (location.hash === '#help') route();

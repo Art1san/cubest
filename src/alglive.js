@@ -1,6 +1,6 @@
 // ---------- Live smart cube panel on the OLL / PLL tabs ----------
 CV_HOME.al = () => HOME;
-const visibleIn = (kind, c) => { const f = filt[kind]; return (f.g === 'All' || c.group === f.g) && (f.s < 0 || getS(c.id) === f.s); };
+const visibleIn = (kind, c) => matchesCase(c, filt[kind]);
 function liveF2L() { try { const d = F2L.detect(SM.st); return d && d.case; } catch (e) { return null; } }
 function algLiveInner(kind) {
   if (kind === 'f2l' && SM.conn === 'connected') {
@@ -12,7 +12,7 @@ function algLiveInner(kind) {
     else { big = 'Solving F2L'; sub = 'The case shows here when only one slot is left.'; }
     return `<div class="al-cube">${cubeSlot('al')}</div><div class="al-info"><span class="eyebrow">Your cube</span><b class="al-big">${esc(big)}</b><div class="sub">${sub}</div></div>`;
   }
-  if (SM.conn !== 'connected') return `<div class="al-off"><span class="dot"></span><p>Connect your smart cube to see it here, with the matching case lit up. <a href="#smart">Connect</a></p></div>`;
+  if (SM.conn !== 'connected') return '<div class="al-off"><a href="#smart">Connect a smart cube</a> to highlight matching cases.</div>';
   const d = SM.last || Detect.detect(SM.st);
   let big = '', sub = '';
   if (d.stage === kind && d.case) {
@@ -62,4 +62,3 @@ document.addEventListener('click', e => {
 // sticky offset = header height
 function setHdr() { const h = document.querySelector('header'); if (h) document.documentElement.style.setProperty('--hdr', h.offsetHeight + 'px'); }
 window.addEventListener('resize', setHdr); setHdr();
-if (location.hash === '#pll' || location.hash === '#oll' || !location.hash) route();

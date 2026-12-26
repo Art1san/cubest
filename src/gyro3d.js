@@ -50,7 +50,7 @@ function colours() {
 // three slabs along that axis. Each slab is a convex block and the slabs are separated by planes, so drawing
 // them from the farthest to the nearest is exactly right.
 const AXES = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
-function paint(cv, st, rq, anim) {
+function paint(cv, st, rq, anim, markGreen = false) {
   const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 200, px = Math.round(w * dpr);
   if (cv.width !== px) { cv.width = px; cv.height = px; }
   const ctx = cv.getContext('2d'), C = colours(), s = px / 5.5;
@@ -75,6 +75,13 @@ function paint(cv, st, rq, anim) {
       const [u, v] = tangents(st1.n), c = st1.p.map((x, i) => x + st1.n[i] * 0.5), app = PHYS[st1.c];
       fillPoly(quad(c, u, v, 0.455, 0.455), C[app], 0.03);
       if (CB && app !== 'U') { const m = rot(c); ctx.fillStyle = DARKST[app] ? '#fff' : '#15181d'; ctx.fillText(LET[app], m[0], -m[1] + 0.02); }
+      // Replay still distinguishes green from orange and red with letters off.
+      if (markGreen && !CB && app === 'F') {
+        const m = rot(c);
+        ctx.beginPath(); ctx.arc(m[0], -m[1], .12, 0, 2 * Math.PI);
+        ctx.fillStyle = '#fff'; ctx.fill();
+        ctx.strokeStyle = '#15181d'; ctx.lineWidth = .045; ctx.stroke();
+      }
     }
   };
   if (!anim) return block(rq, [-1.5, -1.5, -1.5], [1.5, 1.5, 1.5], st);
@@ -219,5 +226,6 @@ SmartCube.on('gyro', g => {
   if (!G.live) { G.live = true; if (!G.q0) G.q0 = G.q; smUpdate(); }
   if (typeof TM !== 'undefined' && TM.rot && TM.phase === 'running') Rot.feed(TM.rot, G.q, now);
   if (typeof CM !== 'undefined' && CM && CM.rot && (CM.phase === 'ready' || CM.phase === 'running')) Rot.feed(CM.rot, G.q, now);
+  Drills.gyro(now);
   kickGyro();
 });
