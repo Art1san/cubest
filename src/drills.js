@@ -15,7 +15,10 @@ const Drills = (() => {
   const label = f => CNAME[PHYS[f]];
   const cap = str => str.charAt(0).toUpperCase() + str.slice(1);
   const category = id => id === 'Cross' ? 'Cross' : kindOf(findCase(id)).toUpperCase();
-  const action = (key,text,cls='ghost') => `<button type="button" class="${cls}" data-dr="${key}">${text}</button>`;
+  const action = (key,text,cls='ghost') => {
+    const icon = { flip:'flip', view:'reset', next:'next', start:'timerStart', daily:'play', repeat:'reset' }[key];
+    return `<button type="button" class="${cls}" data-dr="${key}">${icon ? uiIcon(icon) : ''}${text}</button>`;
+  };
   const opt = (value, name, current) => `<option value="${esc(value)}" ${String(value) === String(current) ? 'selected' : ''}>${esc(name)}</option>`;
   const select = (title,key,list) => `<label>${title}<select data-dr-select="${key}">${list.map(([k,t]) => opt(k,t,config[tr.mode][key])).join('')}</select></label>`;
   let current = null, previous = null, observer = null, clockFrame = 0;
@@ -39,14 +42,12 @@ const Drills = (() => {
   function header() {
     const classic = ['pll','oll'].includes(tr.mode);
     const acc = tr.total ? Math.round(tr.right / tr.total * 100) : 0;
-    const score = `<div class="stats"><div><b>${tr.right}/${tr.total}</b><span>correct</span></div><div><b>${acc}%</b><span>accuracy</span></div><div><b>${tr.streak}</b><span>streak</span></div></div>`;
-    const scope = `<div class="segs dr-scope" role="group" aria-label="Recognition pool">${[['adaptive','Adaptive'],['all','All cases'],['todo','Not learned yet']].map(([key,name]) =>
-      `<button class="seg ${tr.scope === key ? 'on' : ''}" data-sc="${key}" aria-pressed="${tr.scope === key}">${name}</button>`).join('')}</div>`;
+    const score = `<div class="stats" aria-label="Recognition results"><div><b>${tr.right}/${tr.total}</b><span>correct</span></div><div><b>${tr.total ? acc + '%' : '—'}</b><span>accuracy</span></div><div><b>${tr.streak}</b><span>streak</span></div></div>`;
     return `<section class="intro train-intro"><div class="page-name"><h1>Trainer</h1>${helpMenu([['trainer','How to practise'],['schedule','Daily practice'],['pairs','F2L drills'],['crossdrill','Cross training']])}</div>
       ${classic ? score : tr.mode === 'daily' && !current ? '' : `<div class="dr-progress">Today <b>${Practice.progress()} / 10</b><progress value="${Practice.progress()}" max="10" aria-label="Daily drills completed"></progress></div>`}</section>
       <div class="dr-nav"><div class="segs dr-modes" role="group" aria-label="Training mode">${Object.entries(modes).map(([key,name]) =>
         `<button class="seg ${tr.mode === key ? 'on' : ''}" data-trm="${key}" aria-pressed="${tr.mode === key}">${key === 'daily' ? uiIcon('train') : ''}${name}</button>`).join('')}</div>
-        ${classic ? scope : ''}</div>`;
+      </div>`;
   }
   function options() {
     if (tr.mode === 'daily') return '';
@@ -72,18 +73,19 @@ const Drills = (() => {
       const done = plan.done[i];
       return `<div class="dr-row ${i === n ? 'dr-up' : ''}"><span>${done ? done.ok ? '✓' : '×' : i+1}</span>
         <div><b>${done ? esc(q.id === 'Cross' ? 'Cross' : caseName(findCase(q.id))) : category(q.id)} · ${tasks[q.mode]}</b>
-        <p>${done ? (done.ok ? 'Correct' : 'Missed') + (done.ms != null ? ' · ' + fmtS(done.ms) + 's' : '') : esc(q.reason)}</p></div>
+        ${done || i === n ? `<p>${done ? (done.ok ? 'Correct' : 'Missed') + (done.ms != null ? ' · ' + fmtS(done.ms) + 's' : '') : esc(q.reason)}</p>` : ''}</div>
         ${done && q.id !== 'Cross' ? `<button class="in-link" data-case-open="${esc(q.id)}">Review</button>` : i === n ? '<small>Up next</small>' : ''}</div>`;
     }).join('');
-    return `<section class="dr-today dr-box">
+    return `<div class="day-overview"><section class="dr-today dr-box">
       <div><span class="dr-kicker">${esc(curSess().name)} · ${n} of ${total}</span>
         <h2>${title}</h2><p>${evidence}</p>
         <div class="dr-actions">${finished ? '<a class="primary" href="#insights">View Insights</a>' : action('daily', n ? 'Resume practice' : 'Start practice','primary')}
         ${finished ? '<button class="ghost" data-trm="f2l">More drills</button>' : `<span>Next · ${category(next.id)} ${tasks[next.mode].toLowerCase()}</span>`}</div>
       </div>
-      <div class="dr-ring" style="--part:${100*n/total}%"><div><b>${total-n}</b><span>${total - n === 1 ? 'drill left' : 'drills left'}</span></div></div>
+      <div class="dr-steps" aria-label="${n} of ${total} drills complete">${plan.queue.map((_, i) =>
+        `<span class="${i < n ? 'complete' : i === n ? 'current' : ''}">${i < n ? '✓' : i + 1}</span>`).join('')}</div>
     </section>
-    <section class="dr-box dr-plan"><div class="in-head"><h3>${finished ? 'Your results' : 'Practice plan'}</h3><span>${groups.map(g => plan.queue.filter(q => category(q.id) === g).length + ' ' + g).join(' · ')}</span></div>${queue}</section>`;
+    <section class="dr-box dr-plan"><div class="in-head"><h3>${finished ? 'Your results' : 'Practice plan'}</h3><span>${groups.map(g => plan.queue.filter(q => category(q.id) === g).length + ' ' + g).join(' · ')}</span></div>${queue}</section></div>`;
   }
   function lastLayer(c) {
     // Use the preferred algorithm only if it represents this case.
@@ -187,6 +189,7 @@ const Drills = (() => {
     d.manual = manual;
     d.t0 = now; d.phase = 'running'; d.moves = []; d.split = null; d.gap = null;
     d.rot = !manual && G.q && now - G.tLast < 2000 ? Rot.start(G.q,now) : null;
+    window.scrollTo(0,0);
     refresh();
   }
   function gyro(now) {
@@ -263,7 +266,7 @@ const Drills = (() => {
   }
   function reveal(d) {
     if (d.mode === 'recall') d.ms = Math.max(0,Math.round(performance.now()-d.shown));
-    d.phase = 'review'; refresh();
+    d.phase = 'review'; refresh(); $('[data-dr=yes]')?.focus({preventScroll:true});
   }
   function answer(d,text) {
     const check = CrossDrill.check(d,text);
@@ -281,28 +284,16 @@ const Drills = (() => {
     const canvas = $('#dr-cube');
     if (!canvas || d !== current || !d.target) return;
     const raw = d.showStart ? d.target : d.phase === 'running' && !d.manual ? SM.st : d.final || d.target;
-    paint(canvas, Cube.apply(Cube.clone(raw),d.frame.r), d.view,null,true);
+    paint(canvas, Cube.apply(Cube.clone(raw),d.frame.r), d.view,null);
   }
+  document.addEventListener('cubest-theme', () => { if (current?.target) draw(current); });
   function mount(d) {
     const cv = $('#dr-cube');
     if (current !== d || !cv) return;
     observer?.disconnect();
     observer = new ResizeObserver(() => draw(d)); observer.observe(cv);
     draw(d);
-    function orbit(x,y) {
-      d.view = Q.mul(Q.axis(AXES[0],y),Q.mul(Q.axis(AXES[1],x),d.view));
-      draw(d);
-    }
-    let drag;
-    cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); drag = [e.clientX,e.clientY]; };
-    cv.onlostpointercapture = () => { drag = null; };
-    cv.onpointermove = e => {
-      if (drag) { orbit((e.clientX-drag[0])*.65,(e.clientY-drag[1])*.65); drag = [e.clientX,e.clientY]; }
-    };
-    cv.onkeydown = e => {
-      const delta = {ArrowUp:[0,-15],ArrowDown:[0,15],ArrowLeft:[-15,0],ArrowRight:[15,0]}[e.key];
-      if (delta) { e.preventDefault(); orbit(...delta); }
-    };
+    bindOrbit(cv, d, draw);
     cancelAnimationFrame(clockFrame);
     const time = $('#dr-time');
     if (!time) return;
@@ -321,21 +312,22 @@ const Drills = (() => {
     const final = d.final && !d.showStart;
     const view = final ? 'Your finish' : d.phase === 'running' && !d.manual ? 'Live cube' : 'Setup';
     const hide = d.hidden && d.phase === 'plan';
+    const pose = cap(label(d.bottom)) + ' down · ' + label(front) + ' front';
     return `<div class="dr-stage dr-box">
-      <div class="in-head"><span>${hide ? 'Inspection complete' : view + ' · drag to rotate'}</span>
+      <div class="in-head"><span>${hide ? 'Time to recall' : view + ' · drag to rotate'}</span>
         ${hide ? '' : `<div>${action('flip','Flip','in-link')}${action('view','Reset','in-link')}</div>`}</div>
       <div class="dr-canvas">
         <canvas id="dr-cube" tabindex="0" role="img" aria-label="${view}. Drag or use arrow keys to rotate." ${hide?'hidden':''}></canvas>
         ${hide ? '<b>Enter your plan from memory</b>' : ''}
       </div>
-      <div class="dr-pov">${cap(label(d.bottom))} down · ${label(front)} front${CB ? '' : ' · ● green stickers'}</div>
+      <div class="dr-pov">${pose}${CB ? '' : ' · ● green stickers'}</div>
       ${d.final ? action('position',final ? 'Show starting position' : 'Show your finish','in-link') : ''}
     </div>`;
   }
   function directions(d) {
-    if (d.cross) return d.mode === 'plan' ? 'Plan a cross in your head. Check your moves below or try a 15-second inspection first.' :
+    if (d.cross) return d.mode === 'plan' ? 'Plan the cross, then enter your turns.' :
       d.plus ? 'Plan the cross and spot the first pair. Finish with one pair inserted.' : 'Match all four cross edges to their side centres.';
-    if (d.mode === 'recall') return d.kind === 'f2l' ? 'Identify the pair and plan its insertion before revealing the moves.' : 'Name the case before revealing the answer.';
+    if (d.mode === 'recall') return d.kind === 'f2l' ? 'Find the pair and plan its insertion.' : 'Name the case before revealing the answer.';
     if (d.kind === 'oll') return 'Orient the top layer with the first two layers intact.';
     if (d.kind === 'pll') return 'Solve the last layer, including the final adjustment.';
     if (d.mode === 'steady') return 'Insert the pair without rotating the whole cube. Keep your starting grip.';
@@ -393,7 +385,7 @@ const Drills = (() => {
     let controls;
     if (d.phase === 'question') controls = `<div class="dr-actions">${action('reveal','Reveal answer','primary')}${skip}</div>`;
     else if (d.phase === 'plan') controls = `<form id="dr-plan"><label for="dr-input">Your moves</label>
-        <input id="dr-input" maxlength="180" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="R U2 F′" required>
+        <input id="dr-input" value="${esc(d.draft || '')}" maxlength="180" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="R U2 F′" required>
         <p id="dr-error" role="status"></p>
         <div class="dr-actions"><button type="submit" class="primary">Check plan</button>${d.hidden ? action('show','Show cube') : action('inspect','15s inspection')}</div>
         </form><div class="dr-actions">${action('solution','Show solution','in-link')}${action('next','New scramble','in-link')}</div>`;
@@ -402,12 +394,12 @@ const Drills = (() => {
         <div id="dr-setup">${d.tracker ? trackerHTML(d.tracker) : `<code>${esc(d.setup)}</code>`}</div></div>`;
       const tip = d.phase === 'ready' ? 'Ready · turn to start' : d.connected ?
         d.tracker ? 'Follow the setup. Timing starts on your first turn after setup.' : 'Return your cube to solved for automatic timing.' :
-        'Hold the cube as shown. Start manually or connect a smart cube.';
+        'Start from the position shown.';
       controls = `${setup}<p role="status" class="dr-instruction">${tip}</p>
         <div class="dr-actions">${action('start',d.connected ? 'Start manually' : 'Start timer',d.connected?'ghost':'primary')}${skip}
         ${action('solution','Show solution','in-link')}</div>`;
     }
-    return `${heading(d)}<p>${directions(d)}</p>${controls}`;
+    return `${heading(d)}<p class="dr-directions">${directions(d)}</p>${controls}`;
   }
   function render() {
     if (!historyStore.ready) return header() + '<p role="status">Loading practice history…</p>';
@@ -415,11 +407,13 @@ const Drills = (() => {
     if (!current && tr.mode === 'daily') return header() + overview();
     if (!current) begin();
     const d = current;
-    const head = header() + options() + (d.daily ? `<div class="dr-context"><span>${esc(d.q.reason)}</span>${action('overview','Back to plan','in-link')}</div>` : '');
+    const focused = ['running','inspect'].includes(d.phase);
+    const head = focused ? '' : header() + options() + (d.daily ? `<div class="dr-context"><span>${esc(d.q.reason)}</span>${action('overview','Back to plan','in-link')}</div>` : '');
     if (d.phase === 'error') return head + '<div class="dr-box">Unable to prepare this drill. ' + action('next','Try again') + '</div>';
     if (!d.target) return head + '<div class="dr-box dr-loading" role="status">Preparing a scramble…</div>';
     queueMicrotask(() => mount(d));
-    return head + `<section class="dr-exercise">${stage(d)}<div class="dr-box dr-task">${body(d)}</div></section>`;
+    return head + `<section class="dr-exercise ${focused ? 'active-drill' : ''}" data-phase="${d.phase}">${stage(d)}
+      <div class="dr-box dr-task">${body(d)}</div></section>`;
   }
   document.addEventListener('change', e => {
     const key = e.target.dataset.drSelect;
@@ -427,6 +421,11 @@ const Drills = (() => {
     config[tr.mode][key] = e.target.value;
     begin(); refresh();
     $(`[data-dr-select="${key}"]`)?.focus({preventScroll:true});
+  });
+  document.addEventListener('input', e => {
+    if (e.target.id !== 'dr-input' || current?.phase !== 'plan') return;
+    current.draft = e.target.value;
+    $('#dr-error').textContent = '';
   });
   document.addEventListener('submit', e => {
     if (e.target.id !== 'dr-plan') return;

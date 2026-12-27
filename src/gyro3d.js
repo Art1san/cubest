@@ -50,7 +50,7 @@ function colours() {
 // three slabs along that axis. Each slab is a convex block and the slabs are separated by planes, so drawing
 // them from the farthest to the nearest is exactly right.
 const AXES = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
-// Orbit the walkthrough with a pointer, touch or the arrow keys.
+// One set of controls for practice, recorded solves and algorithm demonstrations.
 function bindOrbit(canvas, scene, redraw) {
   let drag;
   function orbit(x, y) {
@@ -73,10 +73,7 @@ function bindOrbit(canvas, scene, redraw) {
     if (delta) { e.preventDefault(); orbit(...delta); }
   };
 }
-function paint(cv, st, rq, anim, options) {
-  // Existing replay and training canvases pass true for green dots. A
-  // walkthrough provides the pixel dimensions and camera scale instead.
-  const viewport = typeof options === 'object' ? options : null;
+function paint(cv, st, rq, anim, viewport) {
   const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 200;
   const px = viewport?.width || Math.round(w*dpr), py = viewport?.height || px;
   // A fresh canvas is 300 × 150, so its width can already match while its height does not.

@@ -56,7 +56,26 @@ function reconstruct(s, keepStates = false) {
   });
   return { a, moves, steps, states: keepStates ? states : null, frame: fr, ok: true, crossColour: PHYS[a.bottom] };
 }
-function chip(c) { return `<span class="cchip" style="background:${COL[c]}" title="${CNAME[c]}">${CB ? `<b style="color:${DARKST[c] ? '#fff' : '#15181d'}">${LET[c]}</b>` : ''}</span>`; }
+function chip(c) {
+  const mark = CB ? `<b style="color:${DARKST[c] ? '#fff' : '#15181d'}">${LET[c]}</b>` : c === 'F' ? '<i></i>' : '';
+  return `<span class="cchip" role="img" aria-label="${CNAME[c]}" style="background:${COL[c]}" title="${CNAME[c]}">${mark}</span>`;
+}
+function manualSummary(s, idx) {
+  const group = sessionGroups()[s.guided ? 'guided' : 'solo'];
+  const through = group.solves.slice(0, group.indices.indexOf(idx) + 1);
+  const previous = through.at(-2);
+  const delta = previous ? solveTime(s) - solveTime(previous) : null;
+  const change = !Number.isFinite(delta) ? '' : Math.abs(delta) < 5 ? 'Same time as the previous solve' :
+    `${fmtS(Math.abs(delta))}s ${delta > 0 ? 'slower' : 'faster'} than the previous solve`;
+  const avgs = [5,12].filter(n => through.length >= n);
+  return `<div class="manual-summary">
+    <p>Timed manually</p>
+    <strong>${fmtS(solveTime(s))}${s.pen === 2000 ? '+' : ''}</strong>
+    ${s.pen ? `<p>Before penalty <b>${fmtS(s.t)}</b></p>` : ''}
+    ${change ? `<p>${change}</p>` : ''}
+    ${avgs.length ? `<div>${avgs.map(n => `<span>ao${n} <b>${fmtS(avgOf(through,n))}</b></span>`).join('')}</div>` : ''}
+  </div>`;
+}
 function solveNeighbour(idx, direction) {
   const guided = !!SOLVES[idx]?.guided;
   for (let i = idx + direction; SOLVES[i]; i += direction) {
@@ -74,12 +93,16 @@ function solveViewHTML(idx, R) {
   const dStr = date.toDateString() === today.toDateString() ? 'Today ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : date.toLocaleDateString();
   const head = `<div class="sv-head"><div><h2 id="sv-h">Solve ${idx + 1}</h2><p class="muted">${esc(dStr)}${s.guided ? ' · Guided' : ''}${s.cube ? ' · ' + esc(s.cube) : ''}</p></div>
       <div class="row"><button class="ghost small" data-sv="prev" ${solveNeighbour(idx, -1) >= 0 ? '' : 'disabled'} aria-label="Previous solve">‹</button><button class="ghost small" data-sv="next" ${solveNeighbour(idx, 1) >= 0 ? '' : 'disabled'} aria-label="Next solve">›</button><button class="modalx static" data-sv="close" aria-label="Close">×</button></div></div>
-    <div class="sv-stats"><div><span>Time</span><b>${s.pen === 'DNF' ? 'DNF' : fmtS(total) + (s.pen ? '+' : '')}</b></div><div><span>TPS</span><b>${tps}</b></div><div><span>Turns</span><b>${htm ?? '–'}</b></div>${s.rot ? `<div><span>Rotations</span><b>${s.rot.length}</b></div>` : ''}
-      <div><span>Recognition</span><b>${R && R.ok ? Math.round(R.steps.slice(1).reduce((x, st) => x + (st.recog || 0), 0) / raw * 100) + '%' : '–'}</b></div><div><span>Cross</span><b>${R && R.ok ? chip(R.crossColour) + ' ' + CNAME[R.crossColour] : '–'}</b></div></div>
+    ${s.manual ? manualSummary(s, idx) : `<div class="sv-stats"><div><span>Time</span><b>${s.pen === 'DNF' ? 'DNF' : fmtS(total) + (s.pen ? '+' : '')}</b></div><div><span>TPS</span><b>${tps}</b></div><div><span>Turns</span><b>${htm ?? '–'}</b></div>${s.rot ? `<div><span>Rotations</span><b>${s.rot.length}</b></div>` : ''}
+      <div><span>Recognition</span><b>${R && R.ok ? Math.round(R.steps.slice(1).reduce((x, st) => x + (st.recog || 0), 0) / raw * 100) + '%' : '–'}</b></div><div><span>Cross</span><b>${R && R.ok ? chip(R.crossColour) + ' ' + CNAME[R.crossColour] : '–'}</b></div></div>`}
     ${Replay.markup(s, R)}
-    <div class="sv-scr"><code>${esc(s.scr || '')}</code><div class="row"><button class="ghost small" data-sv="copy">Copy</button><button class="ghost small" data-sv="use">Use this scramble</button></div></div>
-    <div class="row pen left"><button class="ghost small ${s.pen === 2000 ? 'on' : ''}" data-sv="p2">+2</button><button class="ghost small ${s.pen === 'DNF' ? 'on' : ''}" data-sv="dnf">DNF</button><button class="ghost small" data-sv="del">Delete</button></div>`;
-  if (!R || !R.ok) return head + `<p class="hint sv-note">${s.manual ? "Timed without a smart cube, so there's no step-by-step breakdown." : R ? "This solve couldn't be split into steps." : 'Step-by-step analysis is available for solves recorded with this version of the timer. Older solves only kept their summary.'}</p>` + (s.a ? `<div class="tm-card">${splitsHTML(s)}</div>` : '');
+    ${s.scr ? `<div class="sv-scr"><span class="eyebrow">Scramble</span><code>${esc(s.scr || '')}</code><div class="row"><button class="ghost small" data-sv="copy">Copy</button><button class="ghost small" data-sv="use">Use this scramble</button></div></div>` : ''}
+    <div class="row pen left"><span>Penalty</span>
+      <button class="ghost small" data-sv="p2" aria-pressed="${s.pen === 2000}">+2</button>
+      <button class="ghost small" data-sv="dnf" aria-pressed="${s.pen === 'DNF'}">DNF</button>
+      <button class="ghost small" data-sv="del">Delete</button></div>`;
+  if (s.manual) return head;
+  if (!R || !R.ok) return head + `<p class="hint sv-note">${R ? "This solve couldn't be split into steps." : 'Step-by-step analysis is available for solves recorded with this version of the timer. Older solves only kept their summary.'}</p>` + (s.a ? `<div class="tm-card">${splitsHTML(s)}</div>` : '');
   const S = R.steps, sum = S.reduce((x, st) => x + st.time, 0) || 1;
   const timeline = `<div class="sv-tl" role="img" aria-label="Timeline of recognition and execution per step">${S.map(st => `<div class="sv-tseg" style="flex:${Math.max(st.time, 1)}" title="${st.name}: ${fmtS(st.time)}">
       ${st.recog ? `<i class="rec" style="flex:${st.recog}"></i>` : ''}<i class="exe" style="flex:${Math.max(st.exec, 1)}"></i><span>${st.name.replace('Slot ', 'S')}</span></div>`).join('')}</div>
@@ -87,7 +110,14 @@ function solveViewHTML(idx, R) {
   let used = {}; try { used = algUseFromSolve(s); } catch (e) {}
   const algNote = u => !u || !u.det ? '' : u.det.alg ? ' · alg ' + (optionsFor(u.c).indexOf(u.det.alg) + 1) + (u.det.alg === myAlg(u.c) ? ' (yours)' : '') : ' · own alg';
   const caseOf = st => st.f2lCase ? (st.f2lCase === 'advanced' ? 'Advanced pair' : 'F2L ' + st.f2lCase.n) : st.name === 'OLL' ? (A.ollCase ? caseLabel(A.ollCase) + (A.twoLookOLL ? ' · 2-look' : algNote(used.oll)) : '') : st.name === 'PLL' ? (A.pllCase ? caseLabel(A.pllCase) + (A.twoLookPLL ? ' · 2-look' : algNote(used.pll)) : '') : '';
-  const recon = `<div class="sv-recon">${S.map((st, i) => `<div class="sv-step"><div class="sv-sh"><b>${st.slot ? st.slot.map(chip).join('') + ' ' : ''}${st.name}</b>${playable && st.to > st.from ? `<button class="in-link" data-replay-step="${i}" aria-label="Replay ${st.name}">Replay</button>` : ''}<span class="tnum">${fmtS(st.time)}</span>${caseOf(st) ? `<span class="tag">${esc(caseOf(st))}</span>` : ''}${st.rots && st.rots.length ? `<span class="tag rot">${st.rots.length} rotation${st.rots.length > 1 ? 's' : ''}: ${st.rots.map(r => esc(r.a)).join(', ')}</span>` : ''}</div>
+  function caseTag(st) {
+    const name = caseOf(st);
+    if (!name) return '';
+    const id = st.f2lCase?.id || (st.name === 'OLL' ? A.ollCase : st.name === 'PLL' ? A.pllCase : null);
+    return id && findCase(id) ? `<button data-case-open="${esc(id)}" class="tag case-tag">${esc(name)} ${uiIcon('next')}</button>` :
+      `<span class="tag">${esc(name)}</span>`;
+  }
+  const recon = `<div class="sv-recon">${S.map((st, i) => `<div class="sv-step"><div class="sv-sh"><b>${st.slot ? st.slot.map(chip).join('') + ' ' : ''}${st.name}</b>${playable && st.to > st.from ? `<button class="in-link" data-replay-step="${i}" aria-label="Replay ${st.name}">Replay</button>` : ''}<span class="tnum">${fmtS(st.time)}</span>${caseTag(st)}${st.rots && st.rots.length ? `<span class="tag rot">${st.rots.length} rotation${st.rots.length > 1 ? 's' : ''}: ${st.rots.map(r => esc(r.a)).join(', ')}</span>` : ''}</div>
       <code>${esc(st.notation.join(' ') || '(no turns)')}</code></div>`).join('')}</div>`;
   const recSum = S.slice(1).reduce((x, st) => x + (st.recog || 0), 0), exeSum = S.reduce((x, st) => x + st.exec, 0);
   const row = (label, f, totalCell) => `<tr><th scope="row">${label}</th>${S.map(f).join('')}<td class="tot">${totalCell}</td></tr>`;
@@ -111,12 +141,12 @@ function openSolve(idx) {
   try { R = reconstruct(SOLVES[idx], true); } catch { /* Legacy or partial recording. */ }
   let el = document.getElementById('sv-modal');
   if (!el) { el = document.createElement('div'); el.id = 'sv-modal'; el.className = 'backdrop'; document.body.appendChild(el); }
-  el.innerHTML = `<div class="modal sv" role="dialog" aria-modal="true" aria-labelledby="sv-h">${solveViewHTML(idx, R)}</div>`; el.hidden = false;
-  el.scrollTop = 0;
+  el.innerHTML = `<div class="modal sv ${SOLVES[idx].manual ? 'manual-detail' : ''}" role="dialog" aria-modal="true" aria-labelledby="sv-h">${solveViewHTML(idx, R)}</div>`;
+  Dialogs.show(el, closeSolve);
   Replay.mount(el, SOLVES[idx], R);
   const c = el.querySelector('[data-sv=close]'); if (c) c.focus();
 }
-function closeSolve() { Replay.stop(); SV = null; const el = document.getElementById('sv-modal'); if (el) { el.hidden = true; el.innerHTML = ''; } }
+function closeSolve() { Replay.stop(); SV = null; Dialogs.hide($('#sv-modal')); }
 document.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
   if (t.dataset.open != null) { openSolve(+t.dataset.open); return; }
@@ -124,13 +154,17 @@ document.addEventListener('click', e => {
   const a = t.dataset.sv, s = SOLVES[SV];
   if (a === 'close') return closeSolve();
   if (a === 'prev' || a === 'next') return openSolve(solveNeighbour(SV, a === 'prev' ? -1 : 1));
-  if (a === 'copy') { const done = () => { t.textContent = 'Copied'; setTimeout(() => t.textContent = 'Copy', 1200); }; try { navigator.clipboard.writeText(s.scr).then(done, () => {}); } catch (err) {} return; }
-  if (a === 'use') { TM.scramble = s.scr; startScramble(false); closeSolve(); location.hash = '#timer'; timerUpdate(); toast('Scramble loaded'); return; }
+  if (a === 'copy') {
+    const done = () => { t.textContent = 'Copied'; setTimeout(() => t.textContent = 'Copy', 1200); };
+    const failed = () => toast('Copy unavailable. Select the scramble to copy it.');
+    try { navigator.clipboard.writeText(s.scr).then(done, failed); } catch { failed(); }
+    return;
+  }
+  if (a === 'use') { TM.showResult = false; TM.scramble = s.scr; startScramble(false); closeSolve(); location.hash = '#timer'; timerUpdate(); toast('Scramble loaded'); return; }
   if (a === 'p2') { s.pen = s.pen === 2000 ? 0 : 2000; }
   if (a === 'dnf') { s.pen = s.pen === 'DNF' ? 0 : 'DNF'; }
-  if (a === 'del') { if (!t.dataset.confirm) { t.dataset.confirm = '1'; t.textContent = 'Tap again to delete'; return; } SOLVES.splice(SV, 1); if (TM.last === s) TM.last = SOLVES[SOLVES.length - 1] || null; saveSolves(); closeSolve(); timerUpdate(); Insights.refresh(); return; }
+  if (a === 'del') { if (!t.dataset.confirm) { t.dataset.confirm = '1'; t.textContent = 'Confirm delete'; setTimeout(() => { delete t.dataset.confirm; t.textContent = 'Delete'; }, 4500); return; } SOLVES.splice(SV, 1); if (TM.last === s) TM.last = SOLVES[SOLVES.length - 1] || null; saveSolves(); closeSolve(); timerUpdate(); Insights.refresh(); return; }
   TM.celebrate = null; saveSolves(s); openSolve(SV); timerUpdate(); Insights.refresh();
 });
 document.addEventListener('click', e => { if (e.target && e.target.id === 'sv-modal') closeSolve(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && (SV != null || Replay.active())) closeSolve(); });
 window.addEventListener('hashchange', () => { if (SV != null || Replay.active()) closeSolve(); });

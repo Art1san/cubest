@@ -40,7 +40,7 @@ function eoSVG(c) {
   return topSVG(t, 'oll');
 }
 function eoCardsHTML() {
-  const f = filt.oll, list = EOC.filter(c => f.s < 0 || getS(c.id) === f.s);
+  const f = filt.oll, list = EOC.filter(c => matchesCase(c, f));
   if (!list.length) return '';
   return `<h2 class="gh case-group">Step 1 · Orient the edges <span>${list.length}</span></h2>
     <p class="gtip">Blank corners can face any direction.</p>${caseGrid(list, eoSVG)}`;

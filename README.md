@@ -4,7 +4,13 @@ CFOP trainer and smart cube timer: OLL, PLL and F2L algorithms with recognition 
 
 Works with the MoYu WeiLong AI, the XMD Tornado V4 AI and GAN cubes (Gen2/3/4, including the GAN i4) over Web Bluetooth, and as a manual timer without one. Colourblind-friendly by default (protanopia).
 
-**Live:** served by GitHub Pages from the root of this repository.
+The [live app](https://art1san.github.io/cubest/) is published from the root of this repository. To preview a local build, run `python3 -m http.server 8765 --bind 127.0.0.1` in the project folder and open [Cubest on localhost](http://localhost:8765/). After the first successful install, the app can launch offline. Your solves and settings are stored separately for each browser and site address.
+
+## Getting around
+
+The five main tabs are **Library**, **Trainer**, **Timer**, **Insights** and **Smart cube**. On phones the bar moves to the bottom and Smart cube is labelled **Cube**. Library and Trainer return to the last section you used while the page is open. Use the question mark in the header to search Help or the info icon beside a page title for related topics.
+
+Sticker letters are on by default. Green, red and orange are marked **G**, **R** and **O**. When letters are off, dots still identify green stickers. Status labels, symbols and line patterns add cues beyond colour.
 
 ## Layout
 
@@ -16,17 +22,21 @@ Works with the MoYu WeiLong AI, the XMD Tornado V4 AI and GAN cubes (Gen2/3/4, i
 | `tools/build.py` | Joins `src/` into `index.html`, writes `sw.js` and the manifest |
 | `tests/` | Browser tests (Playwright) with simulated smart cubes; `fixtures/` holds real Bluetooth recordings |
 
-The cube drivers live in `bt.js`. The `smart.js` module manages connection and syncing. The timer and session statistics live in `timer.js`, with persistence in `history.js` and export and import in `backup.js`. See `solveview.js` and `analyze.js` for solve analysis, `guide.js` for Guide mode, `ai.js` for the coach and `casemodal.js` for case practice.
+The cube drivers live in `bt.js`. The `smart.js` module manages connection and syncing. The timer and session statistics live in `timer.js`, with persistence in `history.js` and export and import in `backup.js`. See `solveview.js` and `analyze.js` for solve analysis, `guide.js` for Guide mode, `ai.js` for the coach, `casemodal.js` for case practice and `walkthrough.js` for the move viewer.
 
 ## Browsing algorithms
+
+Choose **PLL**, **OLL** or **F2L** in Library. Press `/` to search by name, number or moves. Try `T perm`, `OLL 27` or `R U R' U'`. A wide turn can be written as `r` or `Rw`. Press Enter to open a single match or Escape to clear the search.
 
 Use **Grid** to compare diagrams or **List** to scan more algorithms at once. Cubest remembers the layout across PLL, OLL and F2L. Filter by case group or learning status to narrow the selection.
 
 Select a diagram or case name to open recognition tips, alternative algorithms and practice controls. The status button cycles through **New**, **Learning** and **Learned**. Each status has its own label and symbol.
 
+**Compare** lists turns, rotations, best times and recent means for each algorithm. Choose **View moves** to play an algorithm at different speeds, step through it or select the next move. Drag the cube or use the arrow keys to rotate it. The viewer works without a smart cube and leaves your practice history untouched.
+
 ## Finger tricks
 
-Open a case in **PLL**, **OLL** or **F2L** and choose **View moves**. **Hands** shows translucent white gloves in a right-handed grip. A ring follows the active fingertip. Toggle it off for the larger cube-only view.
+Open **Library → a case → View moves**. **Hands** shows translucent white gloves in a right-handed grip. A ring follows the active fingertip. Toggle it off for the larger cube-only view.
 
 - Use the percentage above the cube to change **hand opacity**. The default is 35% over the stickers. The rest of the hand stays more visible. Choose 15% to prioritise the cube or 100% for an opaque grip. Both hand settings are remembered on the device and included in full backups.
 - **Solver** shows the grip from slightly above the front face. **Contact** chooses a closer view for each move. At the back of the cube, the right hand appears on your left. A dashed ring shows a hidden fingertip and an arrow traces the current flick.
@@ -59,15 +69,17 @@ Follow the displayed bottom and front colours before applying setup moves. A syn
 
 ## Insights and 3D replay
 
-Open **Insights** (**Stats** on phones) to review the Timer’s current session. Drag across the progress chart or use the arrow keys, then select **Review solve**. The chart covers individual results, ao5, ao12, ao50, ao100, CFOP stages, recognition and execution times, turns, TPS and rotations. The range filters the chart, stage breakdown and case comparisons. Averages can include preceding solves needed to complete a rolling window. The records section covers the entire Solo session.
+Open **Insights** to review the Timer’s current session. Drag across the progress chart or use the arrow keys, then select **Review solve**. The chart covers individual results, ao5, ao12, ao50, ao100, CFOP stages, recognition and execution times, turns, TPS and rotations. The range filters the chart, stage breakdown and case comparisons. Averages can include preceding solves needed to complete a rolling window. The records section covers the entire Solo session.
 
 **Cases to review** compares a case with your other cases in the same stage. It needs at least three attempts on each side of the comparison. A case appears when its median time is at least 10% and 0.25 seconds slower. Recognition is estimated from the pause before the first turn. Stage gaps compare your median with your 25th percentile after five attempts. **Most improved** compares the earlier and later halves of at least six attempts. See Help for details. These calculations run locally without an AI key.
 
-Open **Analysis** or select a recorded solve to play it back. Drag the cube to rotate the camera, step through turns or jump to a stage. **Compare with Guide** uses the starting position of that stage. **Retry stage** gives a setup from solved, then times the attempt manually or with a smart cube. Retries and the simulated example are excluded from history. A complete turn recording is required for playback. Manual solves still count towards time trends and averages. If colourblind letters are disabled, a dot identifies each green sticker in replay.
+Open **Analysis** or select a recorded solve to play it back. Drag the cube to rotate the camera, step through turns or jump to a stage. **Compare with Guide** uses the starting position of that stage. **Retry stage** gives a setup from solved, then times the attempt manually or with a smart cube. Retries and the simulated example are excluded from history. A complete turn recording is required for playback. Manual solves still count towards time trends and averages. Open a manual result to see its scramble, the change from the previous time and available rolling averages.
 
 `trends.js` computes the statistics, `insights.js` renders the dashboard and `replay.js` handles playback and retries. New smart-cube solves store the identified F2L case IDs in the analysis. Earlier recordings are checked on demand without rewriting saved history.
 
 ## Solve history and backups
+
+For manual timing, tap the clock or press Space to begin inspection if enabled. Hold until the timer shows **Let go to start**, then release to start. Tap again or press Space to stop. With a connected smart cube, follow the scramble and start with the first turn.
 
 The timer tracks Solo and Guided solves separately within each session. Manual solves count towards Solo results. Using the Guide at any point marks that attempt as Guided. Each group has its own averages, stage statistics and coach analysis. Only Solo results earn personal bests. CSV exports include both groups and a Mode column.
 
@@ -82,11 +94,11 @@ Use **Settings → Sessions and backups → Back up all data** to save sessions,
 ```sh
 npm install                       # Playwright, for the tests
 npx playwright install chromium   # once
-npm run build                     # src/ -> index.html, sw.js, manifest
+python3 tools/build.py            # src/ -> index.html, sw.js, manifest
 npm test                          # all tests; `npm test -- guide` runs matching ones
 ```
 
-Edit files in `src/`, run `npm run build`, and commit the source **and** the rebuilt `index.html`/`sw.js` together. GitHub Pages publishes the commit within a minute or two; the installed app updates the next time it opens online. The version label in the settings menu is the build time (set `CUBEST_VERSION` to override).
+Edit the source in `src/`, run `python3 tools/build.py` and commit the rebuilt files alongside your changes. The version in Settings is the build time. Set `CUBEST_VERSION` to override it. Each build has its own offline cache, which is installed on an online visit.
 
 GitHub Actions rebuilds and runs the tests on every push and pull request, and fails if `index.html` doesn't match `src/`.
 

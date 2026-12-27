@@ -20,18 +20,19 @@ const Insights = (() => {
   function empty() {
     return `<section class="in-box in-empty">
       <div class="in-illustration" aria-hidden="true">${cube3D(Cube.apply(Cube.solved(), "R U R' U' F2"), HOME)}</div>
-      <div>${heading('See your progress over time')}
-      <p>Time a solve to start your chart. With a smart cube you can also replay turns, review pauses and find cases to practise.</p>
-      <div class="in-tools"><a class="primary" href="#timer">Open timer</a><button class="ghost" data-example>Try a 3D replay</button></div></div></section>`;
+      <div><span class="dr-kicker">No solves in this session</span>${heading('Track your progress')}
+      <p>Time a solve to start your chart. Connect a smart cube to review pauses, replay turns and spot cases to practise.</p>
+      <div class="in-tools"><a class="primary" href="#timer">${uiIcon('timer')} Open timer</a><button class="ghost" data-example>${uiIcon('play')} Try a 3D replay</button></div></div></section>`;
   }
 
   function averages() {
     const { rows, best } = data, row = rows.at(-1);
+    const total = selectedGroup().solves.length, next = windows.find(n => n > total);
     return `<div class="in-box in-avg">${heading('Session averages')}
       <table><thead><tr><th>Metric</th><th>Current</th><th>Best</th></tr></thead>
       <tbody>${['time', ...windows.map(n => 'ao' + n)].map(k => `<tr><th scope="row">${k === 'time' ? 'Single' : k}</th>
         <td>${fmtS(row[k])}</td><td>${best[k] ? open(best[k].idx, fmtS(best[k][k])) : '–'}</td></tr>`).join('')}</tbody></table>
-      <p>Select a best time to review that solve.</p></div>`;
+      <p>${next ? `${next-total} more ${next-total === 1 ? 'solve' : 'solves'} to reach ao${next}. ` : ''}Select a best time to review it.</p></div>`;
   }
   function chartShell() {
     return `<section class="in-box in-chart"><div class="in-head">${heading('Progress')}
@@ -52,7 +53,8 @@ const Insights = (() => {
       if (metric === k) last = i;
     }));
     const n = rows.length;
-    const info = `<p class="in-summary">${n} ${n === 1 ? 'solve' : 'solves'} · ${n - count} DNF · Mean ${fmtS(mean)}</p>`;
+    const failures = n - count;
+    const info = `<p class="in-summary">${n} ${n === 1 ? 'solve' : 'solves'} · Mean <b>${fmtS(mean)}</b>${failures ? ` · ${failures} DNF` : ''}</p>`;
     if (last < 0 && metric.startsWith('ao') && rows.some(r => r[metric] === Infinity)) {
       return info + '<p class="in-nodata">Every available average in this range is a DNF.</p>' + open(rows.at(-1).idx, 'Review latest solve ›');
     }
@@ -84,13 +86,17 @@ const Insights = (() => {
       return `<div class="in-gridline" style="top:${25*i}%"><span>${axisText}</span></div>`;
     }).join('');
     const start = metric.startsWith('ao') || metric === 'time' ? n - 1 : last;
+    const missed = metric === 'time' && failures ? rows.map((r, i) =>
+      r.time === Infinity ? `<i class="in-miss" aria-hidden="true" style="left:${x(i)}%">×</i>` : '').join('') : '';
     const caption = metric === 'time' ? info : `<p class="in-summary">${rows.filter(r => Number.isFinite(r[metric])).length} of ${n} solves · Median ${format(metric, Trends.median(rows.map(r => r[metric])))}</p>`;
-    return `${caption}<div class="in-legend"><span>${labels[metric]}</span>${keys.length > 1 ? '<span>' + labels[second] + '</span>' : ''}</div>
+    return `${caption}<div class="in-legend"><span>${labels[metric]}</span>${keys.length > 1 ? '<span>' + labels[second] + '</span>' : ''}${missed ? '<span class="miss-key">× DNF</span>' : ''}</div>
       <div class="in-graph" data-low="${low}" data-high="${high}">
-        ${axis}${keys.map(path).join('')}<i class="in-cursor"></i><i class="in-point" hidden></i>
+        ${axis}${keys.map(path).join('')}${missed}<i class="in-cursor"></i><i class="in-point" hidden></i>
         <input type="range" aria-label="Review solve on chart" id="in-cursor" min="0" max="${n-1}" value="${start}">
         <div class="in-axis"><span>#${rows[0].idx+1}</span>${n > 1 ? `<span>#${rows.at(-1).idx+1}</span>` : ''}</div>
-      </div><div id="in-detail">${pointText(start)}</div>`;
+      </div><div class="in-selection"><div id="in-detail">${pointText(start)}</div>
+        <div class="in-shift"><button data-shift="-1" aria-label="Previous solve on chart">${uiIcon('back')}</button>
+          <button data-shift="1" aria-label="Next solve on chart">${uiIcon('next')}</button></div></div>`;
   }
   function pointText(i) {
     const r = data.rows[i];
@@ -110,6 +116,9 @@ const Insights = (() => {
       mark.style.top = (100 - (v - low) * 100 / (high - low)) + '%';
     }
     $('#in-detail').innerHTML = pointText(i);
+    graph.querySelector('.in-cursor').classList.toggle('miss', v === Infinity);
+    $('[data-shift="-1"]').disabled = i === 0;
+    $('[data-shift="1"]').disabled = i === data.rows.length - 1;
     el.setAttribute('aria-valuetext', `Solve ${row.idx+1}, ${labels[metric]} ${format(metric, v)}`);
   }
 
@@ -123,13 +132,15 @@ const Insights = (() => {
       oll: 'Identify the pattern before starting the algorithm.',
       pll: 'Try identifying the case from two sides.'
     };
-    const note = focus ? `<b>${focus.name} has the biggest gap.</b> ${tips[focus.key]}` :
+    const note = focus ? `<b>${focus.name} has the largest gap.</b> ${tips[focus.key]}
+        <a href="#train/${focus.key}">Practise ${focus.name} ${uiIcon('next')}</a>` :
       available.some(a => a.target != null) ? 'Your stage times are consistent within 0.10s of your faster benchmark.' : 'Five timed attempts per stage unlock a comparison.';
     return `<section class="in-box">${heading('Stage breakdown')}
-      <p>Median time and the gap to your fastest 25%. Select a stage to see its trend.</p>
+      <p>Compare your typical time with your fastest quarter of solves. Select a stage to see its trend.</p>
+      <div class="stage-labels"><span>Stage</span><span>Median</span><span>Gap</span></div>
       <div class="in-stages">${available.map(a => `<button data-in-stage="${a.key}" title="Show ${a.name} trend">
         <span>${a.name} <small>×${a.n}</small></span><i><i style="width:${a.mid / max * 100}%"></i></i>
-        <b>${fmtS(a.mid)}</b><span>${a.gap == null ? '–' : '−' + fmtS(a.gap)}</span></button>`).join('')}</div>
+        <b>${fmtS(a.mid)}</b><span>${a.gap == null ? '–' : fmtS(a.gap)}</span></button>`).join('')}</div>
       <p class="in-tip">${note}</p></section>`;
   }
   function caseList({ weak, improved }) {
@@ -204,6 +215,12 @@ const Insights = (() => {
     const b = e.target.closest('button');
     if (!b) return;
     const d = b.dataset;
+    if (d.shift) {
+      const picker = $('#in-cursor');
+      picker.value = +picker.value + Number(d.shift);
+      cursor();
+      if (b.disabled) picker.focus({preventScroll:true});
+    }
     if (d.inMode != null) {
       TM.statsGuided = d.inMode === 'true'; TM.page = 0; recordPage = 0; metric = 'time'; refresh();
       document.querySelector('[data-in-mode="' + d.inMode + '"]')?.focus({ preventScroll: true });

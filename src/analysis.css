@@ -123,9 +123,6 @@
   #sv-modal .sv-head > :first-child { min-width: 0; overflow-wrap: anywhere }
   #sv-modal .sv-head .row { flex: none }
   #sv-modal .sv-head p { font-size: 12px }
-  #sv-modal .sv-stats { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px }
-  #sv-modal .sv-stats b { font-size: 17px }
-  #sv-modal .sv-stats span { font-size: 10px; letter-spacing: .015em }
   .in-empty .in-tools { justify-content: center }
   .in-empty p { font-size: 14px }
   .in-tools { gap: 8px }
@@ -138,11 +135,121 @@
 }
 @media (max-width: 380px) {
   .rp-count { font-size: 11px }
-  #sv-modal .sv-stats { grid-template-columns: repeat(2,minmax(0,1fr)) }
   #sv-modal .sv-head .row { gap: 4px }
   #sv-modal .sv-head .row .ghost { padding-inline: 9px }
   .rp-tools { gap: 0 8px }
   .rp-tools .in-link { font-size: 12px }
   .in-graph { margin-left: 48px }
   .in-gridline span { right: calc(100% + 6px) }
+}
+
+.in-empty .in-tools > * { display: inline-flex; align-items: center; gap: 7px; min-height: 42px }
+.in-empty .in-tools svg { width: 16px; height: 16px }
+.in-empty .dr-kicker { display: inline-block; margin-bottom: 6px }
+.in-tools .segs { border-color: var(--line); background: var(--surface); box-shadow: var(--lift); border-radius: 11px }
+.in-tools .seg.on { background: var(--accent-soft); box-shadow: none; color: var(--accent); font-weight: 650 }
+.in-tools select, .in-head select { min-height: 39px; border-radius: 10px }
+.in-tools select { box-shadow: var(--lift) }
+.in-box .in-summary b { color: var(--ink) }
+.in-stages { margin-top: 3px }
+.stage-labels { display: grid; grid-template-columns: 1fr 64px 62px; text-align: right; color: var(--muted); font-size: 12px; margin-top: 14px }
+.stage-labels span:first-child { text-align: left }
+.in-tip a { display: inline-flex; gap: 6px; align-items: center; font-weight: 650; margin-left: 6px; text-decoration: none }
+.in-tip a:hover { text-decoration: underline }
+.in-tip .ui-icon { width: 16px; height: 16px }
+.in-selection { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 12px; gap: 12px }
+#in-detail { border: 0; padding: 0; flex: 1 }
+.in-link { text-decoration: none }
+.in-link:focus-visible, .in-link:hover { text-decoration: underline }
+.in-shift { display: flex; gap: 5px }
+.in-shift button { display: grid; place-items: center; width: 37px; height: 36px; padding: 0; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 9px }
+.in-shift svg { width: 17px; height: 17px }
+.in-shift button:hover:not(:disabled) { color: var(--accent); background: var(--accent-soft) }
+.in-shift button:disabled { opacity: .46 }
+.in-legend .miss-key::before { display: none }
+.in-miss { position: absolute; top: 100%; font-size: 17px; font-style: normal; font-weight: 720; line-height: 1; color: var(--bad); background: var(--surface); transform: translate(-50%,-50%); pointer-events: none }
+.in-cursor.miss { border-left-style: dashed }
+.in-graph:has(.in-miss) .in-axis { top: calc(100% + 13px) }
+.in-chart .in-link { min-height: 36px }
+.rp-stage { border-radius: 12px; padding: 6px 4px 9px }
+.rp-stage button { top: 5px; right: 5px }
+.rp-steps button { min-height: 36px; padding-inline: 7px }
+.rp-tools { column-gap: 14px }
+.rp-tools button { min-height: 32px }
+.rp-desk { container-type: inline-size }
+@container (max-width: 420px) {
+  .rp-steps button { flex: 1 1 20% }
+  .rp-tools { gap: 4px 12px }
+}
+@media (max-width: 720px) {
+  .in-box .in-summary { margin-top: 10px }
+  .stage-labels { grid-template-columns: 1fr 53px 56px }
+  .in-shift button { height: 40px }
+  .in-legend { gap: 10px; flex-wrap: wrap }
+  .in-tip a { display: flex; margin: 4px 0 0; min-height: 32px }
+}
+@media (max-width: 465px) {
+  .in-selection { gap: 6px }
+  .in-selection #in-detail { gap: 2px 8px }
+  #in-detail button { flex-basis: 100% }
+  .in-empty .in-tools > * { padding-inline: 10px; font-size: 13px }
+}
+
+/* Solve details */
+.cchip i { display: block; width: 6px; height: 6px; background: white; border-radius: 50%; box-shadow: 0 0 0 1px #15181d }
+.modal.sv.manual-detail { width: min(590px, 100%) }
+.manual-summary { display: grid; justify-items: center; padding: 12px 0 20px; gap: 4px; text-align: center; font-variant-numeric: tabular-nums }
+.manual-summary strong { color: var(--ink); font-size: clamp(38px,12vw,76px); font-weight: 700; line-height: 1.15; letter-spacing: -.04em }
+.manual-summary p { font-size: 14px; color: var(--muted); margin: 0 }
+.manual-summary > div { display: flex; gap: 22px; padding-top: 10px; font-size: 14px; color: var(--muted) }
+.manual-summary b { color: var(--ink); margin-left: 4px; font-weight: 650 }
+.sv-stats { grid-template-columns: repeat(auto-fit, minmax(108px,1fr)); padding-block: 14px; gap: 14px 10px }
+.sv-stats b { font-size: clamp(17px,1.9vw,23px); letter-spacing: -.025em; line-height: 1.25 }
+.sv-stats div > span { font-size: 12px; letter-spacing: 0; text-transform: none; font-weight: 550 }
+.cchip { flex: none }
+.sv-scr { padding: 16px; gap: 10px }
+.sv-scr .eyebrow { font-size: 13px; letter-spacing: 0; text-transform: none }
+.sv-scr code { font-size: 15px; word-spacing: .08em; text-wrap: balance; overflow-wrap: anywhere }
+.sv-scr .row { justify-content: flex-start }
+.sv-head .row button { min-height: 37px; min-width: 37px }
+.sv-head [data-sv=prev], .sv-head [data-sv=next] { font-size: 22px; line-height: 1; color: var(--ink); padding: 0; background: var(--surface) }
+.sv-head button:disabled { opacity: .45 }
+.sv-step { padding: 14px; gap: 10px }
+.sv-sh .case-tag { border: 0; border-radius: 7px; min-height: 32px; background: var(--accent-soft); color: var(--accent); font-size: 13px; letter-spacing: 0; text-transform: none; display: inline-flex; align-items: center; gap: 4px; text-align: left }
+.case-tag .ui-icon { width: 15px; height: 15px }
+.sv-tablewrap { border-radius: 10px; border: 1px solid var(--line); overscroll-behavior-x: contain }
+.sv-table th { background: var(--subtle) }
+.sv-table th:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface) }
+.sv-table tbody th { font-weight: 580; font-size: 12px; text-transform: none; letter-spacing: 0 }
+.sv-table tr:last-child :is(th,td) { border-bottom: 0 }
+.sv-table td.tot { background: var(--wash) }
+.sv-table tbody tr:hover td { background: var(--accent-soft) }
+.sv .pen { flex-wrap: wrap; gap: 8px }
+.sv .pen > span { font-size: 13px; color: var(--muted); margin-right: 4px }
+.sv .pen button, .sv-scr button, .ai-bar button { min-height: 36px }
+.sv .pen button[data-sv="del"] { margin-left: auto }
+.sv .pen [aria-pressed=true], .sv .pen [data-confirm] { border-color: var(--accent); color: var(--accent); background: var(--accent-soft) }
+.sv .pen [aria-pressed=true]::before { content: "✓ " }
+.sess-btns .ai-btn svg { width: 15px; height: 15px }
+#sa-modal .sv-table { min-width: 0 }
+#sa-modal .sv-table :is(th, td) { padding: 8px 4px; font-variant-numeric: tabular-nums }
+#sa-modal .sv-table tbody th { padding-left: 10px }
+@media (max-width: 780px) {
+  .sv-stats { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px 6px }
+  .sv-stats b { font-size: 17px; flex-wrap: wrap }
+  .sv-stats div > span { font-size: 12px }
+  .sv-head .row { gap: 5px }
+  .sv .sv-head h2 { font-size: 22px }
+  .sv-scr { padding: 12px }
+  .sv-scr code { font-size: 14px; word-spacing: 0 }
+  .sv-table th:first-child { text-align: left }
+  #sa-modal .sv-table :is(th, td) { font-size: clamp(10.5px, 3.1vw, 13px); padding-inline: 3px }
+  #sa-modal .sv-table tbody th { padding-inline: 5px }
+}
+@media (max-width: 365px) {
+  .modal.sv { padding: 14px }
+  .sv .sv-head h2 { font-size: 19px }
+  .sv-stats b { font-size: 15px }
+  .sv .pen { gap: 5px }
+  .sv .pen button { padding-inline: 8px }
 }

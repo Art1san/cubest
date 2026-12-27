@@ -105,24 +105,12 @@ const Replay = (() => {
         case 'manual': return manual(p);
       }
     };
-    function orbit(x, y) {
-      p.view = Q.mul(Q.axis(AXES[0], y), Q.mul(Q.axis(AXES[1], x), p.view));
-      draw(p);
-    }
-    let drag;
-    p.cv.onpointerdown = e => { p.cv.setPointerCapture(e.pointerId); drag = [e.clientX, e.clientY]; };
-    p.cv.onlostpointercapture = () => { drag = null; };
-    p.cv.onpointermove = e => {
-      if (drag) { orbit((e.clientX - drag[0]) * .65, (e.clientY - drag[1]) * .65); drag = [e.clientX, e.clientY]; }
-    };
-    p.cv.onkeydown = e => {
-      const delta = {ArrowUp:[0,-15],ArrowDown:[0,15],ArrowLeft:[-15,0],ArrowRight:[15,0]}[e.key];
-      if (delta) { e.preventDefault(); orbit(...delta); }
-    };
+    bindOrbit(p.cv, p, draw);
     p.observer = new ResizeObserver(() => { if (active === p) draw(p); });
     p.observer.observe(p.cv);
     update(p);
   }
+  document.addEventListener('cubest-theme', () => { if (active?.cv) draw(active); });
   function draw(p) {
     const { r, i, times } = p;
     if (!p.frames.has(i)) p.frames.set(i, Cube.apply(Cube.clone(r.states[i]), r.frame.r));
@@ -137,7 +125,7 @@ const Replay = (() => {
         anim = { axis, ang: { [side]: radians * t*t*(3 - 2*t) } };
       }
     }
-    paint(p.cv, p.frames.get(i), p.view, anim, true);
+    paint(p.cv, p.frames.get(i), p.view, anim);
   }
   function update(p) {
     const { box, track, i, n } = p;
@@ -340,7 +328,7 @@ const Replay = (() => {
     el.innerHTML = `<div class="modal sv" role="dialog" aria-modal="true" aria-labelledby="sv-h">
       <div class="sv-head"><div><h2 id="sv-h">Example replay</h2><p>Simulated solve · excluded from history</p></div>
         <button class="modalx static" data-sv="close" aria-label="Close">×</button></div>${markup(s,r)}</div>`;
-    el.hidden = false; el.scrollTop = 0;
+    Dialogs.show(el, closeSolve);
     mount(el, s, r);
     el.querySelector('[data-rp=play]')?.focus();
   }
@@ -353,5 +341,6 @@ const Replay = (() => {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && active?.playing) playState(active, false);
   });
-  return { mount, markup, example, available, stop, jump, turn, practising: () => !!active?.practice, active: () => !!active };
+  function pause() { if (active?.playing) playState(active, false); }
+  return { mount, markup, example, pause, available, stop, jump, turn, practising: () => !!active?.practice, active: () => !!active };
 })();

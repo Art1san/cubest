@@ -228,26 +228,27 @@ function sessionStatsHTML() {
       <tr><th scope="row">Execution</th>${rows.map(k => `<td>${f(st[k].execution_s)}</td>`).join('')}</tr>
       <tr><th scope="row">Turns</th>${rows.map(k => `<td>${st[k].turns}</td>`).join('')}</tr>
       ${d.rotations_recorded ? `<tr><th scope="row">Rotations</th>${rows.map(k => `<td>${st[k].rotations ?? '–'}</td>`).join('')}</tr>` : ''}
-    </tbody></table></div><p class="hint">Averages over ${d.analysed_solves === 1 ? 'the 1 solve' : `the last ${d.analysed_solves} solves`} with a full recording${d.f2l_turns_per_pair_avg ? ` · ${d.f2l_turns_per_pair_avg} turns per F2L pair` : ''}${d.cross_turns_avg ? ` · ${d.cross_turns_avg} cross turns` : ''}.</p>` : `<p class="hint">Stage breakdowns need solves timed on the smart cube.</p>`}`;
+    </tbody></table></div><p class="hint">${d.analysed_solves === 1 ? 'One full recording' : `Last ${d.analysed_solves} full recordings`}${d.f2l_turns_per_pair_avg ? ` · ${d.f2l_turns_per_pair_avg} turns per F2L pair` : ''}${d.cross_turns_avg ? ` · ${d.cross_turns_avg} cross turns` : ''}.</p>` : `<p class="hint">Stage breakdowns need solves timed on the smart cube.</p>`}`;
 }
 function openSessionAI() {
   SA = true; AI.err = '';
   let el = document.getElementById('sa-modal');
   if (!el) { el = document.createElement('div'); el.id = 'sa-modal'; el.className = 'backdrop'; document.body.appendChild(el); }
   const group = selectedGroup(), count = group.solves.length;
-  el.innerHTML = `<div class="modal sv" role="dialog" aria-modal="true" aria-labelledby="sa-h"><div class="sv-head"><div><h2 id="sa-h">Session analysis</h2><p class="muted">${esc(curSess().name)} · ${group.guided ? 'Guided' : 'Solo'} · ${count} solve${count} === 1 ? '' : 's'}</p></div>
+  el.innerHTML = `<div class="modal sv" role="dialog" aria-modal="true" aria-labelledby="sa-h"><div class="sv-head"><div><h2 id="sa-h">Session analysis</h2><p class="muted">${esc(curSess().name)} · ${group.guided ? 'Guided' : 'Solo'} · ${count} solve${count === 1 ? '' : 's'}</p></div>
       <div class="row"><button class="modalx static" data-sa="close" aria-label="Close">×</button></div></div>
     ${sessionStatsHTML()}<h3 class="sv-h3">AI coach</h3><div id="ai-box" aria-live="polite">${aiBoxHTML(aiTarget())}</div></div>`;
-  el.hidden = false; el.querySelector('[data-sa=close]').focus();
+  Dialogs.show(el, closeSessionAI);
+  el.querySelector('[data-sa=close]').focus();
 }
-function closeSessionAI() { SA = false; const el = document.getElementById('sa-modal'); if (el) { el.hidden = true; el.innerHTML = ''; } }
+function closeSessionAI() { SA = false; Dialogs.hide($('#sa-modal')); }
 document.addEventListener('click', e => {
   if (e.target.id === 'sa-modal') { closeSessionAI(); return; }
   const t = e.target.closest('[data-sa]'); if (!t) return;
   if (t.dataset.sa === 'open') { if (!SOLVES.length) { toast('No solves in this session yet'); return; } openSessionAI(); }
   if (t.dataset.sa === 'close') closeSessionAI();
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && SA) closeSessionAI(); });
+window.addEventListener('hashchange', () => { if (SA) closeSessionAI(); });
 
 // hoisted, so the timer can ask before this file has run (first paint)
 function aiAutoOn() { try { return !!AIS.auto; } catch (e) { return false; } }

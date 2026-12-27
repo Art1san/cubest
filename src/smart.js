@@ -26,6 +26,7 @@ function orientedFor(st) {
 function frontName(c) { const f = Cube.at(c, [0, 0, 1], [0, 0, 1]).c; return { U: 'yellow', D: 'white', F: 'green', B: 'blue', R: 'orange', L: 'red' }[PHYS[f]]; }
 
 function liveHTML() {
+  if (!SM.synced) return '<p class="note" role="status">Checking the cube position…</p>';
   const d = SM.last || Detect.detect(SM.st);
   let label = '', sub = '', dia = '';
   if (d.stage === 'solved') { label = 'Solved'; sub = 'Scramble to start, or use practice mode.'; }
@@ -38,7 +39,7 @@ function liveHTML() {
   else {
     const c = d.case, o = orientedFor(SM.st);
     label = c ? (d.stage === 'pll' ? c.id + ' perm' : 'OLL ' + c.n + (c.nick ? ' · ' + c.nick : '')) : 'Unknown case';
-    sub = c ? `<code>${fmtAlg(c.alg)}</code>` : '';
+    sub = c ? `<code>${fmtAlg(myAlg(c))}</code><button class="in-link" data-case-open="${esc(c.id)}">Case details ${uiIcon('next')}</button>` : '';
     if (o) {
       if (d.stage === 'oll') { const top = Cube.at(o, [0, 1, 0], [0, 1, 0]).c, m = Cube.clone(o); m.forEach(s => s.c = s.c === top ? 'U' : 'D'); dia = topSVG(Cube.topLayer(m), 'oll'); }
       else dia = topSVG(Cube.topLayer(relabel(o)), 'pll-live');
@@ -68,7 +69,11 @@ function pickTarget() {
   SM.target = c; SM.setup = (SETUP[c.id] + (auf ? ' ' + auf : '')).trim(); SM.phase = Detect.isSolved(SM.st) ? 'setup' : 'needSolved'; SM.result = null;
 }
 function practiceHTML() {
-  if (!SM.practice) return `<div class="pr-off"><div class="row"><button class="primary" data-sm="practice">Start practice</button>${helpLink('practice')}</div></div>`;
+  if (!SM.synced) return '';
+  if (!SM.practice) return `<div class="pr-off">
+    <div><h2>Last-layer practice</h2><p>Drill PLL and OLL with automatic timing.</p></div>
+    <div class="row"><button class="primary" data-sm="practice">Start practice</button>${helpLink('practice')}</div>
+  </div>`;
   const c = SM.target, kind = c && (c.id.startsWith('OLL') ? 'OLL' : 'PLL');
   const name = c ? (kind === 'PLL' ? c.id + ' perm' : 'OLL ' + c.n) : '';
   const s = c && stats(c.id);
@@ -77,46 +82,77 @@ function practiceHTML() {
   else if (SM.phase === 'setup') body = `<p class="step">Apply this setup from solved</p><div class="setup"><code>${esc(SM.setup)}</code></div>`;
   else if (SM.phase === 'ready') body = `<p class="step go">Case ready. Go!</p>${SM.hideName ? '' : `<p class="hint">${esc(name)}</p>`}`;
   else if (SM.phase === 'running') body = `<p class="step go">Timing…</p>`;
-  else if (SM.phase === 'done') body = `<div class="result ok"><b>${esc(name)}</b><span class="time">${fmtT(SM.result)}</span><code>${fmtAlg(c.alg)}</code>
+  else if (SM.phase === 'done') body = `<div class="result ok"><b>${esc(name)}</b><span class="time">${fmtT(SM.result)}</span><code>${fmtAlg(myAlg(c))}</code>
       ${s ? `<p>Best ${fmtT(s.best)} · last ${Math.min(5, s.n)} avg ${fmtT(s.avg)} · ${s.n} attempts</p>` : ''}<button class="primary" data-sm="next">Next case</button></div>`;
-  else if (SM.phase === 'lost') body = `<div class="result bad"><b>That wasn't ${SM.hideName ? 'it' : esc(name)}</b><p>The cube left the case without solving it. It was <b>${esc(name)}</b>: <code>${fmtAlg(c.alg)}</code></p><button class="primary" data-sm="retry">Solve and retry</button> <button class="ghost" data-sm="next">Skip</button></div>`;
+  else if (SM.phase === 'lost') body = `<div class="result bad"><b>That wasn't ${SM.hideName ? 'it' : esc(name)}</b><p>The cube left the case without solving it. It was <b>${esc(name)}</b>: <code>${fmtAlg(myAlg(c))}</code></p><button class="primary" data-sm="retry">Solve and retry</button> <button class="ghost" data-sm="next">Skip</button></div>`;
   const slow = slowest();
   return `<div class="pr-on">
     <div class="filters"><div class="segs" role="group" aria-label="Case set">
-      ${[['pll', 'PLL'], ['oll', 'OLL'], ['both', 'Both']].map(([v, l]) => `<button class="seg ${SM.set === v ? 'on' : ''}" data-smset="${v}">${l}</button>`).join('')}</div>
-      <div class="segs" role="group" aria-label="Scope">${[['all', 'All cases'], ['todo', 'Not learned yet']].map(([v, l]) => `<button class="seg ${SM.scope === v ? 'on' : ''}" data-smscope="${v}">${l}</button>`).join('')}</div>
+      ${[['pll', 'PLL'], ['oll', 'OLL'], ['both', 'Both']].map(([v, l]) => `<button class="seg ${SM.set === v ? 'on' : ''}" aria-pressed="${SM.set === v}" data-smset="${v}">${l}</button>`).join('')}</div>
+      <div class="segs" role="group" aria-label="Scope">${[['all', 'All cases'], ['todo', 'Not learned yet']].map(([v, l]) => `<button class="seg ${SM.scope === v ? 'on' : ''}" aria-pressed="${SM.scope === v}" data-smscope="${v}">${l}</button>`).join('')}</div>
       <label class="tog"><input type="checkbox" id="sm-hide" ${SM.hideName ? 'checked' : ''}> Hide case name until done</label></div>
     ${body}
     ${slow.length ? `<h3 class="slowh">Your slowest cases</h3><div class="slow">${slow.map(({ c, s }) => `<div><b>${c.id.startsWith('OLL') ? 'OLL ' + c.n : c.id}</b><span>${fmtT(s.avg)}</span></div>`).join('')}</div>` : ''}
     <button class="ghost small" data-sm="stop">Stop practice</button></div>`;
 }
+function pairingHTML() {
+  const available = SmartCube.supported(), busy = SM.conn === 'connecting';
+  const note = !available ? 'This browser does not provide Web Bluetooth. Open Cubest in a compatible browser or keep practising with the manual timer.' :
+    inFrame ? 'If the device picker is blocked here, open Cubest in its own browser tab.' : '';
+  return `<section class="pair-device">
+    <div class="pair-art" aria-hidden="true"><div>${cube3D(Cube.solved(), HOME)}<i>${uiIcon('bluetooth')}</i></div></div>
+    <div class="pair-content">
+      <span class="pair-label">${busy ? 'Connecting…' : 'Not connected'}</span>
+      <h2>${available ? 'Pair your cube' : 'Bluetooth unavailable'}</h2>
+      ${available ? `<ol class="pair-steps">
+        <li>Turn a face to wake your cube.</li>
+        <li>Choose <b>Connect cube</b> and select your device.</li>
+        <li>Check the on-screen position before you start.</li>
+      </ol>` : ''}
+      ${note ? `<p>${note}</p>` : ''}
+      ${SM.err && available ? `<p role="alert">${esc(SM.err)}</p>` : ''}
+      <div class="pair-links">
+        ${available ? `<button class="primary" data-sm="connect" ${busy ? 'disabled' : ''}>${uiIcon('bluetooth')}${busy ? 'Connecting…' : 'Connect cube'}</button>` :
+          '<a class="primary" href="#timer">Open timer</a>'}
+        ${helpLink('connect', 'Connection help')}
+      </div>
+    </div>
+  </section>
+  <div class="pair-shortcuts">
+    <a href="#train/daily">${uiIcon('train')}<span><b>Daily practice</b>Train without a smart cube</span>${uiIcon('next')}</a>
+    <a href="${available ? '#timer' : '#pll'}">${uiIcon(available ? 'timer' : 'library')}<span>${available ? '<b>Manual timer</b>Start with a tap or Space' : '<b>Library</b>Explore algorithms move by move'}</span>${uiIcon('next')}</a>
+  </div>`;
+}
+function addressHTML() {
+  return `<section class="macbox"><h2>Connect ${esc(SM.macFor || 'your cube')}</h2>
+    <p>Enter the Bluetooth address for this device. Cubest saves it in this browser.</p>
+    <form id="sm-address"><label for="sm-mac">Bluetooth address</label>
+      <div class="row"><input id="sm-mac" placeholder="AA:BB:CC:DD:EE:FF" autocomplete="off" autocapitalize="characters" spellcheck="false"
+        aria-describedby="mac-hint" value="${esc(SM.macDraft ?? SM.triedMac ?? '')}">
+        <button type="submit" class="primary" ${SM.conn === 'connecting' ? 'disabled' : ''}>Connect</button>
+        <button type="button" class="ghost" data-sm="cancel-mac">Cancel</button></div>
+      <p class="macerr" id="mac-hint" role="alert">${esc(SM.err || '')}</p>
+    </form>
+    <details><summary>Where can I find the address?</summary>
+      <ul class="machow"><li>On a computer already paired with the cube, open the connected cube menu in Cubest and look for <b>Address</b>.</li>
+      <li>On Android, wake the cube and look for ${esc(SM.macFor || 'its name')} in a Bluetooth scanner.</li>
+      <li>Check the cube manufacturer’s app or your Bluetooth log. If your phone hides device addresses, try a paired computer.</li></ul>
+    </details></section>`;
+}
 function renderSmart() {
   const conn = SM.conn === 'connected';
-  let banner = '';
-  if (!SmartCube.supported()) banner = `<aside class="note warn"><b>This browser can't use Bluetooth.</b> Use Chrome or Edge on Windows, Mac or Android. On iPhone or iPad, open the page in the free <b>Bluefy</b> browser app.</aside>`;
-  else if (inFrame) banner = `<aside class="note warn"><b>Bluetooth is blocked in this preview.</b> Pages inside Claude can't reach Bluetooth devices. Open the hosted copy of Cubest (the HTML file Claude sent you, put on Netlify) to connect your cube.</aside>`;
   return `<section class="intro"><div class="page-name"><h1>Smart cube</h1>
     ${helpMenu([['connect', 'Connecting'], ['sync', 'Syncing'], ['gestures', 'U4 and D4']])}</div></section>
-    ${banner}
-    <div class="connbar">
-      <span class="dot ${SM.conn}"></span>
-      <div class="conninfo"><b>${conn ? esc(SM.name) : SM.conn === 'connecting' ? 'Connecting…' : 'Not connected'}</b>
-        <span>${conn ? (SM.battery != null ? 'Battery ' + SM.battery + '%' : 'Connected') : esc(SM.err || 'Turn a face to wake the cube, then connect.')}</span></div>
-      <div class="row">${conn ? `<button class="ghost" data-sm="solved">Mark as solved</button><button class="ghost" data-sm="disconnect">Disconnect</button>` : `<button class="primary" data-sm="connect">Connect cube</button>`}</div>
+    ${!conn ? (SM.needMac ? addressHTML() : pairingHTML()) : `<div class="connbar">
+      <span class="dot connected"></span>
+      <div class="conninfo"><b>${esc(SM.name)}</b>
+        <span>Connected${SM.battery != null ? ' · ' + SM.battery + '% battery' : ''}</span></div>
+      <div class="row"><button class="ghost" data-sm="solved">Mark as solved</button><button class="ghost" data-sm="disconnect">Disconnect</button></div>
     </div>
-    ${SM.needMac ? `<div class="macbox"><label for="sm-mac"><b>Your cube's address is needed</b></label>
-      ${SM.err ? `<p class="macerr">${esc(SM.err)}${SM.triedMac ? ` It tried <code>${esc(SM.triedMac)}</code>.` : ''}</p>` : ''}
-      <p>Smart cubes encrypt their messages with their Bluetooth address, and phones can't read it automatically. Where to find it:</p>
-      <ul class="machow"><li><b>Easiest:</b> on a computer where the cube already works in Cubest, connect it and click the cube button at the top. The address is shown there (e.g. <code>CF:30:16:00:12:34</code>).</li>
-      <li><b>Android:</b> the free <b>nRF Connect</b> app lists nearby devices with their address. Look for ${esc(SM.macFor || 'your cube')} (turn the cube first to wake it).</li>
-      <li>The official MoYu / QiYi app or csTimer's Bluetooth log may also show it. iPhones hide addresses, so on iPhone use one of the other ways.</li></ul>
-      <div class="row"><input id="sm-mac" placeholder="AA:BB:CC:DD:EE:FF" autocomplete="off" spellcheck="false" value="${esc(SM.triedMac || '')}"><button class="primary" data-sm="mac">Connect with this address</button></div>
-      ${SmartCube.getLog().length ? `<p class="hint">Sure the address is right? <button class="linkbtn" data-sm="copylog">Copy the Bluetooth log</button> and share it, so the problem can be tracked down.</p>` : ''}</div>` : ''}
-    <div id="sm-live">${liveHTML()}</div>
-    <h2 class="gh">Practice</h2>
-    <div id="sm-practice">${practiceHTML()}</div>
-    <details class="btlog"><summary>Bluetooth log (for troubleshooting)</summary>
-      <p class="hint">If your cube misbehaves, connect it, wait a few seconds, then copy this and send it along.</p>
+    <div class="sm-workspace"><div id="sm-live">${liveHTML()}</div>
+    <div id="sm-practice">${practiceHTML()}</div></div>`}
+    <details class="btlog"><summary>Bluetooth log</summary>
+      <p class="hint">Use this log to troubleshoot a connection. It may include device names and addresses.</p>
       <div class="row"><button class="ghost small" data-sm="copylog">Copy log</button><button class="ghost small" data-sm="showlog">Refresh</button></div>
       <pre id="btlog-pre">${esc(SmartCube.getLog().join('\n') || 'Nothing yet. Connect a cube first.')}</pre></details>`;
 }
@@ -140,7 +176,9 @@ function syncHTML() {
 function openSync(mode) {
   clearTimeout(SM.syncTimer);
   SM.sync = { mode }; SM.run = { m: '', n: 0, t0: 0 };
-  const el = document.getElementById('sm-modal'); el.innerHTML = syncHTML(); el.hidden = false;
+  const el = $('#sm-modal');
+  el.innerHTML = syncHTML();
+  Dialogs.show(el, () => closeSync(SM.sync?.mode === 'reported' ? 'keep' : null));
   const b = el.querySelector('.primary'); if (b) b.focus();
 }
 function closeSync(action) {
@@ -148,7 +186,7 @@ function closeSync(action) {
   if (action === 'solved') { animReset(); SM.st = Cube.solved(); SM.moves = []; }
   SM.sync = null; SM.synced = true; relearnSync();
   if (G.q) G.q0 = G.q; G.shown = Q.id();
-  const el = document.getElementById('sm-modal'); el.hidden = true; el.innerHTML = '';
+  Dialogs.hide($('#sm-modal'));
   onState();
 }
 function onState() {
@@ -179,8 +217,14 @@ function onState() {
 }
 SmartCube.on('status', s => {
   SM.conn = s.state; SM.name = s.name || SM.name;
-  if (s.state === 'disconnected') { if (!SM.needMac) SM.err = 'Cube disconnected. Connect again to continue.'; clearTimeout(SM.syncTimer); if (SM.sync) { SM.sync = null; const el = document.getElementById('sm-modal'); el.hidden = true; el.innerHTML = ''; } }
+  if (s.state === 'disconnected') {
+    SM.battery = null; SM.practice = false; SM.target = null; SM.synced = false;
+    if (!SM.needMac) SM.err = 'Cube disconnected. Connect again to continue.';
+    clearTimeout(SM.syncTimer);
+    if (SM.sync) { SM.sync = null; Dialogs.hide($('#sm-modal')); }
+  }
   if (s.state === 'connected') {
+    SM.macDraft = null; SM.triedMac = ''; SM.resyncs = 0;
     SM.mac = s.mac || ''; SM.needMac = false; SM.err = ''; SM.synced = false; G.q = null; G.q0 = null; G.live = false; G.shown = Q.id(); G.buf = []; G.hold = null; G.stillQ = null; G.straightened = 0;
     clearTimeout(SM.syncTimer); SM.syncTimer = setTimeout(() => { if (!SM.sync && !SM.synced && SM.conn === 'connected') openSync('unreported'); }, 3500);
   }
@@ -286,6 +330,7 @@ SmartCube.on('badMac', ({ name, mac, silent }) => {
 function rerenderSmart() { try { updatePill(); } catch (e) {} const v = $('#main').dataset.v; if (v === 'timer') timerOnState(); if (v === 'smart' || v === 'timer') rerender(); if (v === 'pll' || v === 'oll' || v === 'f2l') algUpdate(); }
 
 async function doConnect(mac) {
+  if (SM.conn === 'connecting') return;
   SM.err = ''; SM.conn = 'connecting'; rerenderSmart();
   try { await SmartCube.connect(mac); }
   catch (e) {
@@ -304,28 +349,48 @@ document.addEventListener('click', e => {
   if (a === 'connect') doConnect();
   else if (a === 'copylog' || a === 'showlog') {
     const txt = SmartCube.getLog().join('\n') || 'empty'; const pre = document.getElementById('btlog-pre'); if (pre) pre.textContent = txt;
-    if (a === 'copylog') { const d = document.querySelector('.btlog'); if (d) d.open = true; navigator.clipboard.writeText(txt).then(() => toast('Bluetooth log copied'), () => toast('Copy failed. Select the text in the log instead')); }
+    if (a === 'copylog') {
+      const d = $('.btlog'); if (d) d.open = true;
+      const failed = () => toast('Copy failed. Select the text in the log instead.');
+      try { navigator.clipboard.writeText(txt).then(() => toast('Bluetooth log copied'), failed); } catch { failed(); }
+    }
   }
-  else if (a === 'mac') { const v = ($('#sm-mac').value || '').trim().toUpperCase(); if (!SmartCube.MAC_RE.test(v)) { SM.err = 'That address should look like AA:BB:CC:DD:EE:FF.'; rerenderSmart(); return; } doConnect(v); }
+  else if (a === 'cancel-mac') { SM.needMac = false; SM.macDraft = null; SM.triedMac = ''; SM.err = ''; rerenderSmart(); }
   else if (a === 'forgetmac') { const n = SM.name; SmartCube.forgetMac(n); SmartCube.disconnect(); SM.conn = 'idle'; SM.mac = ''; SM.err = ''; try { closePops(); } catch (e) {} rerenderSmart(); toast('Address cleared. Connect again to enter a new one'); }
   else if (a === 'disconnect') { SmartCube.disconnect(); SM.conn = 'idle'; SM.err = ''; rerenderSmart(); }
   else if (a === 'solved') { markSolved(); onState(); }
   else if (a === 'view') resetView();
   else if (t.dataset.sync) closeSync(t.dataset.sync);
-  else if (a === 'practice') { SM.practice = true; pickTarget(); smUpdate(); }
+  else if (a === 'practice') {
+    SM.practice = true; pickTarget(); smUpdate();
+    if (innerWidth <= 720) $('#sm-practice')?.scrollIntoView({block:'start'});
+  }
   else if (a === 'stop') { SM.practice = false; SM.target = null; smUpdate(); }
   else if (a === 'next') { pickTarget(); smUpdate(); }
   else if (a === 'retry') { SM.phase = Detect.isSolved(SM.st) ? 'setup' : 'needSolved'; smUpdate(); }
   else if (t.dataset.smset) { SM.set = t.dataset.smset; pickTarget(); smUpdate(); }
   else if (t.dataset.smscope) { SM.scope = t.dataset.smscope; pickTarget(); smUpdate(); }
 });
+document.addEventListener('input', e => {
+  if (e.target.id === 'sm-mac') SM.macDraft = e.target.value;
+});
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'sm-address') return;
+  e.preventDefault();
+  const field = $('#sm-mac'), value = field.value.trim().toUpperCase();
+  if (!SmartCube.MAC_RE.test(value)) {
+    $('#mac-hint').textContent = 'Use the format AA:BB:CC:DD:EE:FF.';
+    field.focus();
+    return;
+  }
+  doConnect(value);
+});
 document.addEventListener('change', e => { if (e.target.id === 'sm-hide') { SM.hideName = e.target.checked; smUpdate(); } });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && SM.sync) closeSync(SM.sync.mode === 'reported' ? 'keep' : null); });
 (() => { const m = document.createElement('div'); m.id = 'sm-modal'; m.className = 'backdrop'; m.hidden = true; document.body.appendChild(m);
   const t = document.createElement('div'); t.id = 'sm-toast'; t.className = 'toast'; t.setAttribute('role', 'status'); t.hidden = true; document.body.appendChild(t); })();
 
 function animControl() {
-  return `<div class="segs small" role="group" aria-label="Turn animation">${[['smooth', 'Smooth'], ['fast', 'Fast'], ['off', 'Off']].map(([v, l]) => `<button class="seg ${ANIM.mode === v ? 'on' : ''}" data-anim="${v}">${l}</button>`).join('')}</div>`;
+  return `<div class="segs small" role="group" aria-label="Turn animation">${[['smooth', 'Smooth'], ['fast', 'Fast'], ['off', 'Off']].map(([v, l]) => `<button class="seg ${ANIM.mode === v ? 'on' : ''}" aria-pressed="${ANIM.mode === v}" data-anim="${v}">${l}</button>`).join('')}</div>`;
 }
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-anim]'); if (!t) return;

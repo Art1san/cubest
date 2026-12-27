@@ -4,12 +4,13 @@
 }
 .dr-nav, .dr-context, .dr-today { justify-content: space-between }
 .dr-nav { flex-wrap: wrap; margin-bottom: 22px }
-.dr-modes { flex-wrap: nowrap; border: 0; padding: 0; background: none; gap: 5px }
-.dr-modes .seg { font-size: 15px; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; justify-content: center; padding-inline: 16px; border-radius: 10px }
-.dr-modes .seg.on { background: var(--ink); color: var(--surface) }
+.dr-modes { flex-wrap: nowrap; padding: 3px; background: var(--surface); gap: 3px; box-shadow: var(--lift); border-radius: 12px }
+.dr-modes .seg { font-size: 14px; display: inline-flex; align-items: center; gap: 7px; min-height: 36px; justify-content: center; padding-inline: 18px; border-radius: 8px }
+.dr-modes .seg.on { background: var(--accent-soft); color: var(--accent); font-weight: 700; box-shadow: none }
 .dr-modes .ui-icon { width: 17px; height: 17px }
-.dr-scope { background: var(--line); flex-wrap: nowrap }
-.dr-scope .seg { padding: 7px 12px }
+.dr-pool { background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; color: var(--ink); font-size: 13px; font-weight: 550; min-height: 38px }
+.dr-box button:has(svg), .dr-stage button.in-link { display: inline-flex; align-items: center; justify-content: center; gap: 6px }
+.dr-box button svg { width: 16px; height: 16px }
 .dr-progress { font-size: 13px; color: var(--muted); gap: 8px }
 .dr-progress b { color: var(--ink) }
 .dr-progress progress { appearance: none; height: 6px; width: 104px; display: block; border-radius: 6px; border: 0; overflow: hidden; background: var(--line) }
@@ -26,14 +27,18 @@
 .dr-box button:not(.in-link), .dr-box .primary { min-height: 43px }
 .dr-box .in-link { font-size: 13px }
 .dr-kicker { font-size: 13px; font-weight: 600; color: var(--accent) }
-.dr-today { padding: clamp(22px,4vw,46px); gap: 30px; margin-bottom: 20px }
-.dr-today h2 { font-size: clamp(25px, 3vw, 34px) }
-.dr-ring { width: clamp(126px,16vw,170px); aspect-ratio: 1; padding: 10px; border-radius: 50%; background: conic-gradient(var(--accent) var(--part),var(--accent-soft) 0); flex-shrink: 0; margin-right: 5% }
-.dr-ring > div { display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--surface); border-radius: 50%; height: 100%; color: var(--muted); font-size: 14px }
-.dr-ring b { font-size: 44px; line-height: 1.2; color: var(--ink); letter-spacing: -.05em }
+.day-overview { display: grid; grid-template-columns: minmax(0,.96fr) minmax(0,1.04fr); align-items: start; gap: 18px }
+.dr-today { flex-direction: column; align-items: stretch; padding: clamp(20px,3.2vw,36px); gap: 26px; position: sticky; top: calc(var(--hdr, 68px) + 18px) }
+.dr-today h2 { font-size: clamp(25px, 3vw, 32px) }
+.dr-steps { display: grid; grid-template-columns: repeat(10,minmax(0,1fr)); gap: 5px }
+.dr-steps span { display: grid; place-items: center; background: var(--bg); color: var(--muted); font-weight: 600; font-size: 12px; min-height: 30px; border-radius: 6px }
+.dr-steps .complete { background: var(--action); color: #fff }
+.dr-steps .current { color: var(--accent); box-shadow: inset 0 0 0 1px currentColor; background: var(--accent-soft) }
 .dr-plan { padding-block: 20px }
 .dr-plan .in-head { margin-bottom: 12px }
-.dr-row { padding: 12px 0; border-top: 1px solid var(--line) }
+.dr-row { padding: 9px 0; border-top: 1px solid var(--rule) }
+.dr-row b { font-weight: 570; font-size: 14px }
+.dr-row:last-child { padding-bottom: 0 }
 .dr-row > span { width: 32px; height: 32px; display: grid; place-items: center; background: var(--bg); color: var(--muted); border-radius: 50%; flex: none; font-size: 13px; font-weight: 650 }
 .dr-row > div { flex: 1 }
 .dr-row p { margin: 1px 0 0; font-size: 13px }
@@ -46,7 +51,34 @@
 .dr-context .in-link { flex-shrink: 0 }
 .dr-exercise { display: grid; grid-template-columns: minmax(0,.94fr) minmax(0,1.06fr); gap: 18px; align-items: start }
 .dr-stage, .dr-task { min-height: 388px; display: flex; flex-direction: column }
-.dr-stage { padding: 19px 22px; align-items: center; position: sticky; top: 112px }
+.dr-stage { padding: 16px 22px; align-items: center; position: sticky; top: calc(var(--hdr,68px) + 18px) }
+.dr-stage, .walk-stage, .rp-stage {
+  background: radial-gradient(circle at 50% 45%, var(--wash), transparent 76%), var(--surface);
+}
+.dr-stage .in-link { min-height: 36px; padding: 2px; text-decoration: none }
+.dr-stage .in-head .in-link:hover { text-decoration: underline }
+.dr-stage .in-head .in-link .ui-icon { width: 15px; height: 15px }
+.recognition-diagram { display: grid; width: 100%; flex: 1; place-items: center }
+.recognition-diagram .iso { max-height: 287px; width: min(100%, 257px) }
+.recognition-diagram .dia { width: min(80%, 217px) }
+.classic .dr-task { padding: clamp(14px, 2.2vw, 28px) }
+.classic h2 { font-size: clamp(21px, 2vw, 25px); margin-block: 4px }
+.classic .result { width: 100%; border: 0; background: none; padding: 0; gap: 4px }
+.classic .dr-actions { margin-top: 12px; gap: 10px 16px }
+.classic .result > b { font-size: 15px; font-weight: 650 }
+.classic .result code { font-size: 16px; word-spacing: 0 }
+.classic .result .dr-solution { margin: 4px 0; padding: 12px }
+.classic .answers, .recognition-answer { width: 100% }
+.recognition-answer, .graded { display: flex; align-items: center; gap: 10px; justify-content: space-between }
+.graded .ansgroup, .graded .ansgroup > div { display: contents }
+.graded .ansgroup > span, .graded .ans:not(.ok,.bad) { display: none }
+.classic .ansgroup .ans { font-size: 14px; min-width: 0; min-height: 39px; width: min(11%, 55px); padding: 6px 0 }
+.classic .graded .ans { width: 41px; min-height: 35px }
+.classic .ansgroup > div { gap: 1.67%; row-gap: 6px; margin-top: 5px }
+.classic .answers { gap: 8px; margin-top: 10px }
+.active-drill .dr-task { align-items: center; text-align: center }
+.active-drill .dr-actions { justify-content: center }
+.active-drill .dr-actions [data-dr="stop"] { flex: 1; min-height: 60px; font-size: 19px }
 .dr-stage .in-head { align-self: stretch }
 .dr-stage .in-head > div { display: flex; gap: 14px }
 .dr-task .dr-kicker { overflow-wrap: anywhere }
@@ -81,8 +113,10 @@
 @media (max-width: 870px) {
   .dr-nav { gap: 10px }
   .dr-modes .seg { padding-inline: 11px; font-size: 14px }
-  .dr-scope .seg { padding-inline: 9px }
-  .dr-ring { margin-right: 0 }
+  .dr-stage .in-head button .ui-icon { display: none }
+  .day-overview { grid-template-columns: minmax(0,1fr) }
+  .dr-today { position: static }
+  .dr-steps span { min-height: 28px }
 }
 @media (max-width: 720px) {
   .dr-exercise { grid-template-columns: minmax(0,1fr); gap: 12px }
@@ -94,14 +128,15 @@
   .dr-pov { font-size: 12px }
   .dr-modes { width: 100%; justify-content: space-between; gap: 2px }
   .dr-modes .seg { flex: 1; padding-inline: 7px; min-height: 37px; font-size: 13px }
-  .dr-scope { width: 100% }
-  .dr-scope .seg { flex: 1; padding: 7px 4px; font-size: 12px }
+  .dr-stage .in-head button .ui-icon { display: block }
+  .dr-modes .seg { min-height: 34px }
+  .dr-stage .in-link { min-height: 32px }
+  .dr-today { gap: 16px }
+  .day-overview { gap: 12px }
   .dr-nav { margin-bottom: 14px }
   .dr-options { gap: 6px; margin-bottom: 12px }
   .dr-options label { font-size: 11px }
   .dr-options select { font-size: 13px; min-height: 39px; padding: 6px }
-  .dr-ring { display: none }
-  .dr-today { margin-bottom: 12px }
   .dr-box p { font-size: 14px; margin-block: 4px 8px }
   .dr-box h2 { margin: 6px 0 }
   .dr-actions { margin-top: 12px; gap: 7px 10px }
@@ -120,7 +155,13 @@
   .dr-stage .in-head > div { gap: 8px }
   .dr-stage .in-head { gap: 4px }
   .dr-canvas canvas { width: min(100%,224px) }
+  .dr-stage .in-head button .ui-icon { display: none }
   .dr-task { padding: 16px; min-height: 0 }
+  .classic .ansgroup .ans { min-height: 35px; width: 11%; font-size: 13px }
+  .classic .graded .ans { width: 36px }
+  .classic .dr-task .in-head { gap: 4px; flex-wrap: wrap }
+  .classic h2 { font-size: 19px }
+  .classic .dr-pool { font-size: 12px; max-width: 102px; padding-inline: 4px }
   .dr-task h2 { font-size: 21px }
   .dr-task p { font-size: 13px }
   .dr-task .dr-actions { gap: 6px 8px }
@@ -140,8 +181,51 @@
 @media (max-width: 380px) {
   .dr-modes .ui-icon, .dr-progress progress { display: none }
   .dr-modes .seg { padding-inline: 4px }
-  .dr-scope .seg { font-size: 11px }
+  .dr-stage .in-head button .ui-icon { display: none }
   .dr-box { padding-inline: 14px }
   .dr-task { padding-block: 14px }
   .dr-options select { font-size: 12px; padding-inline: 3px }
+}
+
+@media (max-width: 599px) {
+  .dr-exercise { background: var(--surface); gap: 0; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--lift) }
+  .dr-exercise > .dr-box { border: 0; box-shadow: none }
+  .dr-exercise .dr-stage { padding-block: 6px 10px; border-radius: var(--radius) var(--radius) 0 0; border-bottom: 1px solid var(--rule) }
+  .dr-exercise .dr-task { padding: 14px 16px 16px }
+  .dr-exercise .dr-task > h2 { font-size: 22px; margin-block: 4px }
+  .dr-exercise .dr-task .dr-solution { padding: 10px 12px }
+  .dr-exercise .dr-task .dr-instruction { margin: 0; font-size: 13px }
+  .dr-exercise .dr-task .dr-actions { margin-top: 10px }
+  .dr-exercise[data-phase="setup"] .dr-directions { font-size: 13px; margin: 2px 0 4px }
+  .dr-exercise[data-phase="setup"] .dr-canvas canvas { width: min(46vw, 18vh, 165px) }
+  .dr-exercise[data-phase="setup"] .dr-canvas { min-height: 0 }
+  .dr-exercise[data-phase="setup"] .dr-solution code { font-size: 14px; line-height: 1.5 }
+  .dr-exercise[data-phase="setup"] .dr-solution p { margin-top: 0 }
+  .dr-exercise[data-phase="setup"] .dr-actions .in-link { flex-basis: 100%; text-align: left; min-height: 30px }
+  .dr-task .dr-actions .ui-icon { display: none }
+  .recognition-diagram .iso { max-height: clamp(120px, 20vh, 185px) }
+  .recognition-diagram .dia { width: min(56vw, 24vh, 180px); margin-block: 12px }
+  .classic .dr-pov { font-size: 12px }
+  .classic .ansgroup > div { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 6px; margin-top: 3px }
+  .classic .ansgroup:first-child > div { grid-template-columns: repeat(4, minmax(0,1fr)) }
+  .classic .ansgroup .ans { width: 100%; min-height: 37px }
+  .classic .graded .ansgroup > div { display: contents }
+  .classic .graded .ans { width: 39px }
+  .classic .answers { margin-top: 5px; gap: 6px }
+  .classic .ansgroup > span { font-size: 12px }
+  .classic .result .dr-actions { gap: 8px }
+  .dr-exercise:has(#dr-cube[hidden]) .dr-canvas { min-height: 0 }
+  .active-drill .dr-task { justify-content: flex-start }
+  .active-drill .dr-actions button { min-height: 52px }
+  .active-drill .dr-actions [data-dr="stop"] { flex-basis: 100% }
+}
+@media (max-width: 599px) and (max-height: 752px) {
+  main[data-v=train] { padding-top: 12px }
+  .train-intro { margin-bottom: 10px }
+  .dr-exercise .dr-task { padding: 10px 13px 13px }
+  .dr-exercise[data-phase="setup"] .dr-canvas canvas { width: min(43vw, 16vh) }
+  .dr-exercise[data-phase="setup"] .dr-instruction { margin-top: 0 }
+  .classic .dr-pov { display: none }
+  .classic .answers { gap: 3px }
+  .classic .ansgroup .ans { min-height: 34px }
 }

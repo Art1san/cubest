@@ -4,14 +4,14 @@
 <style>
 /* Layout: sticky tab bar over a card grid; diagrams are the hero, algorithms set in mono. */
 :root {
-  --bg: #f6f7fa; --surface: #fff; --ink: #161c2b; --muted: #60697c; --line: #e1e5ed;
+  --bg: #f5f7fb; --surface: #fff; --ink: #141d32; --muted: #53617a; --line: #dce3ef;
   --accent: #3955d6; --accent-soft: #eaf0ff; --off: #c5cad2; --body: #202531; --edge: rgba(0,0,0,.16);
   --arrow: #15181d; --ok: #195bb8; --ok-soft: #e4eeff; --bad: #a72567; --bad-soft: #ffe6f1; --trig: #eef1f6;
   --cY: #ffd51f; --cW: #ffffff; --cG: #0ea656; --cB: #1f5fd6; --cR: #d42a3a; --cO: #ff7a10;
   --f-body: "Inter", "Segoe UI Variable Text", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --f-display: "Inter", "Segoe UI Variable Display", var(--f-body);
   --f-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-  --lift: 0 2px 3px rgba(19,31,64,.025);
+  --lift: 0 1px 2px #192d5406, 0 4px 12px -8px #192d5414;
   --action: #3653d3; --action-hover: #2944bf;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
@@ -523,6 +523,7 @@ button, a, .rb-s, [data-case-open] { touch-action: manipulation; -webkit-tap-hig
 /*UI*/
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important } }
 </style>
+<a class="skip-link" href="#main">Skip to content</a>
 <header><div class="bar">
   <a class="brand" href="#pll" aria-label="Cubest home">
     <svg class="logo" viewBox="0 0 36 38" aria-hidden="true" fill="currentColor">
@@ -532,29 +533,46 @@ button, a, .rb-s, [data-case-open] { touch-action: manipulation; -webkit-tap-hig
       <path d="m10 6 16 8.5V23L18 27l-8-4.3v-8.5L26 6" stroke="var(--surface)" stroke-width="1.8" fill="none"/>
     </svg>Cubest
   </a>
-  <nav class="tabs" aria-label="Main navigation"><a href="#pll" data-v="pll">PLL</a><a href="#oll" data-v="oll">OLL</a><a href="#f2l" data-v="f2l">F2L</a><a href="#train" data-v="train"><span class="long">Trainer</span><span class="short">Train</span></a><a href="#smart" data-v="smart"><span class="long">Smart cube</span><span class="short">Cube</span></a><a href="#timer" data-v="timer">Timer</a><a href="#insights" data-v="insights"><span class="long">Insights</span><span class="short">Stats</span></a><a href="#help" data-v="help">Help</a></nav>
+  <nav class="tabs" aria-label="Main navigation">
+    <a href="#pll" data-v="library">Library</a>
+    <a href="#train" data-v="train">Trainer</a>
+    <a href="#timer" data-v="timer">Timer</a>
+    <a href="#insights" data-v="insights">Insights</a>
+    <a href="#smart" data-v="smart"><span class="long">Smart cube</span><span class="short">Cube</span></a>
+  </nav>
   <div class="hdr-tools">
-    <div class="popwrap"><button class="cubepill" id="cubepill" data-cubepill aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 7l10 10-5 5V2l5 5L7 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Connect</span></button>
+    <div class="popwrap"><button class="cubepill" id="cubepill" data-cubepill aria-controls="cubepop" aria-expanded="false"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 7l10 10-5 5V2l5 5L7 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Connect</span></button>
       <div class="pop" id="cubepop" hidden></div></div>
-    <div class="popwrap"><button class="iconbtn" id="setbtn" data-setbtn aria-haspopup="true" aria-expanded="false" aria-label="Settings"></button>
-      <div class="pop" id="setpop" hidden>
-        <p class="pop-h">Theme</p><div class="segs" role="group" aria-label="Theme">
-          <button class="seg" data-theme-set="auto">Auto</button><button class="seg" data-theme-set="dark">Dark</button><button class="seg" data-theme-set="light">Light</button></div>
-        <p class="pop-h">Colourblind letters</p><button class="cbtoggle" id="cbtoggle" data-cb aria-pressed="true">Colourblind: on</button>
-        <p class="pop-h">Screen</p><button class="cbtoggle" id="waketoggle" data-wake aria-pressed="true">Keep awake while connected: on</button>
-        <p class="pop-h">3D view</p><button class="cbtoggle" id="straighttoggle" data-straight aria-pressed="true">Straighten when held still: on</button>
+    <a class="iconbtn" href="#help" id="helpbtn" aria-label="Help" title="Help"></a>
+    <div class="popwrap"><button class="iconbtn" id="setbtn" data-setbtn aria-expanded="false" aria-controls="setpop" aria-label="Settings" title="Settings"></button>
+      <div class="pop" id="setpop" role="region" aria-label="Settings" hidden>
+        <div class="pop-title"><strong>Settings</strong><button class="iconbtn" data-setbtn aria-label="Close settings">×</button></div>
+        <p class="pop-h">Appearance</p>
+        <div class="segs" role="group" aria-label="Theme">
+          <button class="seg" data-theme-set="auto">System</button><button class="seg" data-theme-set="light">Light</button><button class="seg" data-theme-set="dark">Dark</button>
+        </div>
+        <div class="pref-row"><span>Sticker letters</span><button class="cbtoggle" id="cbtoggle" data-cb aria-label="Sticker letters and colourblind palette" aria-pressed="true">On</button></div>
+        <p class="hint">Letters on stickers or a dot on each green sticker.</p>
+        <p class="pop-h">Smart cube</p>
+        <div class="pref-row"><span>Keep screen awake</span><button class="cbtoggle" id="waketoggle" data-wake aria-label="Keep screen awake while connected" aria-pressed="true">On</button></div>
+        <div class="pref-row"><span>Straighten 3D view</span><button class="cbtoggle" id="straighttoggle" data-straight aria-label="Straighten 3D view when held still" aria-pressed="true">On</button></div>
         <div id="installwrap" hidden><p class="pop-h">App</p><button class="primary small" id="installbtn" data-install>Install Cubest</button></div>
         <p class="pop-h">Sessions and backups</p>
-        <div class="exp-btns"><button class="ghost small" data-exp="csv">Export this session (CSV)</button><button class="ghost small" data-exp="one">Export this session (Cubest file)</button><button class="ghost small" data-exp="all">Back up all data</button><button class="ghost small" data-exp="import">Import a Cubest file</button></div>
+        <div class="exp-btns">
+          <button class="ghost small" data-exp="all">Back up all data</button>
+          <button class="ghost small" data-exp="import">Import a Cubest file</button>
+          <button class="ghost small" data-exp="one">Export session</button>
+          <button class="ghost small" data-exp="csv">Export CSV</button>
+        </div>
         <span class="hint">Full backups include training and preferences. API keys and Bluetooth addresses stay here.</span>
         <input type="file" id="imp-file" accept=".json,application/json" hidden>
-        <p class="pop-h">Troubleshooting</p><button class="ghost small" data-sm="copylog">Copy Bluetooth log</button>
-        <p class="hint appver">Version /*BUILD*/</p>
+        <div class="pop-foot"><button class="linkbtn" data-sm="copylog">Copy Bluetooth log</button>
+        <span class="hint appver">Version /*BUILD*/</span></div>
       </div></div>
   </div>
 </div></header>
 <div id="storage-warning" hidden role="alert"><span></span><button class="ghost small" data-retry-save>Retry save</button><button class="ghost small" data-exp="rescue">Back up now</button></div>
-<main id="main"></main>
+<main id="main" tabindex="-1"></main>
 <script>
 /*SCRIPTS*/
 </script>

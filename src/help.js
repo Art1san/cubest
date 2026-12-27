@@ -1,9 +1,12 @@
 // ---------- Help tab: every how-to answer in one place ----------
 const FAQ = [
-  { group: 'Learning algorithms', items: [
+  { group: 'Library', icon: 'library', items: [
+    { id: 'findcase', q: 'How do I find a case quickly?', a: `
+      <p>Open <a href="#pll">Library</a> and choose PLL, OLL or F2L. Type in Search cases, or press <kbd>/</kbd> to jump to it. Try <b>T perm</b>, <b>Sune</b>, <b>23</b> or a sequence such as <code>R U R'</code>. All listed algorithms are included. Use <code>R</code> for a right turn and <code>r</code> or <code>Rw</code> for a wide turn.</p>
+      <p>Press Enter to open a single match. Escape clears your search. If something is missing, check your group and status filters.</p>` },
     { id: 'watch', q: 'Can I watch an algorithm without a smart cube?', a: `
       <p>Open a case and select <b>View moves</b> for an algorithm. Start with yellow up and green facing you. The highlighted move is next. Press Play, step through the moves, or select a move to jump to its starting position. You can also drag the cube or use the arrow keys.</p>
-      <p>Viewing moves never changes your records.</p>` },
+      <p><b>Compare</b> shows face turns, rotations and recorded times for the options. The mean covers up to five recent times. Viewing moves never changes your records.</p>` },
     { id: 'fingertricks', q: 'How do I practise finger tricks with the 3D hands?', a: `
       <p>In a case, choose <b>View moves</b> and turn <b>Hands</b> on. The white gloves show one right-handed way to do the moves. Rest your thumbs low on the front and wrap your fingers around the back. A white ring follows the active fingertip. It turns dashed when the tip is hidden.</p>
       <p>Use the percentage above the cube to adjust <b>hand opacity</b>. Start at <b>35%</b> to see the stickers through the fingers. Lower it for a clearer cube, or raise it to study a grip. Cubest remembers your choice.</p>
@@ -18,7 +21,7 @@ const FAQ = [
       <p>Each diagram is the top of the cube, drawn at the angle you start the algorithm from. The thin strips around the edge are the side stickers you see from the front, right, back and left.</p>
       <ul><li>In PLL diagrams, arrows show where pieces travel. Open a case to see the recognition cues for the front, right, back and left sides.</li>
       <li><b>OLL:</b> yellow is yellow, grey is any other colour. Cases are grouped by the yellow shape on top.</li>
-      <li><b>Colourblind mode</b> puts a letter on every coloured sticker: G green, O orange, R red, B blue, W white. Yellow is left blank.</li></ul>` },
+      <li><b>Sticker letters</b> in Settings mark green with G, orange with O, red with R, blue with B and white with W. Yellow stays blank. With letters off, green stickers carry a dot so you can tell them apart from red and orange.</li></ul>` },
     { id: 'order', q: 'What order should I learn the cases in?', a: `
       <p><b>PLL first.</b> You already know the 2-look set (marked 2-look). Full PLL is 21 algorithms, every solve uses one, and it removes a whole look. Start with Jb, T and Ja, then the A perms, and leave the G perms for last.</p>
       <p><b>Then OLL.</b> Start with the T, P, C, W and Square groups, which use short, easy triggers. Then Fish, Lightning, Awkward and Knight move. Leave the L, Line and Dot cases for last; your 2-look OLL covers them until then.</p>` },
@@ -33,12 +36,14 @@ const FAQ = [
       <p>Each algorithm shows how many times you've used it, with your best and average time. Those come from practising on the case page and from your timed solves.</p>
       <p>If you solve a case with an algorithm that isn't listed, the case page offers to add it as an option.</p>` },
     { id: 'f2l', q: 'How do the F2L cases work?', a: `
-      <p>The F2L tab lists the 41 standard cases for the front-right slot: the cross and three pairs are solved, and the last corner and edge are in the top layer or in the slot. Cases are grouped by where those two pieces are, and numbered as on SpeedCubeDB.</p>
-      <p>In each diagram, the two coloured pieces in the top layer or slot are the pair you're solving. Grey is the rest of the top layer. Some cases have fingertrick notes, and the Fingertricks guide at the bottom covers grips, moves and lookahead drills.</p>
+      <p><a href="#f2l">Library → F2L</a> lists the 41 standard cases for the front-right slot: the cross and three pairs are solved, and the last corner and edge are in the top layer or in the slot. Cases are grouped by where those two pieces are, and numbered as on SpeedCubeDB.</p>
+      <p>In each diagram, the two coloured pieces in the top layer or slot are the pair you're solving. Grey is the rest of the top layer. Some cases have fingertrick notes, and the Fingertricks and lookahead guide at the bottom covers grips, moves and lookahead drills.</p>
       <p>When your smart cube has the cross and three pairs solved, the F2L tab names the last pair's case at any angle. Timed solves name the case of every pair. "Advanced pair" means a piece was stuck in another slot.</p>` },
+  ] },
+  { group: 'Trainer', icon: 'train', items: [
     { id: 'trainer', q: 'How do I practise recognition?', a: `
       <p>In <b>PLL</b>, identify a case from two sides. In <b>OLL</b>, name the case, reveal the answer and mark it yourself. Both vary the viewing angle. A tick and a cross mark right and wrong answers.</p>
-      <p><b>Adaptive</b> prioritises recent mistakes, difficult cases in your Solo solves and due reviews. Choose <b>All cases</b> for random practice or <b>Not learned yet</b> to focus on cases you have left to learn.</p>` },
+      <p><b>Adaptive</b> prioritises recent mistakes, difficult cases in your Solo solves and due reviews. Choose <b>All cases</b> for random practice or <b>Unlearned</b> to focus on cases you have left to learn.</p>` },
     { id: 'schedule', q: 'How does Daily practice work?', a: `
       <p>Start a ten-drill plan in <b>Trainer → Daily</b>. It uses up to 100 recent Solo solves in your current session and your practice history. With no solves yet, you get a starter mix of recognition, timed cases and cross practice.</p>
       <p>Each graded drill saves your place for today in this session. Misses can return later in the plan. Correct study days extend review intervals to 1, 3, 7, 14 and 30 days. Recognition and execution are tracked separately across sessions.</p>
@@ -52,21 +57,21 @@ const FAQ = [
       <p><b>Inspection</b> lets you enter a plan with space-separated face turns such as R U2 F′. Try the 15-second countdown to hide the cube before entering your moves. Any solution that aligns the four edges with their centres works.</p>
       <p><b>Timed</b> compares your smart-cube turns with an optimal cross. <b>Cross + 1</b> adds any first pair. You can also time and grade yourself with a regular cube.</p>` },
   ] },
-  { group: 'Smart cube', items: [
+  { group: 'Smart cube', icon: 'smart', items: [
     { id: 'connect', q: 'Which cubes and browsers work?', a: `
       <p>The MoYu WeiLong AI, the XMD Tornado V4 AI and the GAN i4. Other GAN smart cubes (GAN12 ui, i Carry, i3 and similar) should work too but haven't been tested. GAN cubes need their address the first time on a phone: you'll find it in GAN's Cube Station app or acubemy. Use Chrome or Edge on Windows, Mac or Android. On iPhone or iPad, use the free Bluefy browser app.</p>
-      <p>Bluetooth doesn't work inside Claude's preview of this app. Open your hosted copy (the one on Netlify) to connect.</p>
+      <p>If the device picker does not appear in an embedded preview, open Cubest in a separate browser tab.</p>
       <p>To connect, turn a face to wake the cube, tap <b>Connect</b> at the top right of any page, and pick it from the list. Once connected, that button shows your cube and battery; tap it for Mark as solved, Reset view, turn animation and Disconnect. If the app asks for the cube's address, you can find it in csTimer's Bluetooth log or in the WCU or QiYi app.</p>` },
     { id: 'phone', q: 'Does it work on my phone?', a: `
       <p>Yes. On a phone the tabs move to a bar at the bottom of the screen, and the Timer puts your result first after a solve. The tab bar hides while you solve, so you can't tap it by accident.</p>
       <ul><li><b>Android:</b> use Chrome. <b>iPhone or iPad:</b> Safari and Chrome can't use Bluetooth, so use the free Bluefy browser app.</li>
-      <li>While your cube is connected, the screen stays awake so it doesn't dim mid-solve. You can turn this off in the settings menu (top right), under Screen.</li>
+      <li>While connected, Cubest can keep your screen awake. Use <b>Settings → Keep screen awake</b> to change this.</li>
       <li>Your cube's saved address shows when you tap the cube button at the top. <b>Change</b> forgets it, so you can enter a new one next time you connect.</li>
       <li>On Android you can install it as an app; see "How do I install Cubest?".</li></ul>` },
     { id: 'install', q: 'How do I install Cubest?', a: `
-      <p>Open your Netlify address in <b>Chrome</b> (Android, Windows or Mac) or <b>Edge</b>, then tap the settings button (top right) and <b>Install Cubest</b>. If you don't see it, use the browser's own menu: <b>Install app</b> or <b>Add to Home screen</b>. Cubest then opens in its own window with its icon, works offline for learning and timing, and keeps all your solves.</p>
+      <p>Open Cubest in <b>Chrome</b> (Android, Windows or Mac) or <b>Edge</b>, then tap the settings button (top right) and <b>Install Cubest</b>. If you don't see it, look in your browser menu for <b>Install app</b> or <b>Add to Home screen</b>. Cubest then opens in its own window with its icon, works offline for learning and timing, and keeps all your solves.</p>
       <ul><li><b>iPhone and iPad:</b> apps added to the home screen run on Safari's engine, which has no Bluetooth, so the cube wouldn't connect. Keep using Cubest in the Bluefy browser instead (you can bookmark it there).</li>
-      <li>When you upload a new version to Netlify, the installed app picks it up the next time you open it while online.</li>
+      <li>Open Cubest while online to check for updates.</li>
       <li>The AI coach needs the internet; everything else works offline.</li></ul>` },
     { id: 'tracking', q: 'What if the app loses track of my cube?', a: `
       <p>Bluetooth messages sometimes arrive late or get lost, especially on phones. The app checks itself against the cube's own state: the Tornado V4 sends it with every turn, and the WeiLong is asked for it whenever the cube is still. If they disagree, the app quietly corrects itself, and this still works after <b>Mark as solved</b>. The Smart cube tab shows how many times this has happened.</p>
@@ -101,7 +106,7 @@ const FAQ = [
       <p>On the Smart cube tab, <b>Start practice</b> gives you a setup for a random case, then times your algorithm on the real cube. You can hold any colour on top for these setups, because the app only checks the result.</p>
       <p>"Hide case name until done" keeps the name hidden so you also practise recognition. Your slowest cases are listed so you know what to drill.</p>` },
   ] },
-  { group: 'Timer', items: [
+  { group: 'Timer', icon: 'timer', items: [
     { id: 'timer', q: 'How does a timed solve work?', a: `
       <ol><li><b>Scramble.</b> Hold white on top and green facing you, the official way to apply a scramble. Each move lights up as you do it. If you turn the wrong face, the fix appears in a dashed box.</li>
       <li><b>Inspection.</b> A 15-second countdown starts when the scramble is done, with warnings at 8 and 12 seconds. Starting after 15 seconds adds +2, and after 17 is a DNF. You can switch inspection off.</li>
@@ -120,15 +125,15 @@ const FAQ = [
       <p>Solves you timed before sessions existed are in "Default session". Delete is inside <b>Rename</b>.</p>
       <p>Use <b>Older</b> and <b>Newer</b> to browse long histories. Clearing the session removes both Solo and Guided solves.</p>
       <p>Find <b>Sessions and backups</b> in Settings.</p>
-      <ul><li><b>Export this session (CSV)</b> creates a spreadsheet of both groups, including penalties, scrambles, splits and a Mode column.</li>
-      <li><b>Export this session (Cubest file)</b> saves one session with its recordings and analysis.</li>
+      <ul><li><b>Export CSV</b> creates a spreadsheet of both groups, including penalties, scrambles, splits and a Mode column.</li>
+      <li><b>Export session</b> saves one session with its recordings and analysis.</li>
       <li><b>Back up all data</b> saves every session, case progress, your chosen and custom algorithms, practice times and preferences. AI settings, API keys and Bluetooth addresses stay on this device.</li>
       <li><b>Import a Cubest file</b> merges sessions and fills in missing preferences. Cubest keeps your local algorithm choices and the higher learning status for each case. Each practice history holds up to 50 times, with local times taking priority. You can import the same file again without duplicating results.</li></ul>
       <p>Your solves only live in this browser, so a backup now and then is a good idea.</p>` },
     { id: 'aicoach', q: 'How does the AI coach work?', a: `
       <p>At the bottom of a solve's Analysis, <b>Generate AI analysis</b> sends that solve's breakdown (steps, times, turns, cases, rotations and your recent stage averages) to an AI, which replies with a verdict, where you lost the most time, what happened and what to practise next. The result is saved with the solve.</p>
-      <ul><li><b>In the Claude version of this app</b>, Claude works with no setup.</li>
-      <li><b>On your own copy (e.g. Netlify)</b>, open <b>AI settings</b>, pick Claude or Gemini and paste your API key (from console.anthropic.com or aistudio.google.com). The key stays in this browser and is sent only to that provider. You can change the model name there too.</li>
+      <ul><li>If an AI provider is available through your host, it appears in AI settings.</li>
+      <li>To use your own provider, open <b>AI settings</b>, pick Claude or Gemini and paste your API key (from console.anthropic.com or aistudio.google.com). The key stays in this browser and is sent only to that provider. You can change the model name there too.</li>
       <li><b>Automatic:</b> tick <b>AI analysis after each solve</b> on the Timer (or in AI settings) and a short verdict, the biggest time loss and one thing to practise appear on the result screen a few seconds after each solve. <b>Full analysis</b> opens the rest. This sends one request per solve.</li>
       <li><b>No key?</b> <b>Copy for AI chat</b> copies the same data and instructions, so you can paste them into Claude or Gemini yourself.</li></ul>
       <p><b>Analyse session</b> (under the session name) does the same for the whole session: stage averages with recognition and execution, then an AI look at your bottlenecks, slowest cases and what to practise first. It uses up to your last 50 solves.</p>
@@ -146,8 +151,11 @@ const FAQ = [
       <li>Each rotation usually costs 0.2–0.4 s and breaks your look-ahead. Most rotations in F2L are y's to bring a pair to the front-right; solving pairs in the back and left slots cuts them down. Fast solvers often do F2L with 0–2.</li>
       <li>Some OLL and PLL algorithms rotate on purpose (an x in a few OLLs, the E perm), so a rotation there isn't always a mistake.</li>
       <li>Only solves timed with a gyro cube connected have rotations, and the count can occasionally be off by one if the gyro drifts.</li></ul>` },
+  ] },
+  { group: 'Insights and replay', icon: 'insights', items: [
     { id: 'insights', q: 'How do I read Insights and choose what to practise?', a: `
-      <p><a href="#insights">Insights</a> is labelled <b>Stats</b> on phones. It works offline. It shares the Timer’s session and keeps Guided and Solo results separate. Only Solo results set personal bests.</p>
+      <p><a href="#insights">Insights</a> uses your current Timer session and works offline. Guided and Solo results stay separate. Only Solo results set personal bests.</p>
+      <p>Tap or drag across the chart to review a solve, or move between solves with the arrow buttons. A cross at the bottom marks a DNF. The solid line shows your selected metric. A dashed line with square markers shows a comparison when one is available.</p>
       <p>Choose the last 25, 100 or 250 solves or the whole session. Drag across the chart or use the arrow keys to select a solve. The solid line shows your selected metric. The dashed line shows ao12 alongside solve time or execution alongside recognition. Gaps mean no usable value. The range limits the chart and stage and case comparisons. Session averages and record history use the whole session.</p>
       <p>ao5 through ao100 drop the fastest and slowest 5% of times, rounding the number to drop up on each side. A +2 counts towards your result. A DNF is ranked last and makes the average a DNF if it survives the trim. The mean leaves out DNFs.</p>
       <p>Stage and case comparisons use completed smart-cube solves without time penalties added. Recognition estimates the pause before the first turn of each pair and last-layer step. Execution covers the remaining time, including the cross. Turns use the stored half-turn count. TPS divides that by raw solve time. Rotations require gyro data.</p>
@@ -162,7 +170,7 @@ const FAQ = [
       <li><b>Step table:</b> recognition, execution, step time, running total, turns and TPS for each step. OLL and PLL also show which algorithm you used.</li></ul>
       <p>Solves timed before the analysis feature was added only have the summary.</p>` },
   ] },
-  { group: 'Your data', items: [
+  { group: 'Your data', icon: 'backup', items: [
     { id: 'data', q: 'Where are my times and settings saved?', a: `
       <p>Cubest saves solves in this browser on this device, with no fixed limit on session length. Available space depends on your browser. If saving fails, use <b>Back up now</b> before closing the tab. Free up space and choose <b>Retry save</b> when available. Clearing site data removes your history, progress and settings. Keep a backup before changing browsers or devices.</p>` },
     { id: 'credits', q: 'Credits', a: `
@@ -176,27 +184,71 @@ const FAQ = [
 ];
 let FAQ_OPEN = null;
 function renderHelp() {
-  return `<section class="intro"><div><h1>Help</h1><p>How everything in Cubest works.</p></div></section>
-    <div class="faq-search"><label for="faq-q" class="sr">Search help</label><input id="faq-q" type="search" placeholder="Search help, e.g. inspection, D4, sync" autocomplete="off"></div>
-    <p class="hint" id="faq-none" hidden>No answers match. Try a shorter word.</p>
-    ${FAQ.map(g => `<section class="faq-group" data-group><h2 class="gh">${esc(g.group)}</h2>
-      ${g.items.map(it => `<details class="faq" id="faq-${it.id}" data-faq-id="${it.id}"><summary>${esc(it.q)}</summary><div class="faq-a">${it.a}</div></details>`).join('')}</section>`).join('')}`;
+  const categories = [{group:'All topics', icon:'book'}, ...FAQ];
+  return `<section class="intro help-head"><h1>Help</h1>
+    <div class="search-field help-search">${uiIcon('search')}
+      <input id="faq-q" aria-label="Search help" type="search" placeholder="Search help" autocomplete="off">
+      <button data-help-clear aria-label="Clear help search">${uiIcon('x')}</button>
+    </div></section>
+    <div class="help-columns"><div class="help-index">
+      <div role="group" aria-label="Help topics">${categories.map(({group,icon}, i) =>
+        `<button data-help-group="${i}" aria-pressed="${!i}">${uiIcon(icon)}${esc(group)}</button>`).join('')}</div>
+      <select aria-label="Help topic">${categories.map(({group}, i) => `<option value="${i}">${esc(group)}</option>`).join('')}</select>
+    </div>
+    <div class="help-topics">
+      <p class="sr" role="status" id="faq-count"></p>
+      <div class="empty" id="faq-none" hidden><p>No matching topics.</p><button class="ghost" data-help-clear>Clear search</button></div>
+      ${FAQ.map((g,i) => `<section class="faq-group" data-group="${i+1}"><h2 class="gh">${esc(g.group)}</h2>
+        <div>${g.items.map(it => `<details class="faq" id="faq-${it.id}" data-faq-id="${it.id}"><summary>${esc(it.q)}</summary><div class="faq-a">${it.a}</div></details>`).join('')}</div></section>`).join('')}
+    </div></div>`;
 }
 views.help = renderHelp;
+function filterHelp(category) {
+  const q = $('#faq-q').value.trim().toLowerCase(), words = q.split(/\s+/);
+  let n = 0, single = null;
+  $('.help-index select').value = category;
+  document.querySelectorAll('[data-help-group]').forEach(b => b.setAttribute('aria-pressed', b.dataset.helpGroup === String(category)));
+  document.querySelectorAll('.faq-group').forEach(group => {
+    const key = $('h2', group).textContent.toLowerCase();
+    const enabled = !Number(category) || group.dataset.group === String(category);
+    let any = false;
+    group.querySelectorAll('.faq').forEach(d => {
+      const source = key + ' ' + d.textContent.toLowerCase();
+      d.hidden = !enabled || !words.every(word => source.includes(word));
+      d.open = false;
+      if (!d.hidden) { any = true; n++; single = d; }
+    });
+    group.hidden = !any;
+  });
+  if (q && n === 1) single.open = true;
+  $('#faq-none').hidden = n > 0;
+  $('#faq-count').textContent = n + (n === 1 ? ' topic' : ' topics');
+}
+function chooseHelpTopic(i) {
+  $('#faq-q').value = '';
+  filterHelp(i);
+  window.scrollTo(0,0);
+}
 function openFaq(id) {
   const d = document.getElementById('faq-' + id); if (!d) return;
+  chooseHelpTopic(d.closest('.faq-group').dataset.group);
   d.open = true;
-  d.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  $('summary',d).focus({preventScroll:true});
+  d.scrollIntoView({block:'start'});
 }
-// "How it works" links: <a class="helplink" href="#help" data-faq="…">
+// Open related answers from every page.
 document.addEventListener('click', e => { const a = e.target.closest('[data-faq]'); if (!a) return; FAQ_OPEN = a.dataset.faq; try { if (SV != null) closeSolve(); } catch (err) {} try { if (CM) closeCase(); } catch (err) {} if (location.hash === '#help') { e.preventDefault(); const id = FAQ_OPEN; FAQ_OPEN = null; openFaq(id); } });
 const _route2 = route; route = function () { _route2(); if ($('#main').dataset.v === 'help' && FAQ_OPEN) { const id = FAQ_OPEN; FAQ_OPEN = null; setTimeout(() => openFaq(id), 30); } };
 document.addEventListener('input', e => {
-  if (e.target.id !== 'faq-q') return;
-  const q = e.target.value.trim().toLowerCase(); let any = false;
-  document.querySelectorAll('.faq').forEach(d => { const hit = !q || d.textContent.toLowerCase().includes(q); d.hidden = !hit; if (q && hit) d.open = true; any = any || hit; });
-  document.querySelectorAll('[data-group]').forEach(g => { g.hidden = ![...g.querySelectorAll('.faq')].some(d => !d.hidden); });
-  document.getElementById('faq-none').hidden = any;
+  if (e.target.id === 'faq-q') filterHelp(0);
+});
+document.addEventListener('change', e => {
+  if (e.target.matches('.help-index select')) chooseHelpTopic(e.target.value);
+});
+document.addEventListener('click', e => {
+  const topic = e.target.closest('[data-help-group]');
+  if (topic) chooseHelpTopic(topic.dataset.helpGroup);
+  if (e.target.closest('[data-help-clear]')) { chooseHelpTopic(0); $('#faq-q').focus(); }
 });
 document.addEventListener('click', e => {
   const example=e.target.closest('[data-trick]');

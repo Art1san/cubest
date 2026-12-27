@@ -18,10 +18,7 @@ const F2L_GROUP_TIPS = {
   'Pieces In Slot': 'Both pieces are in the slot but solved wrongly, or the edge is flipped.',
 };
 function renderF2LCases() {
-  const groups = [...new Set(F2LC.map(c => c.group))], f = filt.f2l;
-  const cards = groupedCases(F2LC.filter(c => matchesCase(c, f)), F2L_GROUP_TIPS, c => isoSVG(c.st, f2lColor));
-  return `${caseHeader('f2l', F2LC, groups)}${cards || empty()}
-    <h2 class="gh f2l-guide">Fingertricks guide</h2>
-    <p class="gtip">Turning without regrips and looking ahead without pausing matter more than learning new cases.</p>
-    ${f2lGuideHTML()}`;
+  return `${library('f2l', F2LC)}
+    <details class="finger-guide"><summary>Fingertricks and lookahead ${uiIcon('down')}</summary>
+      ${f2lGuideHTML()}</details>`;
 }

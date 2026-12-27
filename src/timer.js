@@ -7,6 +7,7 @@ const TM = {
 try { TM.inspection = localStorage.getItem('cfop-lab-insp') !== '0'; } catch (e) {}
 function switchSession(id, removed = false) {
   SESS.cur = id; SOLVES = curSess().solves; TM.last = SOLVES.at(-1) || null;
+  TM.sessEdit = null; TM.sessDraft = null; TM.sessDel = false;
   TM.celebrate = null; TM.showResult = false; TM.statsGuided = false; TM.page = 0; TM.clearArm = false;
   saveSolves(removed ? undefined : null);
 }
@@ -90,8 +91,8 @@ function scrambleHTML() {
 function statusText() {
   switch (TM.phase) {
     case 'idle': return SM.conn === 'connected' ? 'Press New scramble to start.' : TM.inspection
-      ? 'Scramble your cube, then tap the time or press <kbd>Space</kbd> to start inspection.'
-      : 'Scramble your cube, then hold the time or <kbd>Space</kbd> until you see <b>Let go to start</b>.';
+      ? 'Tap the time or press <kbd>Space</kbd> to start inspection.'
+      : 'Hold the time or <kbd>Space</kbd> until you see <b>Let go to start</b>.';
     case 'needSolved': return 'Solve the cube first (or do D4 if it already is). The scramble starts from solved.';
     case 'scrambling': return 'Do the scramble. Each move lights up as you do it.';
     case 'mismatch': return "The cube doesn't match the scramble. Undo your last turns, or solve it to start this scramble again.";
@@ -101,6 +102,9 @@ function statusText() {
     case 'done': return 'Solved. Do the next scramble when you\'re ready.';
   }
   return '';
+}
+function clockAccess() {
+  return SM.conn === 'connected' ? 'role="timer"' : 'role="timer" tabindex="0" aria-keyshortcuts="Space"';
 }
 function clockText() {
   if (TM.phase === 'running') return fmtS(performance.now() - TM.t0);
@@ -159,32 +163,42 @@ function resultHTML() {
   return `<div class="tm-result">
     ${L.manual ? '' : `<div class="tm-result-bg" aria-hidden="true">${cubeSlot('tm')}</div>`}
     <div class="tm-result-fg">
-      <div id="tm-clock" class="clock ${SM.conn === 'connected' ? '' : 'mzone'}">${L.pen === 'DNF' ? 'DNF' : fmtS(solveTime(L)) + (L.pen ? '+' : '')}</div>
+      <div id="tm-clock" ${clockAccess()} class="clock ${clockText().length > 6 ? 'long' : ''} ${SM.conn === 'connected' ? '' : 'mzone'}">${L.pen === 'DNF' ? 'DNF' : fmtS(solveTime(L)) + (L.pen ? '+' : '')}</div>
       ${C && C.solve === L && (C.pb || C.avgs.length) ? `<div class="pbrow">${C.pb ? `<span class="pb">New PB!</span>${C.prev != null ? `<span class="pbprev">previous best ${fmtS(C.prev)}</span>` : ''}` : ''}${C.avgs.map(a => `<span class="pb small">New ${a} PB</span>`).join('')}</div>` : ''}
       <p class="tm-sub">${L.guided ? 'Guided solve · ' : ''}${L.manual ? 'Timed manually' : ''}${turns ? `${(turns / (L.t / 1000)).toFixed(2)} TPS · ${turns} turns` : ''}${L.rot ? ` · ${L.rot.length} rotation${L.rot.length === 1 ? '' : 's'}` : ''}${rec != null ? ` · ${Math.round(rec * 100)}% recognition` : ''}</p>
       ${resultBarHTML(L)}
       ${aiAutoOn() || L.ai ? aiMiniHTML(L) : ''}
-      <div class="row tm-actions"><button class="primary" data-open="${i}">Analysis</button><button class="ghost small ${L.pen === 2000 ? 'on' : ''}" data-tm="p2">+2</button><button class="ghost small ${L.pen === 'DNF' ? 'on' : ''}" data-tm="dnf">DNF</button><button class="ghost small" data-tm="del">Delete</button></div>
+      <div class="row tm-actions">
+        <button class="primary" data-open="${i}">${L.manual ? 'Solve details' : 'Analysis'}</button>
+        <button class="ghost small" aria-pressed="${L.pen === 2000}" data-tm="p2">+2</button>
+        <button class="ghost small" aria-pressed="${L.pen === 'DNF'}" data-tm="dnf">DNF</button>
+        <button class="ghost small" data-tm="del">Delete</button>
+      </div>
     </div>
   </div>`;
 }
 function timerMainHTML() {
   if (['inspect', 'ready', 'running'].includes(TM.phase)) return `<div class="tm-focus">
-      <p class="tm-focus-msg">${TM.phase === 'running' ? '&nbsp;' : 'You can start!'}</p>
+      <p class="tm-focus-msg">${TM.phase === 'inspect' ? 'Inspection' : TM.phase === 'ready' ? 'Ready' : 'Solving'}</p>
       ${TM.manual ? '' : cubeSlot('tm')}
-      <div class="tm-clock ${TM.phase} ${TM.manual ? 'mzone' : ''}"><div id="tm-clock" class="clock ${TM.hold === 1 ? 'holding' : TM.hold === 2 ? 'armed' : ''}">${clockText()}</div><p role="status" class="tm-status">${focusStatus()}</p></div>
+      <div class="tm-clock ${TM.phase} ${TM.manual ? 'mzone' : ''}"><div id="tm-clock" ${clockAccess()} class="clock ${TM.hold === 1 ? 'holding' : TM.hold === 2 ? 'armed' : ''}">${clockText()}</div><p role="status" class="tm-status">${focusStatus()}</p></div>
+      ${TM.phase === 'inspect' ? '<div class="inspection-track" aria-hidden="true"><span></span></div>' : ''}
       ${typeof guidePanelHTML === 'function' ? guidePanelHTML() : ''}
       <div class="tm-abort">${TM.manual ? (TM.phase === 'running' ? `<span class="hint">Tap anywhere or press any key to stop · Esc aborts</span>` : `<button class="ghost small" data-tm="abort">Cancel</button>`) : TM.abortShow ? `<button class="ghost tm-abortbtn" data-tm="abort">Abort ${TM.phase === 'running' ? 'solve' : 'attempt'}</button>` : `<span class="hint">Tap or press Esc for abort</span>`}</div>
     </div>`;
   const showResult = TM.showResult && TM.last && SOLVES.includes(TM.last);
   return `
-    <div class="tm-scramble"><div class="tm-sh"><span class="eyebrow">${showResult ? 'Next scramble' : 'Scramble'}</span><button class="ghost small" data-tm="new">New scramble</button></div>${scrambleHTML()}</div>
+    <div class="tm-scramble"><div class="tm-sh">
+      <span class="eyebrow">${showResult ? 'Next scramble' : 'Scramble'}</span>
+      <div class="scr-actions">${TM.scramble ? copyBtn(TM.scramble, 'Copy scramble') : ''}
+        <button class="ghost small" data-tm="new">${uiIcon('shuffle')} New scramble</button></div>
+    </div>${scrambleHTML()}</div>
     ${showResult ? resultHTML() + `<p class="tm-status center">${SM.conn === 'connected' ? 'Your result stays here until you start the next scramble.' : statusText()}</p>` : `
     <div class="tm-visual">
       ${SM.conn === 'connected' ? `<figure class="tm-fig">${cubeSlot('tm')}<figcaption>Your cube</figcaption></figure>` : ''}
-      <figure class="tm-fig"><div id="tm-net">${TM.scramble ? netSVG(scrambleTarget()) : ''}</div><figcaption>Scramble layout · white top, green front</figcaption></figure>
+      <figure class="tm-fig"><div id="tm-net">${TM.scramble ? netSVG(scrambleTarget()) : ''}</div><figcaption>White up · green front${CB ? '' : ' · ● green stickers'}</figcaption></figure>
     </div>
-    <div class="tm-clock ${TM.phase} ${SM.conn === 'connected' ? '' : 'mzone'}"><div id="tm-clock" class="clock">${clockText()}</div><p role="status" class="tm-status">${statusText()}</p></div>`}`;
+    <div class="tm-clock ${TM.phase} ${SM.conn === 'connected' ? '' : 'mzone'}"><div id="tm-clock" ${clockAccess()} class="clock${clockText().length > 6 ? ' long' : ''}">${clockText()}</div><p role="status" class="tm-status">${statusText()}</p></div>`}`;
 }
 // average rotations over the last 12 solves that have gyro data
 function rotAvg(S) {
@@ -233,12 +247,19 @@ function sideHTML() {
   }
   const stat = (k, v) => `<div><span>${k}</span><b>${v == null ? '–' : fmtS(v)}</b></div>`;
   const E = TM.sessEdit, cur = curSess();
-  const sessRow = E ? `<form class="sess-form" data-sessform="${E}"><input id="sess-name" maxlength="40" value="${E === 'rename' ? esc(cur.name) : ''}" placeholder="Session name" autocomplete="off"><button class="primary small" type="submit">${E === 'new' ? 'Create' : 'Save'}</button><button class="ghost small" type="button" data-sess="cancel">Cancel</button>${E === 'rename' && SESS.list.length > 1 ? `<button class="ghost small danger" type="button" data-sess="delete">${TM.sessDel ? 'Tap again to delete' : 'Delete session'}</button>` : ''}</form>`
+  const sessRow = E ? `<form class="sess-form" data-sessform="${E}"><input id="sess-name" aria-label="Session name" maxlength="40" value="${esc(TM.sessDraft ?? (E === 'rename' ? cur.name : ''))}" placeholder="Session name" autocomplete="off"><button class="primary small" type="submit">${E === 'new' ? 'Create' : 'Save'}</button><button class="ghost small" type="button" data-sess="cancel">Cancel</button>${E === 'rename' && SESS.list.length > 1 ? `<button class="ghost small danger" type="button" data-sess="delete">${TM.sessDel ? 'Tap again to delete' : 'Delete session'}</button>` : ''}</form>`
     : `<div class="sess-row"><label for="tm-sess" class="sr">Session</label><select id="tm-sess">${SESS.list.map(s => `<option value="${esc(s.id)}" ${s.id === SESS.cur ? 'selected' : ''}>${esc(s.name)} (${s.solves.length})</option>`).join('')}</select></div>
-      <div class="sess-btns"><button class="ghost small" data-sess="new">New</button><button class="ghost small" data-sess="rename">Rename</button><button class="ai-btn small" data-sa="open" title="AI analysis of this session"><span class="ai-spark" aria-hidden="true">✦</span>AI analyse</button></div>`;
+      <div class="sess-btns"><button class="ghost small" data-sess="new">New</button><button class="ghost small" data-sess="rename">Rename</button>
+        ${S.length ? `<button class="ai-btn small" data-sa="open" title="Session analysis and AI coach">${uiIcon('insights')} Analyse</button>` : ''}</div>`;
   const mode = (g, label) => `<button class="seg ${g === group ? 'on' : ''}" data-stats="${g.guided ? 'guided' : 'solo'}" aria-pressed="${g === group}" ${g.solves.length ? '' : 'disabled'}>${label} (${g.solves.length})</button>`;
-  return `<div class="tm-sidehead"><span class="eyebrow">Session</span><button class="ghost small tm-sidetoggle" data-side="toggle" aria-expanded="${TM.sideOpen ? 'true' : 'false'}">${TM.sideOpen ? 'Hide solves' : `Solves (${SOLVES.length})`}</button></div>
-    <div class="tm-sidebody" aria-label="Session controls and history" role="group">
+  return `<div class="tm-sidehead"><span class="eyebrow">Session</span>
+      <span class="tm-session-name">${esc(cur.name)}</span>
+      <button class="ghost small tm-sidetoggle" data-side="toggle" aria-controls="session-history" aria-expanded="${!!TM.sideOpen}">
+        ${TM.sideOpen ? 'Hide solves' : `Solves (${SOLVES.length})`} ${uiIcon('down')}</button>
+    </div>
+    ${!TM.sideOpen && S.length > 1 ? `<div class="session-glance"><span>${group.guided ? 'Guided' : 'Solo'}</span>
+      <span>Best <b>${fmtS(best)}</b></span><span>${S.length >= 5 ? 'ao5' : 'Mean'} <b>${fmtS(S.length >= 5 ? avgOf(S,5) : mean)}</b></span></div>` : ''}
+    <div class="tm-sidebody" id="session-history" aria-label="Session controls and history" role="group">
       ${sessRow}
       ${guided.solves.length ? `<div class="segs small stats-modes" role="group" aria-label="Solve history and statistics">${mode(solo, 'Solo')}${mode(guided, 'Guided')}</div>` : ''}
       ${S.length ? `<div class="side-cb" role="table" aria-label="Current and best">
@@ -260,7 +281,6 @@ function sideHTML() {
 function renderTimer() {
   if (!historyStore.ready) return '<p role="status">Loading solve history…</p>';
   if (!TM.scramble) setTimeout(() => { startScramble(true); timerUpdate(); }, 30);
-  const conn = SM.conn === 'connected';
   return `<section class="intro tm-intro">
     <div class="page-name"><h1>Timer</h1>${helpMenu([['timer', 'Using the timer'], ['splits', 'Splits and stats'], ['analysis', 'Analysing a solve']])}</div>
     <div class="tm-togs">
@@ -272,12 +292,30 @@ function renderTimer() {
       <div class="tm-stage"><div id="tm-main">${timerMainHTML()}</div></div></div>`;
 }
 views.timer = renderTimer;
-function timerUpdate() { if ($('#main').dataset.v !== 'timer') return; const m = $('#tm-main'); if (m) m.innerHTML = timerMainHTML(); const sd = $('#tm-side'); if (sd && !(document.activeElement && document.activeElement.id === 'sess-name')) { sd.innerHTML = sideHTML(); sd.classList.toggle('open', !!TM.sideOpen); } $('#main').classList.toggle('tm-focusing', ['inspect', 'ready', 'running'].includes(TM.phase)); document.body.classList.toggle('tm-focusing', ['inspect', 'ready', 'running'].includes(TM.phase)); }
+function timerUpdate() {
+  if ($('#main').dataset.v !== 'timer') return;
+  const main = $('#tm-main'), side = $('#tm-side');
+  if (main) main.innerHTML = timerMainHTML();
+  if (side && document.activeElement?.id !== 'sess-name') {
+    const list = $('.tm-list', side), scroll = list?.scrollTop;
+    side.innerHTML = sideHTML();
+    side.classList.toggle('open', !!TM.sideOpen);
+    if (scroll && $('.tm-list', side)) $('.tm-list', side).scrollTop = scroll;
+  }
+  $('#main').classList.toggle('tm-focusing', focusPhase());
+  document.body.classList.toggle('tm-focusing', focusPhase());
+}
 function tick() {
   TM.raf = 0;
-  const c = document.getElementById('tm-clock'); if (c) c.textContent = clockText();
+  const c = $('#tm-clock');
+  if (c) {
+    c.textContent = clockText();
+    c.classList.toggle('long', c.textContent.length > 6);
+  }
   if (TM.phase === 'inspect') {
     const e = (performance.now() - TM.inspectStart) / 1000;
+    const track = $('.inspection-track span');
+    if (track) track.style.transform = `scaleX(${Math.max(0, 1 - e/15)})`;
     const call = e >= 12 ? 12 : e >= 8 ? 8 : 0;
     if (call && call !== TM.lastCall) { TM.lastCall = call; toast(call + ' seconds'); }
   }
@@ -351,7 +389,11 @@ function saveNewSolve(s) {
   if (!s.guided && Number.isFinite(previous.ao5) && avgOf(solo, 5) < previous.ao5) avgs.push('ao5');
   if (!s.guided && Number.isFinite(previous.ao12) && avgOf(solo, 12) < previous.ao12) avgs.push('ao12');
   TM.celebrate = { solve: s, pb, prev: pb ? previous.best : null, avgs }; TM.showResult = true;
-  setTimeout(() => { window.scrollTo(0, 0); confetti(pb ? 'big' : avgs.length ? 'medium' : 'small'); }, 40);
+  setTimeout(() => {
+    if (!timerActive() || TM.last !== s || !TM.showResult) return;
+    window.scrollTo(0, 0);
+    if (pb || avgs.length) confetti(pb ? 'big' : 'medium');
+  }, 40);
   if (!s.guided) recordFromSolve(s);
   setTimeout(() => aiAuto(s), 0);
   startScramble(true);
@@ -394,7 +436,7 @@ function resyncScramble() {
 }
 function timerOnState() {
   if (!timerActive() || SM.sync || TM.manual) return;
-  const conn = SM.conn === 'connected';
+  const conn = SM.conn === 'connected'; // A disconnected cube cannot advance the scramble.
   if (!conn) { if (!['done'].includes(TM.phase)) TM.phase = 'idle'; return; }
   if (['scrambling', 'mismatch'].includes(TM.phase) && TM.scramble) resyncScramble();
   if (['idle', 'needSolved', 'mismatch'].includes(TM.phase)) {
@@ -412,7 +454,15 @@ document.addEventListener('click', e => {
   if (a === 'new') { TM.showResult = false; startScramble(true); }
   else if (a === 'p2' && L) { L.pen = L.pen === 2000 ? 0 : 2000; TM.celebrate = null; saveSolves(L); }
   else if (a === 'dnf' && L) { L.pen = L.pen === 'DNF' ? 0 : 'DNF'; TM.celebrate = null; saveSolves(L); }
-  else if (a === 'del' && L) { SOLVES = SOLVES.filter(s => s !== L); TM.last = SOLVES[SOLVES.length - 1] || null; TM.showResult = false; saveSolves(); }
+  else if (a === 'del' && L) {
+    if (!t.dataset.confirm) {
+      t.textContent = 'Confirm delete'; t.dataset.confirm = '1';
+      setTimeout(() => { t.textContent = 'Delete'; delete t.dataset.confirm; }, 4500);
+      return;
+    }
+    SOLVES = SOLVES.filter(s => s !== L); TM.last = SOLVES.at(-1) || null;
+    TM.showResult = false; TM.celebrate = null; saveSolves();
+  }
   else if (a === 'clear') { if (TM.clearArm) { SOLVES = []; TM.last = null; TM.showResult = false; TM.clearArm = false; saveSolves(); toast('Session cleared'); } else TM.clearArm = true; }
   timerUpdate();
 });
@@ -422,12 +472,13 @@ function focusStatus() {
   if (TM.manual) {
     if (TM.hold === 1) return 'Keep holding…';
     if (TM.hold === 2) return 'Let go to start';
-    if (TM.phase === 'inspect') return 'Inspection. Hold Space or touch and hold, then let go to start.';
+    if (TM.phase === 'inspect') return 'Hold the screen or Space, then let go to start.';
     return '';
   }
   return TM.phase === 'inspect' ? 'Inspection. The timer starts on your first turn.' : TM.phase === 'ready' ? 'The timer starts on your first turn.' : '';
 }
-const manualOK = () => timerActive() && SM.conn !== 'connected' && !document.querySelector('.backdrop:not([hidden])');
+const manualOK = () => timerActive() && SM.conn !== 'connected' && !!TM.scramble &&
+  !document.querySelector('.backdrop:not([hidden]), .pop:not([hidden]), .topic-help[open]');
 // While a finger or key is held, only recolour the time in place: rebuilding the page under a finger
 // detaches the touched element, and the phone then never reports the finger lifting.
 function mPaint() {
@@ -444,6 +495,9 @@ function mHoldStart() {
 }
 function mCancelHold() { TM.hold = 0; TM.armInsp = false; clearTimeout(TM.holdT); mPaint(); if (TM.phase !== 'inspect') { const c = document.getElementById('tm-clock'); if (c) c.textContent = clockText(); } }
 function mDown(now) {
+  // Preventing the touch/pointer default keeps the hold intact, but would
+  // otherwise leave a previously used switch or popup button focused.
+  $('#tm-clock')?.focus({preventScroll:true});
   if (TM.phase === 'running' && TM.manual) { mStop(now); TM.justStopped = true; return true; }
   TM.justStopped = false;
   if (TM.phase === 'idle' || TM.phase === 'done') {
@@ -475,13 +529,25 @@ function mStop(now) {
 }
 const typing = e => e.target.closest && e.target.closest('input:not([type=checkbox]):not([type=radio]):not([type=button]), textarea, select, [contenteditable]');
 document.addEventListener('keydown', e => {
-  if (!manualOK() || typing(e) || e.key === 'Escape') return;
+  if (!manualOK() || typing(e) || e.key === 'Escape' || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey) return;
+  if (e.target.closest('button, input, summary, [contenteditable]')) return;
   if (TM.phase === 'running' && TM.manual) { if (['Shift', 'Control', 'Alt', 'Meta', 'Tab'].includes(e.key)) return; e.preventDefault(); mStop(performance.now()); if (e.code === 'Space') TM.justStopped = true; return; }
   if (e.code !== 'Space') return;
   e.preventDefault(); if (e.repeat) return;
   mDown(performance.now());
 });
-document.addEventListener('keyup', e => { if (e.code !== 'Space' || !manualOK() || typing(e)) return; e.preventDefault(); mUp(performance.now()); });
+document.addEventListener('keyup', e => {
+  if (e.code !== 'Space' || !(TM.hold || TM.armInsp || TM.justStopped)) return;
+  if (manualOK() && !typing(e)) { e.preventDefault(); mUp(performance.now()); }
+  else cancelPendingStart();
+});
+function cancelPendingStart() {
+  if (TM.hold || TM.armInsp) mCancelHold();
+  TM.justStopped = false;
+}
+window.addEventListener('blur', cancelPendingStart);
+window.addEventListener('hashchange', cancelPendingStart);
+document.addEventListener('pointercancel', cancelPendingStart);
 // Where a touch or click counts: the time while waiting, the whole screen during inspection and the solve
 const NOT_ZONE = 'button, a, input, select, label, .pop, .modal, .tm-side, .rbar, .ai-mini';
 const mZone = t => !t.closest(NOT_ZONE) && (!!(TM.manual && ['inspect', 'running'].includes(TM.phase)) || !!t.closest('.mzone'));
@@ -515,7 +581,19 @@ document.addEventListener('click', e => {
   const b = document.querySelector('.tm-abortbtn'); if (b) b.focus({ preventScroll: true });
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && timerActive() && focusPhase() && !document.querySelector('.backdrop:not([hidden])')) { e.preventDefault(); abortSolve(); } });
-document.addEventListener('change', e => { if (e.target.id === 'tm-insp') { TM.inspection = e.target.checked; historyStore.preference('cfop-lab-insp', TM.inspection ? '1' : '0'); } });
+document.addEventListener('change', e => {
+  if (e.target.id !== 'tm-insp') return;
+  TM.inspection = e.target.checked;
+  historyStore.preference('cfop-lab-insp', TM.inspection ? '1' : '0');
+  timerUpdate();
+});
+// Return Space to the timer after a pointer click. A keyboard user can still toggle a focused switch.
+document.addEventListener('click', e => {
+  if (e.detail && e.target.matches('.tm-togs input')) e.target.blur();
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'sess-name') TM.sessDraft = e.target.value;
+});
 
 
 // ---- confetti in the cube's colours (skipped when the device asks for reduced motion)
@@ -560,8 +638,8 @@ document.addEventListener('click', e => {
     return;
   }
   const a = t.dataset.sess; if (!a) { if (!t.dataset.tm && TM.sessDel) { TM.sessDel = false; } return; }
-  if (a === 'new' || a === 'rename') { TM.sessEdit = a; TM.sessDel = false; timerUpdate(); const i = document.getElementById('sess-name'); if (i) { i.focus(); i.select(); } return; }
-  if (a === 'cancel') { TM.sessEdit = null; timerUpdate(); return; }
+  if (a === 'new' || a === 'rename') { TM.sessDraft = null; TM.sessEdit = a; TM.sessDel = false; timerUpdate(); const i = document.getElementById('sess-name'); if (i) { i.focus(); i.select(); } return; }
+  if (a === 'cancel') { TM.sessDraft = null; TM.sessEdit = null; timerUpdate(); return; }
   if (a === 'delete') {
     if (!TM.sessDel) { TM.sessDel = true; timerUpdate(); return; }
     const gone = curSess(); SESS.list = SESS.list.filter(s => s !== gone); TM.sessDel = false; TM.sessEdit = null; switchSession(SESS.list[SESS.list.length - 1].id, true); toast('Deleted ' + gone.name); timerUpdate();
@@ -572,7 +650,7 @@ document.addEventListener('submit', e => {
   const name = (document.getElementById('sess-name').value || '').trim() || 'Session ' + (SESS.list.length + 1);
   if (f.dataset.sessform === 'new') { const id = 's' + Date.now().toString(36); SESS.list.push({ id, name, solves: [] }); switchSession(id); toast('Started ' + name); }
   else { curSess().name = name; saveSolves(null); }
-  TM.sessEdit = null; timerUpdate();
+  TM.sessDraft = null; TM.sessEdit = null; timerUpdate();
 });
 document.addEventListener('change', e => { if (e.target.id === 'tm-sess') { switchSession(e.target.value); timerUpdate(); } });
 

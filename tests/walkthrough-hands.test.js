@@ -23,9 +23,7 @@ const url=require('node:url').pathToFileURL(require('node:path').join(__dirname,
     await p.goto(url+'#help');
     await p.waitForFunction(()=>historyStore.ready);
     await p.fill('#faq-q','finger tricks');
-    assert.equal(await p.isVisible('#faq-fingertricks summary'),true);
-    if (!await p.locator('#faq-fingertricks').evaluate(el=>el.open))
-      await p.click('#faq-fingertricks summary');
+    await p.click('#faq-fingertricks summary');
     await p.click('[data-trick="F2L 4"]');
     assert.equal(await button('hands').getAttribute('aria-pressed'),'true');
     assert.match(await cue(),/Right wrist/);

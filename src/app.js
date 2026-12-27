@@ -3,7 +3,11 @@ let CB = true;
 try { const v = localStorage.getItem('cfop-lab-cb'); if (v !== null) CB = v === '1'; } catch (e) {}
 document.documentElement.classList.toggle('cb', CB);
 const LET = { U: 'Y', D: 'W', F: 'G', B: 'B', R: 'O', L: 'R' }, DARKST = { F: 1, B: 1 };
-const lab = (x, y, c, sz) => CB ? `<text x="${x}" y="${y}" font-size="${sz}" text-anchor="middle" dominant-baseline="central" style="font-family:'JetBrains Mono',ui-monospace,monospace;font-weight:700;pointer-events:none" fill="${DARKST[c] ? '#fff' : '#15181d'}">${LET[c]}</text>` : '';
+// The compact alternative to letters still separates green from red and orange.
+function lab(x, y, c, sz) {
+  if (!CB) return c === 'F' ? `<circle cx="${x}" cy="${y}" r="${sz / 4}" fill="#fff" stroke="#15181d" stroke-width="${sz / 10}"/>` : '';
+  return `<text x="${x}" y="${y}" font-size="${sz}" text-anchor="middle" dominant-baseline="central" style="font-family:'JetBrains Mono',ui-monospace,monospace;font-weight:700;pointer-events:none" fill="${DARKST[c] ? '#fff' : '#15181d'}">${LET[c]}</text>`;
+}
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -84,7 +88,7 @@ function arrow(a, b, both) {
   const ls = both ? [s[0] + ux * 5, s[1] + uy * 5] : s, le = [e[0] - ux * 5, e[1] - uy * 5];
   return `<line x1="${ls[0]}" y1="${ls[1]}" x2="${le[0]}" y2="${le[1]}" stroke="var(--arrow)" stroke-width="2.4" stroke-linecap="round"/>` + head(e, ux, uy) + (both ? head(s, -ux, -uy) : '');
 }
-function isoSVG(st, colorFn, markGreen = false) {
+function isoSVG(st, colorFn) {
   const P = v => [(v[0] - v[2]) * 0.866, (v[0] + v[2]) * 0.5 - v[1]];
   const TAN = { '0,1,0': [[1, 0, 0], [0, 0, 1]], '0,0,1': [[1, 0, 0], [0, 1, 0]], '1,0,0': [[0, 0, 1], [0, 1, 0]] };
   const quad = (c, u, v, k) => [[-k, -k], [k, -k], [k, k], [-k, k]].map(([a, b]) => P([c[0] + a * u[0] + b * v[0], c[1] + a * u[1] + b * v[1], c[2] + a * u[2] + b * v[2]]).map(n => n.toFixed(3)).join(',')).join(' ');
@@ -99,10 +103,6 @@ function isoSVG(st, colorFn, markGreen = false) {
     const f = colorFn(s);
     r += `<polygon points="${quad(c, u, v, 0.455)}" fill="${f}" stroke-linejoin="round"/>`;
     if (f !== 'var(--off)' && s.c !== 'U') { const q = P(c); r += lab(q[0].toFixed(3), q[1].toFixed(3), s.c, 0.46); }
-    if (!CB && markGreen && s.c === 'F') {
-      const [x,y] = P(c);
-      r += `<circle cx="${x}" cy="${y}" r=".115" fill="#fff" stroke="#15181d" stroke-width=".045"/>`;
-    }
   }
   return `<svg viewBox="-2.8 -3.2 5.6 6.4" class="iso" role="img" aria-hidden="true">${r}</svg>`;
 }
@@ -114,10 +114,10 @@ function fmtAlg(a) {
   for (const [t] of TRIG) h = h.split(esc(t)).join(`<span class="trig">${esc(t)}</span>`);
   return h;
 }
-function copyBtn(a) { return `<button class="copy" data-copy="${esc(a)}" title="Copy algorithm" aria-label="Copy algorithm">${uiIcon('copy')}</button>`; }
+function copyBtn(a, label = 'Copy algorithm') { return `<button class="copy" data-copy="${esc(a)}" title="${label}" aria-label="${label}">${uiIcon('copy')}</button>`; }
 
 // ---------- views ----------
-const views = { pll: renderPLL, oll: renderOLL, f2l: () => { try { return renderF2LCases(); } catch (e) { return ''; } }, train: renderTrain };
+const views = { pll: renderPLL, oll: renderOLL, f2l: () => renderF2LCases(), train: renderTrain };
 const filt = { pll: { g: 'All', s: -1 }, oll: { g: 'All', s: -1 } };
 
 // A single card layout keeps all three libraries consistent. Details and alternate
@@ -153,14 +153,20 @@ function caseHeader(kind, list, groups) {
   const fewGroups = kind === 'pll';
   const topics = kind === 'f2l' ? [['f2l', 'F2L cases'], ['casepage', 'Practising a case']] :
     [['diagrams', 'Reading diagrams'], ['order', 'What to learn first'], ['algs', 'Choosing an algorithm']];
-  return `<section class="library-head">
-    <div class="page-name"><h1>${kind.toUpperCase()} algorithms</h1>${helpMenu(topics)}</div>
+  return `<section class="library-head" aria-label="Algorithm library">
+    <div class="page-name"><h1>Algorithms</h1>${helpMenu(topics)}</div>
+    <nav class="library-switch" aria-label="Algorithm set">${['pll', 'oll', 'f2l'].map(k =>
+      `<a href="#${k}" ${kind === k ? 'aria-current="page"' : ''}>${k.toUpperCase()}</a>`).join('')}</nav>
     <div class="learn-progress">
       <span><b>${n}</b> of ${list.length} learned</span>
       <progress aria-label="Cases learned" value="${n}" max="${list.length}"></progress>
     </div>
-    </section>
-    <section class="case-tools" aria-label="Filter and display cases">
+    <div class="case-search search-field">
+      ${uiIcon('search')}<input id="case-search" type="search" placeholder="Search cases" autocomplete="off" spellcheck="false"
+        aria-label="Search ${kind.toUpperCase()} by case or moves" aria-keyshortcuts="/" aria-controls="case-results" value="${esc(f.q || '')}">
+      <kbd aria-hidden="true">/</kbd><button data-clear-query aria-label="Clear search">${uiIcon('x')}</button>
+    </div>
+    <div class="case-tools" role="group" aria-label="Filter and display cases">
       <div class="case-groups">
         <div role="group" aria-label="Case group" class="chiprow">${groupButtons.map(([g, name]) =>
           `<button class="chip ${f.g === g ? 'on' : ''}" data-g="${esc(g)}" data-k="${kind}" aria-pressed="${f.g === g}">${name}</button>`).join('')}</div>
@@ -171,11 +177,32 @@ function caseHeader(kind, list, groups) {
         <div class="layout-pick" role="group" aria-label="Layout">${['grid', 'list'].map(mode =>
           `<button data-layout="${mode}" aria-label="${mode === 'grid' ? 'Grid view' : 'List view'}" title="${mode === 'grid' ? 'Grid view' : 'List view'}" aria-pressed="${mode === caseLayout}">${uiIcon(mode)}</button>`).join('')}</div>
       </div>
+    </div>
     </section>
+    <span class="sr" role="status" id="case-count"></span>
     ${algLiveHTML(kind)}`;
 }
+function searchMoves(value) {
+  // Keep the case of face turns. In standard notation r and Rw mean a wide R.
+  return value.replace(/[()[\]]/g, ' ').replace(/([URFDLB])w/g, (_, face) => face.toLowerCase())
+    .replace(/2'/g, '2').trim().replace(/\s+/g, ' ');
+}
+function matchesQuery(c, f) {
+  const raw = (f.q || '').trim().replace(/[’′]/g, "'").replace(/\s+/g, ' '), q = raw.toLowerCase();
+  if (!q) return true;
+  const number = /^(?:(oll|f2l)\s*)?#?\s*(\d+)$/.exec(q);
+  if (number) return (!number[1] || number[1] === kindOf(c)) && kindOf(c) !== 'eo' && Number(c.n) === Number(number[2]);
+  const name = [c.id, c.name, c.nick, caseName(c)].filter(Boolean).map(s => s.toLowerCase());
+  if (q.length === 1) return name.some(s => s.startsWith(q));
+  if (name.some(s => s.includes(q)) || c.group.toLowerCase().includes(q) || (c.twoLook && /^2[ -]?look$/.test(q))) return true;
+  // Match complete turns so "R U" cannot find "R U2".
+  const moves = searchMoves(raw);
+  return /^[URFDLBMESxyzurfdlb][URFDLBMESxyzurfdlb2' ]*$/.test(moves) &&
+    optionsFor(c).some(alg => (' ' + searchMoves(alg) + ' ').includes(' ' + moves + ' '));
+}
 function matchesCase(c, f) {
-  return (f.g === 'All' || c.group === f.g || (f.g === '2-look' && c.twoLook)) && (f.s < 0 || getS(c.id) === f.s);
+  return (f.g === 'All' || c.group === f.g || (f.g === '2-look' && c.twoLook)) &&
+    (f.s < 0 || getS(c.id) === f.s) && matchesQuery(c, f);
 }
 function groupedCases(list, tips, diagram) {
   const grouped = new Map();
@@ -187,16 +214,55 @@ function groupedCases(list, tips, diagram) {
     `<h2 class="gh case-group">${esc(g)} <span>${cases.length}</span></h2>
     ${tips[g] ? `<p class="gtip">${esc(tips[g])}</p>` : ''}${caseGrid(cases, diagram)}`).join('');
 }
-function renderPLL() {
-  const groups = ['2-look', ...new Set(PLL.map(c => c.group))];
-  return caseHeader('pll', PLL, groups) + caseGrid(PLL.filter(c => matchesCase(c, filt.pll)), c => topSVG(c.tl, 'pll', c.arrows));
-}
-function renderOLL() {
-  const groups = ['2-look', ...new Set(OLL.map(c => c.group))], f = filt.oll;
+function libraryCards(kind) {
+  const f = filt[kind];
+  if (kind === 'pll') return caseGrid(PLL.filter(c => matchesCase(c, f)), c => topSVG(c.tl, 'pll', c.arrows));
+  if (kind === 'f2l') return groupedCases(F2LC.filter(c => matchesCase(c, f)), F2L_GROUP_TIPS, c => isoSVG(c.st, f2lColor)) || empty();
   const edges = f.g === '2-look' ? eoCardsHTML() : '';
   const cards = groupedCases(OLL.filter(c => matchesCase(c, f)), OLL_GROUP_TIPS, c => topSVG(c.tl, 'oll'));
-  return caseHeader('oll', OLL, groups) + edges + (edges && cards ? '<h2 class="gh">Step 2 · Orient the corners</h2>' : '') + (cards || (edges ? '' : empty()));
+  return edges + (edges && cards ? '<h2 class="gh">Step 2 · Orient the corners</h2>' : '') + (cards || (edges ? '' : empty()));
 }
+function library(kind, list) {
+  const groups = [...new Set(list.map(c => c.group))];
+  if (kind !== 'f2l') groups.unshift('2-look');
+  return caseHeader(kind, list, groups) + `<div id="case-results">${libraryCards(kind)}</div>`;
+}
+function renderPLL() { return library('pll', PLL); }
+function renderOLL() { return library('oll', OLL); }
+function searchCases(input) {
+  const kind = $('#main').dataset.v;
+  filt[kind].q = input.value;
+  const results = $('#case-results');
+  results.innerHTML = libraryCards(kind);
+  const n = results.querySelectorAll('[data-case]').length;
+  $('#case-count').textContent = n + (n === 1 ? ' case found' : ' cases found');
+  if (SM.conn === 'connected') {
+    $('#alg-live').innerHTML = algLiveInner(kind);
+    highlight(kind, false);
+  }
+}
+document.addEventListener('input', e => {
+  if (e.target.id === 'case-search') searchCases(e.target);
+});
+function clearCaseSearch() {
+  const input = $('#case-search');
+  input.value = '';
+  searchCases(input);
+  input.focus();
+}
+document.addEventListener('keydown', e => {
+  const field = $('#case-search');
+  if (!field || e.altKey || e.ctrlKey || e.metaKey || e.isComposing || $('.backdrop:not([hidden])')) return;
+  if (e.key === '/' && !e.target.closest('input, select, textarea, [contenteditable]')) {
+    e.preventDefault(); field.focus(); field.select();
+  } else if (e.target === field && e.key === 'Escape') {
+    e.preventDefault();
+    if (field.value) clearCaseSearch(); else field.blur();
+  } else if (e.target === field && e.key === 'Enter') {
+    const hits = document.querySelectorAll('#case-results [data-case-open]');
+    if (hits.length === 1) { e.preventDefault(); openCase(hits[0].dataset.caseOpen); }
+  }
+});
 function empty() {
   return `<div class="empty"><p>No cases match these filters.</p><button class="ghost small" data-showall="${location.hash.slice(1) === 'oll' ? 'oll' : location.hash.slice(1) === 'f2l' ? 'f2l' : 'pll'}">Reset filters</button></div>`;
 }
@@ -264,14 +330,28 @@ function nextCase() {
     tr.st = st;
   } else {
     let st = Cube.clone(c.st); if (auf) Cube.apply(st, auf);
-    tr.view = topSVG(Cube.topLayer(st), 'oll');
+    tr.st = st;
   }
+}
+function recordRecognition(ok, ms) {
+  Practice.record(tr.cur.id, { mode: 'recall', ok, ms });
+  tr.total++;
+  if (ok) { tr.right++; tr.streak++; } else tr.streak = 0;
 }
 function renderTrain() {
   if (!historyStore.ready) return '<p role="status">Loading practice history…</p>';
   if (!['pll', 'oll'].includes(tr.mode)) return Drills.render();
   if (!tr.cur) nextCase();
   const c = tr.cur, head = Drills.header();
+  const details = `<button class="in-link" data-case-open="${esc(c.id)}">Case details</button>`;
+  const scope = `<select class="dr-pool" aria-label="Recognition pool">${[['adaptive','Adaptive'],['all','All cases'],['todo','Unlearned']].map(([key,name]) =>
+    `<option value="${key}" ${tr.scope === key ? 'selected' : ''}>${name}</option>`).join('')}</select>`;
+  const question = `<div class="in-head"><h2>Which ${tr.mode.toUpperCase()}?</h2>${scope}</div>`;
+  const exercise = (diagram, panel) => head + `<div class="dr-exercise classic">
+    <div class="dr-stage dr-box"><div class="recognition-diagram">${diagram}</div>
+      <div class="dr-pov">${tr.mode === 'pll' ? 'Two-sided recognition' + (CB ? '' : ' · ● green stickers') : 'Top view · yellow stickers'}</div>
+    </div>
+    <div class="dr-box dr-task">${panel}</div></div>`;
   if (tr.mode === 'pll') {
     const groups = [...new Set(PLL.map(p => p.group))];
     const btns = groups.map(g => `<div class="ansgroup"><span>${g}</span><div>${PLL.filter(p => p.group === g).map(p => {
@@ -281,24 +361,52 @@ function renderTrain() {
       const meaning = cls === 'ok' ? ', correct answer' : cls === 'bad' ? ', your answer, incorrect' : '';
       return `<button class="ans ${cls}" data-ans="${p.id}" aria-label="${p.id}${meaning}" ${tr.answered ? 'disabled' : ''}>${p.id}${mark ? `<span class="mark" aria-hidden="true">${mark}</span>` : ''}</button>`;
     }).join('')}</div></div>`).join('');
-    return head + `<div class="trainer"><div class="stage">${isoSVG(tr.st, s => COL[s.c], true)}</div>
-      <div class="panel">${tr.answered ? `<div role="status" class="result ${tr.pick === c ? 'ok' : 'bad'}"><b>${tr.pick === c ? '✓ Correct' : '× You chose ' + tr.pick.id + ' · It was ' + c.id}</b>
-        <code>${fmtAlg(myAlg(c))}</code><p>${esc(c.tip)}</p><button class="primary" data-next>Next case</button></div>` : `<p class="ask">Which PLL is this?${CB ? '' : ' · ● green stickers'}</p>`}
-      <div class="answers">${btns}</div></div></div>`;
+    const diagram = isoSVG(tr.st, s => COL[s.c]);
+    if (!tr.answered) return exercise(diagram, question + `<div class="answers">${btns}</div>`);
+    return exercise(diagram, `<div role="status" class="result ${tr.pick === c ? 'ok' : 'bad'}">
+        <b>${tr.pick === c ? '✓ Correct' : '× You chose ' + tr.pick.id}</b>
+        <div class="recognition-answer"><h2>${esc(caseName(c))}</h2><div class="graded">${btns}</div></div>
+        <p>${esc(c.tip)}</p><div class="dr-solution"><code>${fmtAlg(myAlg(c))}</code></div>
+        <div class="dr-actions"><button class="primary" data-next>Next case ${uiIcon('next')}</button>${details}</div></div>`);
   }
-  return head + `<div class="trainer"><div class="stage flat">${tr.view}</div><div class="panel">
-    ${tr.revealed ? `<div class="result"><b>OLL ${c.n}${c.nick ? ' · ' + esc(c.nick) : ''}</b><span class="grp">${esc(c.group)}</span><code>${fmtAlg(myAlg(c))}</code>
-      <p>Did you get it?</p><div class="row"><button class="primary" data-grade="1">✓ Got it</button><button class="ghost" data-grade="0">× Missed</button></div></div>`
-      : `<p class="ask">Name the case, then reveal.</p><button class="primary" data-reveal>Reveal</button>`}</div></div>`;
+  const diagram = topSVG(Cube.topLayer(tr.st), 'oll');
+  if (!tr.revealed) return exercise(diagram, `${question}
+    <p>Name the case or recall its moves.</p><div class="dr-actions"><button class="primary" data-reveal>Reveal answer</button></div>`);
+  return exercise(diagram, `<div class="result" role="status">
+    <span class="dr-kicker">${esc(c.group)} · ${fmtS(tr.elapsed)}s</span><h2>${esc(caseName(c))}</h2>
+    <div class="dr-solution"><code>${fmtAlg(myAlg(c))}</code></div>
+    <p>Did you recognise it?</p><div class="dr-actions"><button class="primary" data-grade="1">✓ Got it</button><button class="ghost" data-grade="0">× Missed</button>${details}</div></div>`);
 }
-
+document.addEventListener('change', e => {
+  if (!e.target.matches('.dr-pool')) return;
+  tr.scope = e.target.value; tr.cur = null; rerender();
+  $('.dr-pool')?.focus({preventScroll:true});
+});
 // ---------- shell ----------
+document.querySelector('.skip-link')?.addEventListener('click', e => {
+  e.preventDefault();
+  $('#main').focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+});
 function route() {
   let v = location.hash.slice(1);
   if (v === 'train' || v.startsWith('train/')) { Drills.enter(v.split('/')[1]); v = 'train'; }
   if (!Object.hasOwn(views, v)) v = 'pll';
-  document.querySelectorAll('.tabs a').forEach(a => a.setAttribute('aria-current', a.dataset.v === v ? 'page' : 'false'));
-  $('#main').classList.remove('tm-focusing');
+  const library = Object.hasOwn(filt, v);
+  const section = library ? 'library' : v;
+  const current = document.querySelector('.tabs a[data-v="' + section + '"]');
+  if (library) current.href = '#' + v;
+  if (v === 'train') current.href = location.hash;
+  for (const a of document.querySelectorAll('.tabs a, #helpbtn')) {
+    a.setAttribute('aria-current', (a === current || (v === 'help' && a.id === 'helpbtn')) ? 'page' : 'false');
+  }
+  const label = library ? v.toUpperCase() + ' algorithms' : v === 'help' ? 'Help' :
+    ({ smart:'Smart cube', train:'Trainer', timer:'Timer', insights:'Insights' })[v];
+  document.title = label ? label + ' · Cubest' : 'Cubest';
+  closePops();
+  const timing = v === 'timer' && focusPhase();
+  document.body.classList.toggle('tm-focusing', timing);
+  $('#main').classList.toggle('tm-focusing', timing);
   $('#main').innerHTML = views[v]();
   $('#main').dataset.v = v;
 }
@@ -307,18 +415,19 @@ document.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
   if (t.hasAttribute('data-cb')) {
     CB = !CB; historyStore.preference('cfop-lab-cb', CB ? '1' : '0');
-    document.documentElement.classList.toggle('cb', CB); syncCB(); rerender(); return;
+    document.documentElement.classList.toggle('cb', CB); syncCB(); cssCol = null; rerender(); return;
   }
   if (t.dataset.copy != null) {
     const done = () => {
       t.innerHTML = uiIcon('tick'); t.setAttribute('aria-label', 'Copied');
       clearTimeout(t.resetCopy);
-      t.resetCopy = setTimeout(() => { t.innerHTML = uiIcon('copy'); t.setAttribute('aria-label', 'Copy algorithm'); }, 1400);
+      t.resetCopy = setTimeout(() => { t.innerHTML = uiIcon('copy'); t.setAttribute('aria-label', t.title); }, 1400);
     };
-    const failed = () => toast('Copy unavailable. Select the moves in the case to copy them.');
+    const failed = () => toast('Copy unavailable. Select the moves to copy them.');
     try { navigator.clipboard.writeText(t.dataset.copy).then(done, failed); } catch (err) { failed(); }
     return;
   }
+  if (t.hasAttribute('data-clear-query')) { clearCaseSearch(); return; }
   if (t.dataset.layout) {
     caseLayout = t.dataset.layout;
     historyStore.preference('cfop-lab-layout', caseLayout);
@@ -335,11 +444,22 @@ document.addEventListener('click', e => {
     $(`.chip[data-g="${CSS.escape(t.dataset.g)}"]`)?.focus({ preventScroll: true }); return;
   }
   if (t.dataset.trm) { location.hash = 'train/' + t.dataset.trm; return; }
-  if (t.dataset.sc) { tr.scope = t.dataset.sc; tr.cur = null; rerender(); return; }
-  if (t.dataset.ans) { if (tr.answered) return; tr.pick = PLL.find(p => p.id === t.dataset.ans); tr.answered = true; Practice.record(tr.cur.id, { mode: 'recall', ok: tr.pick === tr.cur, ms: Math.round(performance.now() - tr.started) }); tr.total++; if (tr.pick === tr.cur) { tr.right++; tr.streak++; } else tr.streak = 0; rerender(); $('[data-next]')?.focus({ preventScroll: true }); return; }
-  if (t.hasAttribute('data-next')) { nextCase(); rerender(); return; }
-  if (t.hasAttribute('data-reveal')) { tr.revealed = true; tr.elapsed = Math.round(performance.now() - tr.started); rerender(); return; }
-  if (t.dataset.grade != null) { Practice.record(tr.cur.id, { mode: 'recall', ok: t.dataset.grade === '1', ms: tr.elapsed }); tr.total++; if (t.dataset.grade === '1') { tr.right++; tr.streak++; } else tr.streak = 0; nextCase(); rerender(); }
+  if (t.dataset.ans) {
+    if (tr.answered) return;
+    tr.pick = PLL.find(p => p.id === t.dataset.ans);
+    tr.answered = true;
+    recordRecognition(tr.pick === tr.cur, Math.round(performance.now() - tr.started));
+    rerender(); $('[data-next]')?.focus({ preventScroll: true }); window.scrollTo(0,0); return;
+  }
+  if (t.hasAttribute('data-next')) { nextCase(); rerender(); window.scrollTo(0,0); return; }
+  if (t.hasAttribute('data-reveal')) {
+    tr.revealed = true; tr.elapsed = Math.round(performance.now() - tr.started);
+    rerender(); $('[data-grade="1"]')?.focus({ preventScroll:true }); return;
+  }
+  if (t.dataset.grade != null) {
+    recordRecognition(t.dataset.grade === '1', tr.elapsed);
+    nextCase(); rerender(); $('[data-reveal]')?.focus({ preventScroll:true });
+  }
 });
 window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
 // Theme: Auto follows the device (or the page host); Dark / Light force it. Remembered in this browser.
@@ -348,9 +468,10 @@ let THEME = 'auto'; try { THEME = localStorage.getItem('cfop-lab-theme') || 'aut
 function applyTheme() {
   const r = document.documentElement, v = THEME === 'auto' ? HOST_THEME : THEME;
   if (v) r.setAttribute('data-theme', v); else r.removeAttribute('data-theme');
-  const b = $('#themetoggle'); if (b) b.textContent = 'Theme: ' + { auto: 'Auto', dark: 'Dark', light: 'Light' }[THEME];
+  const chrome = document.querySelector('meta[name="theme-color"]');
+  if (chrome) chrome.content = getComputedStyle(r).getPropertyValue('--surface').trim();
   try { syncThemeSegs(); } catch (e) {}
-  try { cssCol = null; drawCubes(); document.dispatchEvent(new Event('cubest-theme')); } catch (e) {} // repaint the 3D cubes in the new colours
+  try { cssCol = null; drawCubes(); document.dispatchEvent(new Event('cubest-theme')); } catch { /* First paint. */ }
 }
 document.addEventListener('click', e => {
   if (!e.target.closest('[data-themebtn]')) return;
@@ -359,5 +480,6 @@ document.addEventListener('click', e => {
   applyTheme();
 });
 applyTheme();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (THEME === 'auto') applyTheme(); });
 function syncCB() { const b = $('#cbtoggle'); if (b) { b.setAttribute('aria-pressed', CB); b.textContent = CB ? 'On' : 'Off'; } }
 syncCB();

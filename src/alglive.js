@@ -18,7 +18,7 @@ function algLiveInner(kind) {
   if (d.stage === kind && d.case) {
     const c = d.case, name = kind === 'pll' ? c.id + ' perm' : 'OLL ' + c.n + (c.nick ? ' · ' + c.nick : '');
     big = name;
-    sub = `<code>${fmtAlg(c.alg)}</code>` + (visibleIn(kind, c) ? ` <button class="linkbtn" data-jump="${esc(c.id)}">Show card</button>`
+    sub = `<code>${fmtAlg(myAlg(c))}</code>` + (visibleIn(kind, c) ? ` <button class="linkbtn" data-jump="${esc(c.id)}">Show card</button>`
       : `<span class="hint"> Its card is hidden by your filters. <button class="linkbtn" data-showall="${kind}">Show all cases</button></span>`);
   } else if (d.stage === 'oll' || d.stage === 'pll') {
     const other = d.stage, c = d.case;
