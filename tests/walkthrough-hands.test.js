@@ -130,20 +130,30 @@ const url=require('node:url').pathToFileURL(require('node:path').join(__dirname,
     assert.match(await cue(),/Right ring/);
     await seek(545);
     assert.match(await cue(),/Right middle/);
-    for (const [width,height] of [[320,568],[360,660],[390,844],[480,320],[540,320],[568,320],[640,360],[812,375],[831,620],[890,660],[1280,760]]) {
+    const checkLayout=async (width,height)=>{
       await p.setViewportSize({width,height});
-      const ok=await p.evaluate(()=>{
+      const problems=await p.evaluate(()=>{
         const el=sel=>document.querySelector(sel);
-        const fits=sel=>el(sel).clientWidth+2>=el(sel).scrollWidth;
-        const stage=el('.walk-stage canvas').getBoundingClientRect();
-        const opacity=el('.walk-opacity').getBoundingClientRect();
-        const views=el('.walk-views').getBoundingClientRect();
-        return stage.width>=200 && stage.height>120 && el('.walk-controls').getBoundingClientRect().bottom<=innerHeight &&
-          opacity.right<=views.left &&
-          ['#cm-demo','.walk-info','.walk-controls','.walk-head','.walk-line'].every(fits);
+        const rect=sel=>el(sel).getBoundingClientRect();
+        const stage=rect('.walk-stage canvas'),views=rect('.walk-views');
+        const issues=['#cm-demo','.walk-info','.walk-controls','.walk-head','.walk-line','.walk-stage','.walk-toolbar']
+          .filter(sel=>el(sel).clientWidth+2<el(sel).scrollWidth).map(sel=>sel+' overflows');
+        if (stage.width<200 || stage.height<=120) issues.push('Canvas too small');
+        if (rect('.walk-controls').bottom>innerHeight) issues.push('Playback controls below viewport');
+        if (rect('.walk-opacity').right>views.left) issues.push('Opacity overlaps Solver');
+        if (views.right>rect('[data-w=reset]').left) issues.push('Contact overlaps Reset');
+        return issues;
       });
-      assert.ok(ok,'Playback layout '+width+'×'+height);
-    }
+      assert.deepEqual(problems,[],'Playback layout '+width+'×'+height+' '+problems.join(', '));
+    };
+    for (const [width,height] of [[320,480],[320,568],[360,660],[390,844],[480,320],[540,320],[568,320],[640,360],[812,375],[831,620],[890,660],[1280,760]])
+      await checkLayout(width,height);
+    // Exercise wider text even on platforms with a narrow system font.
+    const wider=await p.addStyleTag({content:'.walk-views button,.walk-opacity span { letter-spacing: .04em }'});
+    await checkLayout(320,568);
+    await checkLayout(480,320);
+    await wider.evaluate(el=>el.remove());
+    await p.setViewportSize({width:1280,height:760});
     await button('hands').click();
     assert.equal(await p.isVisible('.walk-cue'),false);
     assert.equal(await p.isVisible('.walk-scrub'),false);

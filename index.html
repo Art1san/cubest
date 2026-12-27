@@ -952,18 +952,23 @@ main:is([data-v="train"],[data-v="smart"],[data-v="help"]) { max-width: calc(100
   padding: 12px 0 14px; background: radial-gradient(ellipse at 52% 51%,var(--surface),var(--bg) 80%);
   overflow: hidden; border: 1px solid var(--line);
 }
+.walk-paired .walk-toolbar {
+  /* Reserve space for both controls even with a wide system font at 100% opacity. */
+  display: grid; grid-template-columns: minmax(max-content,1fr) auto minmax(max-content,1fr);
+  align-items: center; column-gap: 3px; container-type: inline-size;
+}
 .walk-paired .walk-stage canvas { aspect-ratio: 1.58; width: 100%; margin: 0 auto; height: auto; filter: drop-shadow(0 8px 7px #00173818) }
 .walk-stage .walk-views { display: flex; gap: 2px; margin: 0 auto; width: fit-content; padding: 3px; background: var(--surface); border: 1px solid var(--line); border-radius: 11px }
 .walk-stage .walk-views button { position: static; background: transparent; font: 550 13px var(--f-body); padding: 5px 12px; border-radius: 8px; min-height: 29px; color: var(--muted) }
 .walk-stage .walk-views button[aria-pressed="true"] { color: var(--accent); background: var(--accent-soft); font-weight: 700 }
-.walk-paired .walk-stage [data-w="reset"] { top: 11px; right: 9px }
-.walk-opacity { position: absolute; left: 9px; top: 11px; min-width: 62px; height: 38px; display: flex; align-items: center; justify-content: center; gap: 4px; font: 600 13px var(--f-body); color: var(--muted); border-radius: 9px }
+.walk-paired .walk-stage [data-w="reset"] { position: static; justify-self: end; margin-right: 9px }
+.walk-opacity { position: relative; justify-self: start; margin-left: 9px; min-width: 62px; height: 38px; display: flex; align-items: center; justify-content: center; gap: 4px; font: 600 13px var(--f-body); color: var(--muted); border-radius: 9px }
 .walk-opacity svg { width: 17px; height: 17px }
 .walk-opacity:hover, .walk-opacity:focus-within { color: var(--accent); background: var(--accent-soft) }
 .walk-opacity:focus-within { outline: 2px solid var(--accent) }
 #cm-demo .walk-opacity select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer }
 @media (max-width: 830px), (max-height: 520px) {
-  .walk-opacity { left: 5px; top: 6px; height: 36px; min-width: 54px; gap: 2px; font-size: 12px }
+  .walk-opacity { margin-left: 5px; height: 36px; min-width: 54px; gap: 2px; font-size: 12px }
   .walk-opacity svg { width: 15px; height: 15px }
 }
 .walk-paired .walk-scrub { display: block; width: calc(100% - 44px); margin: 0 22px; height: 25px; padding: 0; accent-color: var(--action); cursor: ew-resize; touch-action: pan-y }
@@ -978,7 +983,7 @@ main:is([data-v="train"],[data-v="smart"],[data-v="help"]) { max-width: calc(100
   .walk-paired .walk-grid { grid-template-columns: minmax(0,1fr); gap: 12px }
   .modal.sv.cm:has(.walk-paired) { width: min(560px,100%) }
   .walk-paired .walk-stage { padding: 8px 0 10px }
-  .walk-paired .walk-stage [data-w="reset"] { top: 6px; right: 6px }
+  .walk-paired .walk-stage [data-w="reset"] { margin-right: 6px }
   .walk-paired .walk-stage canvas { max-width: min(49dvh,100%) }
   .walk-paired .walk-info { gap: 10px }
   .walk-paired .walk-progress { padding-bottom: 0; border-bottom: 0; line-height: 1 }
@@ -1022,6 +1027,10 @@ main:is([data-v="train"],[data-v="smart"],[data-v="help"]) { max-width: calc(100
   .walk-paired .walk-controls { grid-row: 3 }
   .walk-paired .walk-line { grid-row: 4; margin-top: 2px }
   .walk-paired .walk-info { grid-template-columns: minmax(0,1fr) }
+}
+@media (max-width: 479px) and (max-height: 540px) {
+  /* Keep playback next to the scrubber when a long cue needs to scroll. */
+  .walk-paired .walk-controls { grid-row: 1 }
 }
 @media (max-width:830px) and (max-height: 740px) {
   .modal.sv.cm:has(.walk-paired) { padding: 12px }
@@ -1069,19 +1078,24 @@ main:is([data-v="train"],[data-v="smart"],[data-v="help"]) { max-width: calc(100
   .cm:has(.walk-paired) #cm-h { max-width: calc(100vw - 380px) }
   .walk-paired .walk-head [data-w=exit] { font-size: 0; gap: 0; width: 32px; justify-content: center }
   .walk-paired .walk-grid { grid-template-columns: minmax(0,1fr) minmax(228px,.95fr); gap: 8px }
-  .walk-paired .walk-views button { font-size: 12px; padding: 4px 6px }
-  .walk-opacity { left: 2px; min-width: 44px; font-size: 11px }
-  .walk-opacity svg { width: 12px; height: 12px }
-  .walk-paired .walk-stage [data-w=reset] { right: 3px }
   .walk-paired .walk-controls { gap: 3px }
   .walk-paired .walk-controls button { min-width: 31px; height: 36px }
   .walk-paired .walk-controls button[data-w=play] { min-width: 68px }
   .walk-paired .walk-controls select { height: 36px; max-width: 55px; font-size: 12px }
   .walk-paired .walk-controls [data-w=play] .ui-icon { display: none }
 }
-@media (min-width: 480px) and (max-width: 504px) and (max-height: 540px) {
-  .walk-opacity { min-width: 40px }
+@container (max-width: 310px) {
+  .walk-paired .walk-views button { padding-inline: 7px }
+}
+@container (max-width: 255px) {
+  .walk-paired .walk-views button { font-size: 12px; padding: 4px }
+  .walk-paired .walk-stage [data-w="reset"] { margin-right: 2px; padding-inline: 6px }
+  .walk-opacity { margin-left: 2px; min-width: 40px; font-size: 11px }
   .walk-opacity svg { display: none }
+}
+@container (max-width: 220px) {
+  .walk-paired .walk-views { padding-inline: 1px }
+  .walk-paired .walk-views button { padding-inline: 2px }
 }
 
 .walk-examples { display: flex; flex-wrap: wrap; gap: 8px }
@@ -1420,7 +1434,7 @@ main:is([data-v="train"],[data-v="smart"],[data-v="help"]) { max-width: calc(100
         <span class="hint">Full backups include training and preferences. API keys and Bluetooth addresses stay here.</span>
         <input type="file" id="imp-file" accept=".json,application/json" hidden>
         <p class="pop-h">Troubleshooting</p><button class="ghost small" data-sm="copylog">Copy Bluetooth log</button>
-        <p class="hint appver">Version 2026-12-27 20:15</p>
+        <p class="hint appver">Version 2026-12-27 20:31</p>
       </div></div>
   </div>
 </div></header>
@@ -9835,17 +9849,19 @@ const Walkthrough = (() => {
     </div>
     <div class="walk-grid">
       <div class="walk-stage">
-        <label class="walk-opacity" title="Hand opacity over cube">
-          <svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.4" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M10 2.6a7.4 7.4 0 0 0 0 14.8Z" fill="currentColor"/></svg>
-          <span aria-hidden="true">${opacity}%</span>
-          <select aria-label="Hand opacity over cube">${levels.map(n=>`<option value="${n}" ${n===opacity?'selected':''}>${n}% opacity</option>`).join('')}</select>
-        </label>
-        <div class="walk-views" role="group" aria-label="Hand view">
-          <button data-view="solver" aria-pressed="true">Solver</button>
-          <button data-view="contact" aria-pressed="false">Contact</button>
+        <div class="walk-toolbar">
+          <label class="walk-opacity" title="Hand opacity over cube">
+            <svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.4" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M10 2.6a7.4 7.4 0 0 0 0 14.8Z" fill="currentColor"/></svg>
+            <span aria-hidden="true">${opacity}%</span>
+            <select aria-label="Hand opacity over cube">${levels.map(n=>`<option value="${n}" ${n===opacity?'selected':''}>${n}% opacity</option>`).join('')}</select>
+          </label>
+          <div class="walk-views" role="group" aria-label="Hand view">
+            <button data-view="solver" aria-pressed="true">Solver</button>
+            <button data-view="contact" aria-pressed="false">Contact</button>
+          </div>
+          ${control('reset', 'reset', 'Reset cube view')}
         </div>
         <canvas role="img" tabindex="0" aria-label="3D demonstration. Drag or use the arrow keys to rotate."></canvas>
-        ${control('reset', 'reset', 'Reset cube view')}
         <input class="walk-scrub" type="range" min="0" max="1000" step="1" value="0" aria-label="Scrub move">
         <p>Start with yellow up and green in front${CB ? '' : ' · ● green'}</p>
       </div>

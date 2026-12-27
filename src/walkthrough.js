@@ -210,17 +210,19 @@ const Walkthrough = (() => {
     </div>
     <div class="walk-grid">
       <div class="walk-stage">
-        <label class="walk-opacity" title="Hand opacity over cube">
-          <svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.4" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M10 2.6a7.4 7.4 0 0 0 0 14.8Z" fill="currentColor"/></svg>
-          <span aria-hidden="true">${opacity}%</span>
-          <select aria-label="Hand opacity over cube">${levels.map(n=>`<option value="${n}" ${n===opacity?'selected':''}>${n}% opacity</option>`).join('')}</select>
-        </label>
-        <div class="walk-views" role="group" aria-label="Hand view">
-          <button data-view="solver" aria-pressed="true">Solver</button>
-          <button data-view="contact" aria-pressed="false">Contact</button>
+        <div class="walk-toolbar">
+          <label class="walk-opacity" title="Hand opacity over cube">
+            <svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.4" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M10 2.6a7.4 7.4 0 0 0 0 14.8Z" fill="currentColor"/></svg>
+            <span aria-hidden="true">${opacity}%</span>
+            <select aria-label="Hand opacity over cube">${levels.map(n=>`<option value="${n}" ${n===opacity?'selected':''}>${n}% opacity</option>`).join('')}</select>
+          </label>
+          <div class="walk-views" role="group" aria-label="Hand view">
+            <button data-view="solver" aria-pressed="true">Solver</button>
+            <button data-view="contact" aria-pressed="false">Contact</button>
+          </div>
+          ${control('reset', 'reset', 'Reset cube view')}
         </div>
         <canvas role="img" tabindex="0" aria-label="3D demonstration. Drag or use the arrow keys to rotate."></canvas>
-        ${control('reset', 'reset', 'Reset cube view')}
         <input class="walk-scrub" type="range" min="0" max="1000" step="1" value="0" aria-label="Scrub move">
         <p>Start with yellow up and green in front${CB ? '' : ' · ● green'}</p>
       </div>
