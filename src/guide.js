@@ -229,7 +229,7 @@ function guideLL(st, h = GD.hold || 0) {
       const alg = myAlg(c), full = [u, alg].filter(Boolean).join(' '), fo = faceOnly(full);
       if (step.ok(Cube.apply(Cube.clone(disp), fo))) {
         const toks = full.split(' ').filter(Boolean), pre = toks.map((_, k) => faceOnly(toks.slice(0, k + 1).join(' ')).split(' ').filter(Boolean).length);
-        return { stage: d.stage, c, alg, moves: fo.split(' ').filter(Boolean).map(m => yBack(h, m)), toks, pre, pre0: u, look: 1, what: step.what };
+        return { stage: d.stage, c, alg, moves: fo.split(' ').filter(Boolean).map(m => yBack(h, m)), toks, tokenHold: h, pre, pre0: u, look: 1, what: step.what };
       }
     }
   }
@@ -241,7 +241,7 @@ function guideLL(st, h = GD.hold || 0) {
       if (d.stage === 'oll' ? topDone(after) : Detect.isSolved(after)) {
         const toks = full.split(' ').filter(Boolean), pre = toks.map((_, k) => faceOnly(toks.slice(0, k + 1).join(' ')).split(' ').filter(Boolean).length);
         const two = GD.ll2 ? { look: 2, what: d.stage === 'oll' ? 'orient the corners' : 'solve the edges' } : {};
-        return { stage: d.stage, c: d.case, alg, moves: fo.split(' ').filter(Boolean).map(m => yBack(h, m)), toks, pre, pre0: u, post: v, ...two };
+        return { stage: d.stage, c: d.case, alg, moves: fo.split(' ').filter(Boolean).map(m => yBack(h, m)), toks, tokenHold: h, pre, pre0: u, post: v, ...two };
       }
     }
   }
@@ -275,11 +275,14 @@ function guidePanelHTML() {
   const STAGE = { cross: 'Cross', f2l: 'F2L', oll: 'OLL', pll: 'PLL', auf: 'Last turn', done: 'Solved', lost: 'Last layer', invalid: 'Guide', stuck: 'Guide' };
   let head = '', seq = '', note = '';
   const doneN = GD.tr ? GD.tr.done : 0;
-  const tok = (t, i, done, cur) => `<span class="mv ${done ? 'done' : cur ? 'cur' : ''}">${esc(t)}</span>`;
+  const tok = (t, done, cur) => `<span class="mv ${done ? 'done' : cur ? 'cur' : ''}"${cur ? ' aria-current="step"' : ''}${colour(t)}>${esc(t)}</span>`;
   // which way the moves are named: how you're holding it now (gyro), or the planned hold if we can't tell
   const gh = gyroHold(), live = !!(gh && gh.h != null);
   let frame = p.hold != null ? p.hold : GD.hold, rot = p.rot;
   if (live && (p.stage === 'cross' || p.stage === 'f2l')) { frame = GD.hold; const need = p.stage === 'f2l' ? (p.hold - GD.hold + 4) % 4 : 0; rot = need && doneN === 0 ? ROT_TOK[need] : ''; }
+  // A last-layer algorithm keeps the grip in which it was written, even if the gyro sees a regrip.
+  const letters = Object.fromEntries(Object.entries(LET).map(([face, letter]) => [yName(p.tokenHold ?? frame, face), letter]));
+  const colour = moveColours(letters);
   const shownNow = p.moves && (p.stage === 'cross' || p.stage === 'f2l') ? p.moves.map(m => yName(frame, m)) : null;
   if (gh && !gh.whiteDown) note = 'Hold the cube with white on the bottom.';
   if (p.stage === 'cross') { head = `${p.moves.length ? `${p.moves.length} move${p.moves.length === 1 ? '' : 's'}` : 'Done'} · white on the bottom${frame ? '' : ', green in front'}`; }
@@ -295,14 +298,14 @@ function guidePanelHTML() {
   if (p.stage === 'auf') head = 'Just turn the top layer';
   if (p.stage === 'done') head = 'Solved';
   if (['lost', 'invalid', 'stuck'].includes(p.stage)) head = "Can't plan from this position";
-  if (p.toks) { let cur = -1; seq = p.toks.map((t, j) => { const d = (GD.tr && !GD.tr.pending.length) || p.pre[j] <= doneN && (j === 0 || p.pre[j] > p.pre[j - 1] || p.pre[j] < doneN); if (!d && cur < 0) cur = j; return tok(t, j, d, j === cur); }).join(''); }
+  if (p.toks) { let cur = -1; seq = p.toks.map((t, j) => { const d = (GD.tr && !GD.tr.pending.length) || p.pre[j] <= doneN && (j === 0 || p.pre[j] > p.pre[j - 1] || p.pre[j] < doneN); if (!d && cur < 0) cur = j; return tok(t, d, j === cur); }).join(''); }
   else if (p.moves && p.moves.length) {
     // with a rotation pending (no gyro), name the moves for after the rotation; with the gyro, for how you hold it now
     const shown = live ? (shownNow || p.shown || p.moves) : (rot ? p.moves.map(m => yName(p.hold, m)) : shownNow || p.shown || p.moves);
     seq = (rot ? `<span class="mv rot ${doneN > 0 ? 'done' : 'cur'}">${esc(rot)}</span>` : '')
-      + toGroups(shown.join(' ')).map((g, i) => tok(gName(g), i, i < doneN, i === doneN && !(rot && doneN === 0))).join('');
+      + toGroups(shown.join(' ')).map((g, i) => tok(gName(g), i < doneN, i === doneN && !(rot && doneN === 0))).join('');
   }
-  return `<div class="guide${GD.busy ? ' busy' : ''}" aria-live="polite"><p class="gd-h"><span class="gd-stage">${STAGE[p.stage] || 'Guide'}</span> ${head}</p>${seq ? `<div class="scr live gd-seq">${seq}</div>` : ''}${note ? `<p class="hint gd-note">${note}</p>` : ''}</div>`;
+  return `<div class="guide${GD.busy ? ' busy' : ''}" aria-live="polite"><p class="gd-h"><span class="gd-stage" data-cfop="${p.stage}">${STAGE[p.stage] || 'Guide'}</span> ${head}</p>${seq ? `<div class="scr live gd-seq">${seq}</div>` : ''}${note ? `<p class="hint gd-note">${note}</p>` : ''}</div>`;
 }
 function guidePaint() { const el = document.querySelector('.guide'); if (el) el.outerHTML = guidePanelHTML() || '<div class="guide" hidden></div>'; else if (guideOn() && GD.used && typeof timerUpdate === 'function' && timerActive()) timerUpdate(); }
 document.addEventListener('change', e => {

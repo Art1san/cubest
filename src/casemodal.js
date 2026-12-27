@@ -59,9 +59,22 @@ function trackSeq(tr, m) {
   if (k >= 0) { p[k].a = (p[k].a - a + 4) % 4; if (!p[k].a) { const fx = p[k].fix; p.splice(k, 1); if (!fx) tr.done++; } }
   else p.unshift({ f, a: (4 - a) % 4, fix: true });
 }
-function trackerHTML(tr) {
-  const all = toGroups(tr.all), fixes = tr.pending.filter(g => g.fix), rest = tr.pending.filter(g => !g.fix);
-  return `<div class="scr live">${all.slice(0, tr.done).map(g => `<span class="mv done">${gName(g)}</span>`).join('')}${fixes.map(g => `<span class="mv fix">${gName(g)}</span>`).join('')}${rest.map((g, i) => `<span class="mv ${i === 0 && !fixes.length ? 'cur' : ''}">${gName(g)}</span>`).join('')}</div>${fixes.length ? `<p class="hint fixhint">Off track. Do the <b>boxed</b> moves to get back.</p>` : ''}`;
+function correctionHint(count) {
+  if (!count) return '';
+  return `<p class="hint fixhint">Off track. Do the ${count === 1 ? 'move in the <b>dashed box</b>' : 'moves in <b>dashed boxes</b>'} to get back.</p>`;
+}
+function trackerHTML(tr, letters = LET) {
+  const colour = moveColours(letters);
+  const tile = (g, state) => `<span class="mv ${state}"${state === 'cur' ? ' aria-current="step"' : ''}${colour(g.f)}>${esc(gName(g))}</span>`;
+  const fixes = tr.pending.filter(g => g.fix), rest = tr.pending.filter(g => !g.fix);
+  const original = toGroups(tr.all), past = original.slice(0, tr.done);
+  // Opposite turns commute. If the second was done first, mark that face
+  // complete instead of showing the still-pending face twice.
+  if (past.length && rest[0] && past.at(-1).f === rest[0].f && original[tr.done]?.f === OPP[rest[0].f]) {
+    past[past.length - 1] = original[tr.done];
+  }
+  const upcoming = rest.map((g, i) => tile(g, i === 0 && !fixes.length ? 'cur' : ''));
+  return `<div class="scr live">${past.map(g => tile(g, 'done')).join('')}${fixes.map(g => tile(g, 'fix')).join('')}${upcoming.join('')}</div>${correctionHint(fixes.length)}`;
 }
 
 // ---- live alg tracking while you execute the case: every option is followed from every holding angle,
@@ -97,13 +110,20 @@ function cmLiveHTML() {
   // an alg token is done once its face turns are done (a rotation once the turn after it is done)
   const isDone = j => complete || (k.pre[j] <= done && (k.pre[j] > (j ? k.pre[j - 1] : 0) ? true : k.pre[j] < done));
   let cur = -1;
-  const toks = k.toks.map((t, j) => { const d = isDone(j); if (!d && cur < 0) cur = j; return `<span class="mv ${d ? 'done' : j === cur && !fixes.length ? 'cur' : ''}${ROT_RE.test(t) ? ' rot' : ''}">${esc(t)}</span>`; });
+  const colours = frameColours(k.map), colour = moveColours(colours);
+  const toks = k.toks.map((t, j) => {
+    const d = isDone(j);
+    if (!d && cur < 0) cur = j;
+    const active = j === cur && !fixes.length;
+    return `<span class="mv ${d ? 'done' : active ? 'cur' : ''}${ROT_RE.test(t) ? ' rot' : ''}"${active ? ' aria-current="step"' : ''}${colour(t)}>${esc(t)}</span>`;
+  });
   // name the fix-up turns the way the cube is held at this point of the alg
   const frame = faceOnlyFrame(k.toks.slice(0, Math.max(0, cur < 0 ? k.toks.length : cur)).join(' ')), back = {}; for (const [pos, f] of Object.entries(frame)) back[f] = pos;
-  const fixHTML = fixes.map(g => `<span class="mv fix">${gName({ ...g, f: back[g.f] || g.f })}</span>`).join('');
+  const fixColour = moveColours(colours);
+  const fixHTML = fixes.map(g => `<span class="mv fix"${fixColour(g.f)}>${esc(gName({ ...g, f: back[g.f] || g.f }))}</span>`).join('');
   const nOpts = optionsFor(CM.c).length;
   return `<p class="hint lt-h">${k.started ? `Following ${nOpts > 1 ? `option ${k.i + 1}` : 'the algorithm'}${k.i === optionsFor(CM.c).indexOf(myAlg(CM.c)) ? ' (your alg)' : ''}` : `Your alg${nOpts > 1 ? ' (any option is recognised)' : ''}`}</p>
-    <div class="scr live">${fixes.length ? (() => { const at = cur < 0 ? toks.length : cur; return toks.slice(0, at).join('') + fixHTML + toks.slice(at).join(''); })() : toks.join('')}</div>${fixes.length ? `<p class="hint fixhint">Off track. Do the <b>boxed</b> ${fixes.length > 1 ? 'moves' : 'move'} to get back.</p>` : ''}`;
+    <div class="scr live">${fixes.length ? (() => { const at = cur < 0 ? toks.length : cur; return toks.slice(0, at).join('') + fixHTML + toks.slice(at).join(''); })() : toks.join('')}</div>${correctionHint(fixes.length)}`;
 }
 function cmReady(top, now) {
   CM.phase = 'ready'; CM.top = top; cmLiveStart();
@@ -150,7 +170,7 @@ function cmPracticeHTML() {
   if (CM.phase === 'offline') body = '<a class="practice-link" href="#smart" data-cm="close">Connect a cube to practise</a>';
   else if (CM.phase === 'needSolved') {
     const d = Detect.detect(SM.st), fix = d.stage === 'auf' ? ['U', "U'", 'U2', 'D', "D'", 'D2', 'R', "R'", 'R2', 'L', "L'", 'L2', 'F', "F'", 'F2', 'B', "B'", 'B2'].find(m => Detect.isSolved(Cube.apply(Cube.clone(SM.st), m))) : null;
-    body = k === 'eo' ? `<p class="step">Solve the first two layers and orient the top edges</p><p class="hint">Edge setups start from a yellow cross on top; the corners can be anything. Or do D4 if the cube is solved.</p>` : k === 'f2l' ? `<p class="step">Solve the first two layers</p><p class="hint">F2L setups start from the cross and all four pairs solved. Or do D4 if the cube is solved.</p>` : fix ? `<p class="step">Finish with one turn</p><p class="hint">Turn <code>${fix}</code> to solve the cube, and the next setup appears.</p>`
+    body = k === 'eo' ? `<p class="step">Solve the first two layers and orient the top edges</p><p class="hint">Edge setups start from a yellow cross on top; the corners can be anything. Or do D4 if the cube is solved.</p>` : k === 'f2l' ? `<p class="step">Solve the first two layers</p><p class="hint">F2L setups start from the cross and all four pairs solved. Or do D4 if the cube is solved.</p>` : fix ? `<p class="step">Finish with one turn</p><p class="hint">Turn <code>${moveText(fix, frameColours())}</code> to solve the cube, and the next setup appears.</p>`
       : `<p class="step">Solve the cube first</p><p class="hint">Or do D4 if it's already solved.</p>`;
   }
   else if (CM.phase === 'setup') body = `<p class="step">Set up the case</p>${trackerHTML(CM.tr)}<p class="hint">Hold <b>yellow on top</b> and <b>green facing you</b>, starting from solved.</p>`;
@@ -161,7 +181,7 @@ function cmPracticeHTML() {
     return `<p class="rotnote">${r.rot} rotation${r.rot === 1 ? '' : 's'}${r.rot ? ` (${r.rotList.join(', ')})` : ''}${exp == null ? '' : extra > 0 ? ` · ${extra} more than the alg needs${exp ? ` (it has ${exp})` : ''}` : exp && r.rot === exp ? ' · same as the alg' : ''}</p>`; })();
   const res = r ? `<div class="result ${r.ok ? 'ok' : 'bad'}"><b>${r.ok ? fmtT(r.ms) : 'Not solved'}</b>${rotNote}
       ${r.det && r.det.alg ? `<p>You used ${r.det.exact ? '' : 'something close to '}<b>option ${optionsFor(c).indexOf(r.det.alg) + 1}</b>${r.det.alg === myAlg(c) ? ' (your alg)' : ''}.</p>`
-      : r.det ? `<p>That's not one of the listed algorithms. As the cube saw it: <code>${esc(r.det.user)}</code></p><button class="ghost small" data-cm="addalg">Add it as an option</button>` : ''}
+      : r.det ? `<p>That's not one of the listed algorithms. As the cube saw it: <code>${moveText(r.det.user, frameColours(r.det.map))}</code></p><button class="ghost small" data-cm="addalg">Add it as an option</button>` : ''}
     </div>` : '';
   return res + body;
 }

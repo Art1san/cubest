@@ -1,0 +1,141 @@
+/* Cube colours. Keep sticker paint (--c*) independent of text contrast.
+   Text follows the theme. Solid fills always take dark text. */
+:root {
+  color-scheme: light;
+  --action: #255bd5;
+  --action-hover: #1646b4;
+  --blue: light-dark(#164fb3, #83baff);
+  --pink: light-dark(#a31954, #ff90ae);
+  --gold: light-dark(#735000, #ffda55);
+  --mint: light-dark(#00654f, #5ce1bd);
+  --orange: light-dark(#973d00, #ffac72);
+  --sky-fill: #83bbff;
+  --pink-fill: #ff96b4;
+  --gold-fill: #ffda55;
+  --mint-fill: #63e2bf;
+  --orange-fill: #ffac72;
+  --on-fill: #151923;
+}
+@supports not (color: light-dark(black,white)) {
+  :root { --blue: var(--accent); --pink: var(--bad); --gold: var(--ink); --mint: var(--ok); --orange: var(--ink) }
+}
+/* One identity per destination, including the shortcuts and Help index.
+   The selected tab has a solid silhouette even when icons are hidden. */
+[data-icon="library"], .tabs [data-v="library"] { --section: var(--blue); --fill: var(--sky-fill) }
+[data-icon="train"], .tabs [data-v="train"] { --section: var(--pink); --fill: var(--pink-fill) }
+[data-icon="timer"], .tabs [data-v="timer"] { --section: var(--gold); --fill: var(--gold-fill) }
+[data-icon="insights"], .tabs [data-v="insights"] { --section: var(--mint); --fill: var(--mint-fill) }
+[data-icon="smart"], .tabs [data-v="smart"] { --section: var(--orange); --fill: var(--orange-fill) }
+:is(.tabs a:not([aria-current="page"]),.help-index button,.pair-shortcuts a,.session-start) > .ui-icon {
+  color: var(--section, var(--accent));
+}
+.tabs a[aria-current="page"] { background: var(--fill); color: var(--on-fill); font-weight: 720 }
+.cubepill.paired, #setpop .cbtoggle[aria-pressed=true] {
+  background: color-mix(in srgb,var(--mint) 11%,var(--surface)); color: var(--mint);
+}
+.pair-art, .pair-steps, .pair-content .dr-kicker { --accent: var(--orange); --accent-soft: color-mix(in srgb,var(--orange) 13%,var(--surface)); --wash: var(--surface) }
+.pair-steps li::before { background: var(--accent-soft); color: var(--orange) }
+.dot.connected { background: var(--mint) }
+.dot.connecting { background: var(--gold) }
+.status.s1 { color: var(--gold) }
+.status.s2, .learn-progress b { color: var(--mint) }
+.learn-progress { --accent: var(--mint) }
+.card .tl { color: var(--blue) }
+.dr-progress, .dr-today { --accent: var(--pink) }
+.dr-row small { color: var(--stage) }
+.dr-progress b, .dr-nav [data-trm="daily"] .ui-icon, .train-intro .stats div:first-child b { color: var(--pink) }
+.train-intro .stats div:nth-child(2) b { color: var(--mint) }
+.train-intro .stats div:last-child b { color: var(--gold) }
+
+/* A face is identified by its centre at this step, never by a moving cubie.
+   Plain notation keeps the original spacing and trigger groups. */
+[data-sticker="W"] { --move: var(--ink) }
+[data-sticker="Y"] { --move: var(--gold) }
+[data-sticker="B"] { --move: var(--blue) }
+[data-sticker="G"] { --move: var(--mint) }
+[data-sticker="O"] { --move: var(--orange) }
+[data-sticker="R"] { --move: var(--pink) }
+code [data-sticker], .walk-move[data-sticker] { color: var(--move) }
+.card .alg [data-sticker] { color: color-mix(in srgb,var(--move) 80%,var(--ink)) }
+.tm-scramble { container-type: inline-size }
+.tm-scramble .scr.live {
+  margin: 0; padding: 0; border: 0; background: none; box-shadow: none;
+}
+.tm-scramble :is(.scr-tiles,.scr.live) {
+  display: grid; grid-template-columns: repeat(var(--columns,11),minmax(0,1fr));
+  gap: 6px 5px; font: 650 clamp(16px,2.5cqi,19px)/1.3 var(--f-mono); word-spacing: normal;
+}
+@container (max-width: 580px) {
+  .tm-scramble :is(.scr-tiles,.scr.live) { grid-template-columns: repeat(var(--compact,7),minmax(0,1fr)) }
+}
+@container (max-width: 295px) {
+  .tm-scramble :is(.scr-tiles,.scr.live) { grid-template-columns: repeat(var(--small,6),minmax(0,1fr)) }
+}
+.scr-tiles > *, .tm-scramble .scr.live .mv {
+  display: grid; place-items: center; min-width: 0; padding: 4px 0; min-height: 34px;
+  border: 0; border-radius: 6px; font: inherit; overflow-wrap: anywhere;
+}
+.scr-tiles > *, .scr.live .mv, .walk-line button[data-step], .rp-track button[data-rp-move] {
+  --face-ink: var(--move, var(--ink));
+  color: var(--face-ink); background: color-mix(in srgb,var(--face-ink) 11%,var(--surface));
+}
+.scr.live .mv { justify-content: center; align-items: center }
+.scr-tiles button:hover, .walk-line button:hover, .rp-track button:hover {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.scr-tiles button[aria-pressed=true], .scr.live .mv.cur, .walk-line button[aria-current], .rp-track button[aria-current] {
+  box-shadow: inset 0 0 0 2px currentColor; text-decoration: underline; text-underline-offset: 3px;
+  background: color-mix(in srgb,var(--face-ink) 16%,var(--surface)); color: var(--face-ink); border-color: transparent;
+}
+.scr.live .mv.done, .walk-line button.done { color: var(--muted); opacity: 1; background: transparent }
+.scr.live .mv.done { text-decoration: line-through }
+.scr.live .mv.fix { outline: 2px dashed var(--ink); outline-offset: -2px; border-color: transparent }
+@media (pointer: coarse) {
+  .scr-tiles button { min-height: 44px }
+}
+.tm-sh .ghost { background: color-mix(in srgb,var(--blue) 13%,var(--surface)); color: var(--blue) }
+.tm-togs .tog input[role="switch"]:checked { background: light-dark(#885800,var(--gold-fill)) }
+.tm-togs .tog input[role="switch"]:checked::after { background: light-dark(white,var(--on-fill)) }
+.tm-clock.inspect .clock, .side-cb b.pbv { color: var(--gold) }
+.inspection-track span { background: var(--gold) }
+.pb { color: var(--on-fill); background: var(--gold-fill) }
+.pb.small { color: var(--gold); background: color-mix(in srgb,var(--gold) 11%,var(--surface)) }
+
+/* Use stage names so skipped steps, retries and partial solves keep their
+   identity. Timelines combine labels with hatching for recognition time. */
+[data-cfop="cross"], [data-trm="cross"] { --stage: var(--pink); --stage-fill: var(--pink-fill) }
+[data-cfop="f2l"], [data-trm="f2l"] { --stage: var(--mint); --stage-fill: var(--mint-fill) }
+[data-cfop="oll"], [data-trm="oll"] { --stage: var(--gold); --stage-fill: var(--gold-fill) }
+[data-cfop="pll"], [data-trm="pll"] { --stage: var(--blue); --stage-fill: var(--sky-fill) }
+[data-trm="daily"] { --stage: var(--pink); --stage-fill: var(--pink-fill) }
+:is(.library-switch a[aria-current],.dr-modes .seg.on,.rp-steps button[aria-pressed=true]) {
+  background: color-mix(in srgb,var(--stage) 13%,var(--surface)); color: var(--stage);
+  box-shadow: inset 0 -2px var(--stage); border-color: transparent;
+}
+.dr-steps span, .dr-row > span {
+  background: color-mix(in srgb,var(--stage) 10%,var(--surface)); color: var(--stage);
+}
+.dr-steps .current, .dr-row.dr-up > span { color: var(--stage); box-shadow: inset 0 0 0 2px var(--stage); font-weight: 750 }
+.dr-steps .complete, .gd-stage, .splitbar [data-cfop], .sv-tseg .exe {
+  background: var(--stage-fill,var(--sky-fill)); color: var(--on-fill);
+}
+.sv-tseg span { text-shadow: none; color: var(--on-fill) }
+.sv-tseg .rec {
+  background-color: color-mix(in srgb,var(--stage-fill) 35%,white);
+  background-image: repeating-linear-gradient(135deg,transparent 0 3px,#15213644 3px 4px);
+}
+.rb-e, .in-stages button i i { background: var(--stage) }
+.rb-g .rb-n, .rb-tip .rt-h, .splits [data-cfop] > span, .side-stats [data-cfop] > span, .sv-step .sv-sh > b { color: var(--stage) }
+.in-illustration, .in-empty .dr-kicker, .in-chart, .in-tools, .in-tip {
+  --accent: var(--mint); --accent-soft: color-mix(in srgb,var(--mint) 12%,var(--surface));
+}
+.in-legend span + span::before { border-color: var(--blue) }
+.in-dash { stroke: var(--blue) }
+.in-dot.second { background: var(--blue) }
+.in-legend .miss-key { color: var(--bad) }
+.in-record .in-link { color: var(--gold) }
+@media (forced-colors: active) {
+  .tabs a[aria-current="page"], .dr-steps .current, .dr-modes .seg.on, .library-switch [aria-current] { outline: 2px solid Highlight; outline-offset: -2px }
+  .tog input[role="switch"] { appearance: auto }
+  .tog input[role="switch"]::after { display: none }
+}

@@ -108,12 +108,40 @@ function isoSVG(st, colorFn) {
 }
 
 // ---------- alg formatting ----------
-const TRIG = [["R U R' U'", 'sexy'], ["R' F R F'", 'sledge'], ["U R U' R'", 'sexy']];
-function fmtAlg(a) {
-  let h = esc(a);
-  for (const [t] of TRIG) h = h.split(esc(t)).join(`<span class="trig">${esc(t)}</span>`);
-  return h;
+// A hardware frame maps original white-up faces to the positions in a drill,
+// replay or live solve. Library algorithms start yellow up (LET) instead.
+function frameColours(map = null) {
+  const letters = {};
+  for (const face of Object.keys(PHYS)) letters[map ? map[face] : face] = LET[PHYS[face]];
+  return letters;
 }
+// Each sequence gets its own cursor. Track the centre under the named face
+// before each turn. A slice or rotation changes the grip but has no face colour.
+function moveColours(letters = LET) {
+  return token => {
+    if (!/^(?:[URFDLB]w?|[urfdlbMESxyz])\d*'?$/.test(token)) return '';
+    const sticker = letters[token[0].toUpperCase()];
+    if (/^[urfdlbMESxyz]|w/.test(token)) {
+      const frame = faceOnlyFrame(token);
+      const next = {};
+      for (const pos of Object.keys(frame)) next[pos] = letters[frame[pos]];
+      letters = next;
+    }
+    return sticker ? ` data-sticker="${sticker}"` : '';
+  };
+}
+// Keep spaces and annotations intact for selecting, copying and screen readers.
+function moveText(algorithm, letters = LET, triggers = false) {
+  const colour = moveColours(letters);
+  const text = s => esc(s).replace(/[^\s()[\]]+/g, token => {
+    const attr = colour(token);
+    return attr ? `<span${attr}>${token}</span>` : token;
+  });
+  if (!triggers) return text(algorithm);
+  return String(algorithm).split(/(R U R' U'|R' F R F'|U R U' R')/g)
+    .map((s, i) => i % 2 ? `<span class="trig">${text(s)}</span>` : text(s)).join('');
+}
+function fmtAlg(a) { return moveText(a, LET, true); }
 function copyBtn(a, label = 'Copy algorithm') { return `<button class="copy" data-copy="${esc(a)}" title="${label}" aria-label="${label}">${uiIcon('copy')}</button>`; }
 
 // ---------- views ----------
@@ -135,7 +163,7 @@ function caseCard(c, diagram, title = c.id) {
   return `<article class="card" data-case="${id}">
     <div class="cardhead"><h3><button class="title-btn" data-case-open="${id}" aria-label="Open ${esc(title)}">${esc(title)}</button>${badge ? `<span class="tl">${esc(badge)}</span>` : ''}</h3>${statusBtn(c.id)}</div>
     <div class="diagram">${diagram}</div>
-    <div class="alg"><code>${esc(alg)}</code>${copyBtn(alg)}</div>
+    <div class="alg"><code>${moveText(alg)}</code>${copyBtn(alg)}</div>
     <span class="alt sr">${optionCount} algorithm${optionCount === 1 ? '' : 's'} available. Open for recognition tips.</span>
   </article>`;
 }
@@ -156,7 +184,7 @@ function caseHeader(kind, list, groups) {
   return `<section class="library-head" aria-label="Algorithm library">
     <div class="page-name"><h1>Algorithms</h1>${helpMenu(topics)}</div>
     <nav class="library-switch" aria-label="Algorithm set">${['pll', 'oll', 'f2l'].map(k =>
-      `<a href="#${k}" ${kind === k ? 'aria-current="page"' : ''}>${k.toUpperCase()}</a>`).join('')}</nav>
+      `<a href="#${k}" data-cfop="${k}" ${kind === k ? 'aria-current="page"' : ''}>${k.toUpperCase()}</a>`).join('')}</nav>
     <div class="learn-progress">
       <span><b>${n}</b> of ${list.length} learned</span>
       <progress aria-label="Cases learned" value="${n}" max="${list.length}"></progress>
@@ -298,13 +326,13 @@ function f2lGuideHTML() {
   return `<h2 class="gh">Home grip</h2>
     <p class="prose">Thumbs on the front face around the middle row, index fingers resting on the top layer near the back corners, other fingers on the back face. Every trigger below starts and ends in this grip. If a move forces you out of it, that is the regrip to eliminate.</p>
     <h2 class="gh">Move by move</h2>
-    <div class="movetable">${moves.map(([m, t]) => `<div class="mv"><code>${esc(m)}</code><p>${esc(t)}</p></div>`).join('')}</div>
+    <div class="movetable">${moves.map(([m, t]) => `<div class="mv"><code>${moveText(m)}</code><p>${esc(t)}</p></div>`).join('')}</div>
     <h2 class="gh">Efficiency habits</h2>
     <ul class="list">
       <li><b>Replace y with a D or U adjustment.</b> Turn the slot you want to the front-right instead of turning the cube.</li>
       <li><b>Use empty slots.</b> Pair pieces using a slot that's still open (keyhole) rather than taking a pair out of a solved one.</li>
-      <li><b>Left-hand inserts.</b> <code>L' U' L</code> is as fast as <code>R U R'</code> once drilled and saves a rotation for front-left slots.</li>
-      <li><b>Back slots.</b> <code>R' U R</code> and <code>L U' L'</code> insert into the back without rotating.</li>
+      <li><b>Left-hand inserts.</b> <code>${moveText("L' U' L")}</code> is as fast as <code>${moveText("R U R'")}</code> once drilled and saves a rotation for front-left slots.</li>
+      <li><b>Back slots.</b> <code>${moveText("R' U R")}</code> and <code>${moveText("L U' L'")}</code> insert into the back without rotating.</li>
     </ul>
     <h2 class="gh">Lookahead drills</h2>
     <div class="drills">${drills.map(([h, t]) => `<div class="drill"><h3>${esc(h)}</h3><p>${esc(t)}</p></div>`).join('')}</div>`;

@@ -1,7 +1,7 @@
 // ---------- Timer tab (smart cube, scramble guidance, splits) ----------
 const TM = {
   phase: 'idle', // idle | needSolved | scrambling | inspect | ready | running | done | mismatch
-  scramble: '', pending: [], startState: null, t0: 0, inspectStart: 0, penaltyInspect: 0,
+  scramble: '', marker: -1, pending: [], startState: null, t0: 0, inspectStart: 0, penaltyInspect: 0,
   states: [], times: [], moves: [], last: null, next: null, raf: 0, inspection: true, lastCall: 0,
 };
 try { TM.inspection = localStorage.getItem('cfop-lab-insp') !== '0'; } catch (e) {}
@@ -21,6 +21,7 @@ function newScramble() {
 const toGroups = alg => alg.split(' ').filter(Boolean).map(t => ({ f: t[0], a: t.endsWith('2') ? 2 : t.endsWith("'") ? 3 : 1 }));
 const gName = g => g.f + (g.a === 2 ? '2' : g.a === 3 ? "'" : '');
 function startScramble(fresh) {
+  TM.marker = -1;
   TM.usedGuide = false;
   if (fresh || !TM.scramble) { TM.scramble = TM.next || newScramble(); TM.next = null; }
   TM.pending = toGroups(TM.scramble); TM.done = 0; TM.total = TM.pending.length;
@@ -66,8 +67,8 @@ function splitsHTML(s) {
   const parts = [['Cross', a.cross], ['F2L', a.f2l], ['OLL', a.oll], ['PLL', a.pll]].filter(x => x[1] != null);
   const sum = parts.reduce((x, p) => x + p[1], 0) || 1;
   const tps = (k, t) => a.stageMoves?.[k] != null && t ? (a.stageMoves?.[k] / (t / 1000)).toFixed(1) : '–';
-  return `<div class="splitbar" role="img" aria-label="Stage times">${parts.map(([n, t], i) => `<div class="seg${i}" style="flex:${Math.max(t, 1)}"><span>${n}</span></div>`).join('')}</div>
-    <div class="splits">${parts.map(([n, t]) => { const k = n.toLowerCase(); return `<div><span>${n}</span><b>${fmtS(t)}</b><em>${esc(a.stageMoves?.[k] ?? '–')} moves · ${tps(k, t)} tps</em></div>`; }).join('')}</div>
+  return `<div class="splitbar" role="img" aria-label="Stage times">${parts.map(([n, t]) => `<div data-cfop="${stageKey(n)}" style="flex:${Math.max(t, 1)}"><span>${n}</span></div>`).join('')}</div>
+    <div class="splits">${parts.map(([n, t]) => { const k = n.toLowerCase(); return `<div data-cfop="${k}"><span>${n}</span><b>${fmtS(t)}</b><em>${esc(a.stageMoves?.[k] ?? '–')} moves · ${tps(k, t)} tps</em></div>`; }).join('')}</div>
     <dl class="facts">
       <div><dt>F2L pairs</dt><dd>${(a.pairTimes || []).map(fmtS).join(' · ') || '–'}</dd></div>
       <div><dt>Longest F2L pause</dt><dd>${a.pause ? fmtS(a.pause.longest) : '–'}${a.pause && a.pause.count ? ` <span class="muted">(${esc(a.pause.count)} over 0.6s, ${fmtS(a.pause.sum)} total)</span>` : ''}</dd></div>
@@ -77,17 +78,40 @@ function splitsHTML(s) {
 }
 function scrambleHTML() {
   if (!TM.scramble) return `<p class="hint">Generating scramble…</p>`;
-  const tracking = ['scrambling'].includes(TM.phase);
-  if (!tracking) return `<div class="scr"><code>${esc(TM.scramble)}</code></div>`;
-  const all = toGroups(TM.scramble);
-  const doneN = TM.done;
-  const fixes = TM.pending.filter(g => g.fix);
-  const rest = TM.pending.filter(g => !g.fix);
-  const doneHTML = all.slice(0, doneN).map(g => `<span class="mv done">${gName(g)}</span>`).join('');
-  const fixHTML = fixes.map(g => `<span class="mv fix">${gName(g)}</span>`).join('');
-  const restHTML = rest.map((g, i) => `<span class="mv ${i === 0 && !fixes.length ? 'cur' : ''}">${gName(g)}</span>`).join('');
-  return `<div class="scr live">${doneHTML}${fixHTML}${restHTML}</div>${fixes.length ? `<p class="hint fixhint">Off track. Do the <b>boxed</b> moves to get back.</p>` : ''}`;
+  const letters = frameColours();
+  if (TM.phase === 'scrambling') return trackerHTML({ all:TM.scramble, pending:TM.pending, done:TM.done }, letters);
+  const colour = moveColours(letters), manual = SM.conn !== 'connected';
+  const moves = TM.scramble.trim().split(/\s+/).map((token, i) => {
+    const attr = colour(token), text = esc(token);
+    if (!manual) return `<span${attr}>${text}</span>`;
+    return `<button type="button" data-mark="${i}"${attr} aria-label="Move ${i+1}, ${text}" aria-pressed="${TM.marker === i}" tabindex="${i === Math.max(TM.marker,0) ? 0 : -1}">${text}</button>`;
+  });
+  return `<div class="scr"${manual ? ' role="group" aria-label="Scramble. Select a move to mark your place."' : ''}><code class="scr-tiles">${moves.join(' ')}</code></div>`;
 }
+// A manual marker is visual only. One tab stop keeps the clock easy to reach.
+document.addEventListener('click', e => {
+  const move = e.target.closest('.scr-tiles [data-mark]');
+  if (!move) return;
+  const index = Number(move.dataset.mark);
+  TM.marker = TM.marker === index ? -1 : index;
+  for (const item of move.parentElement.children) {
+    item.tabIndex = item === move ? 0 : -1;
+    item.setAttribute('aria-pressed', Number(item.dataset.mark) === TM.marker);
+  }
+  if (e.detail) move.blur(); // Space starts the timer after a pointer selection.
+});
+document.addEventListener('keydown', e => {
+  const move = e.target.closest('.scr-tiles [data-mark]');
+  if (!move || e.ctrlKey || e.altKey || e.metaKey) return;
+  const row = move.parentElement;
+  const next = { ArrowLeft:move.previousElementSibling, ArrowRight:move.nextElementSibling,
+    Home:row.firstElementChild, End:row.lastElementChild }[e.key];
+  if (!next) return;
+  e.preventDefault();
+  move.tabIndex = -1;
+  next.tabIndex = 0;
+  next.focus();
+});
 function statusText() {
   switch (TM.phase) {
     case 'idle': return SM.conn === 'connected' ? 'Press New scramble to start.' : TM.inspection
@@ -132,7 +156,8 @@ function rbShow(seg) {
   if (!RB || !seg) return;
   const [gi, si] = seg.dataset.rb.split(',').map(Number); if (!RB.G[gi] || !RB.G[gi][1][si]) return;
   let tip = document.getElementById('rb-tip'); if (!tip) { tip = document.createElement('div'); tip.id = 'rb-tip'; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip); }
-  tip.className = 'rb-tip rb' + gi; tip.innerHTML = rbTipHTML(gi, si); tip.hidden = false;
+  tip.className = 'rb-tip';
+  tip.dataset.cfop = stageKey(RB.G[gi][0]); tip.innerHTML = rbTipHTML(gi, si); tip.hidden = false;
   document.querySelectorAll('.rb-s.on').forEach(e => e.classList.remove('on')); seg.classList.add('on');
   const r = seg.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
   const left = Math.min(innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2)), top = r.top - h - 10 >= 8 ? r.top - h - 10 : r.bottom + 10;
@@ -150,7 +175,7 @@ function resultBarHTML(s) {
     const G = [['Cross', R.steps.filter(x => x.name === 'Cross')], ['F2L', R.steps.filter(x => x.name.startsWith('Slot'))], ['OLL', R.steps.filter(x => x.name === 'OLL')], ['PLL', R.steps.filter(x => x.name === 'PLL' || x.name === 'Last layer')]].filter(g => g[1].length);
     RB = { G, total: s.t };
     return `<div class="rbar" aria-label="Stage times, recognition and execution. Hover or tap a segment for details.">${G.map(([name, steps], gi) => { const gt = steps.reduce((a, x) => a + x.time, 0);
-      return `<div class="rb-g rb${gi}" style="flex:${Math.max(gt, 1)}"><span class="rb-t">${fmtS(gt)}</span><div class="rb-bar">${steps.map((x, si) => `<div class="rb-s" tabindex="0" data-rb="${gi},${si}" style="flex:${Math.max(x.time, 1)}">${x.recog ? `<i class="rb-r" style="flex:${x.recog}"></i>` : ''}<i class="rb-e" style="flex:${Math.max(x.exec, 1)}"></i></div>`).join('')}</div><span class="rb-n">${name}${s.rs && s.rs[name.toLowerCase()] ? ` · ${s.rs[name.toLowerCase()]} rot` : ''}</span></div>`; }).join('')}</div>
+      return `<div class="rb-g" data-cfop="${stageKey(name)}" style="flex:${Math.max(gt, 1)}"><span class="rb-t">${fmtS(gt)}</span><div class="rb-bar">${steps.map((x, si) => `<div class="rb-s" tabindex="0" role="img" aria-label="${x.name}, ${fmtS(x.time)} seconds${x.recog != null ? `, ${fmtS(x.recog)} recognition` : ''}" data-rb="${gi},${si}" style="flex:${Math.max(x.time, 1)}">${x.recog ? `<i class="rb-r" style="flex:${x.recog}"></i>` : ''}<i class="rb-e" style="flex:${Math.max(x.exec, 1)}"></i></div>`).join('')}</div><span class="rb-n">${name}${s.rs && s.rs[name.toLowerCase()] ? ` · ${s.rs[name.toLowerCase()]} rot` : ''}</span></div>`; }).join('')}</div>
       <p class="hint rb-key"><i class="rb-kr"></i>recognition <i class="rb-ke"></i>execution</p>`;
   }
   return s.a ? `<div class="tm-splitsfb">${splitsHTML(s)}</div>` : '';   // full width: .tm-result-fg centres (and so shrinks) its children
@@ -160,10 +185,13 @@ function resultHTML() {
   let R = null; try { R = reconstruct(L); } catch (e) {}
   const turns = R && R.ok ? R.steps.reduce((a, x) => a + x.turns, 0) : L.a && L.a.htm;
   const rec = R && R.ok ? R.steps.slice(1).reduce((a, x) => a + (x.recog || 0), 0) / L.t : null;
+  const time = L.pen === 'DNF' ? 'DNF' : fmtS(solveTime(L)) + (L.pen ? '+' : '');
   return `<div class="tm-result">
-    ${L.manual ? '' : `<div class="tm-result-bg" aria-hidden="true">${cubeSlot('tm')}</div>`}
     <div class="tm-result-fg">
-      <div id="tm-clock" ${clockAccess()} class="clock ${clockText().length > 6 ? 'long' : ''} ${SM.conn === 'connected' ? '' : 'mzone'}">${L.pen === 'DNF' ? 'DNF' : fmtS(solveTime(L)) + (L.pen ? '+' : '')}</div>
+      <div class="tm-result-time">
+        <div id="tm-clock" ${clockAccess()} class="clock ${time.length > 6 ? 'long' : ''} ${SM.conn === 'connected' ? '' : 'mzone'}">${time}</div>
+        ${L.manual ? '' : cubeSlot('tm')}
+      </div>
       ${C && C.solve === L && (C.pb || C.avgs.length) ? `<div class="pbrow">${C.pb ? `<span class="pb">New PB!</span>${C.prev != null ? `<span class="pbprev">previous best ${fmtS(C.prev)}</span>` : ''}` : ''}${C.avgs.map(a => `<span class="pb small">New ${a} PB</span>`).join('')}</div>` : ''}
       <p class="tm-sub">${L.guided ? 'Guided solve · ' : ''}${L.manual ? 'Timed manually' : ''}${turns ? `${(turns / (L.t / 1000)).toFixed(2)} TPS · ${turns} turns` : ''}${L.rot ? ` · ${L.rot.length} rotation${L.rot.length === 1 ? '' : 's'}` : ''}${rec != null ? ` · ${Math.round(rec * 100)}% recognition` : ''}</p>
       ${resultBarHTML(L)}
@@ -187,8 +215,11 @@ function timerMainHTML() {
       <div class="tm-abort">${TM.manual ? (TM.phase === 'running' ? `<span class="hint">Tap anywhere or press any key to stop · Esc aborts</span>` : `<button class="ghost small" data-tm="abort">Cancel</button>`) : TM.abortShow ? `<button class="ghost tm-abortbtn" data-tm="abort">Abort ${TM.phase === 'running' ? 'solve' : 'attempt'}</button>` : `<span class="hint">Tap or press Esc for abort</span>`}</div>
     </div>`;
   const showResult = TM.showResult && TM.last && SOLVES.includes(TM.last);
+  // Balance arbitrary scramble lengths without shifting the grid on every turn.
+  const count = TM.scramble ? TM.scramble.trim().split(/\s+/).length : 0;
+  const cols = max => count <= max ? max : Math.ceil(count / Math.ceil(count / max));
   return `
-    <div class="tm-scramble"><div class="tm-sh">
+    <div class="tm-scramble" style="--columns:${cols(12)};--compact:${cols(8)};--small:${cols(6)}"><div class="tm-sh">
       <span class="eyebrow">${showResult ? 'Next scramble' : 'Scramble'}</span>
       <div class="scr-actions">${TM.scramble ? copyBtn(TM.scramble, 'Copy scramble') : ''}
         <button class="ghost small" data-tm="new">${uiIcon('shuffle')} New scramble</button></div>
@@ -245,7 +276,7 @@ function sideHTML() {
   for (let i = end - 1; i >= Math.max(0, end - historyPageSize); i--) {
     rows.push({ s: S[i], i: indices[i], ao5: i < 4 ? null : avgOf(S.slice(i - 4, i + 1), 5) });
   }
-  const stat = (k, v) => `<div><span>${k}</span><b>${v == null ? '–' : fmtS(v)}</b></div>`;
+  const stat = (k, v) => `<div data-cfop="${stageKey(k)}"><span>${k}</span><b>${v == null ? '–' : fmtS(v)}</b></div>`;
   const E = TM.sessEdit, cur = curSess();
   const sessRow = E ? `<form class="sess-form" data-sessform="${E}"><input id="sess-name" aria-label="Session name" maxlength="40" value="${esc(TM.sessDraft ?? (E === 'rename' ? cur.name : ''))}" placeholder="Session name" autocomplete="off"><button class="primary small" type="submit">${E === 'new' ? 'Create' : 'Save'}</button><button class="ghost small" type="button" data-sess="cancel">Cancel</button>${E === 'rename' && SESS.list.length > 1 ? `<button class="ghost small danger" type="button" data-sess="delete">${TM.sessDel ? 'Tap again to delete' : 'Delete session'}</button>` : ''}</form>`
     : `<div class="sess-row"><label for="tm-sess" class="sr">Session</label><select id="tm-sess">${SESS.list.map(s => `<option value="${esc(s.id)}" ${s.id === SESS.cur ? 'selected' : ''}>${esc(s.name)} (${s.solves.length})</option>`).join('')}</select></div>

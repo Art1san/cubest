@@ -36,7 +36,7 @@ const glyphs = {
   gear: '<path d="m9 4 .6-2h4.8l.6 2 2.1 1.3 2.1-.4 2.4 4.2-1.5 1.6v2.6l1.5 1.6-2.4 4.2-2.1-.4-2.1 1.3-.6 2H9.6L9 20l-2.1-1.3-2.1.4-2.4-4.2 1.5-1.6v-2.6L2.4 9.1l2.4-4.2 2.1.4z"/><circle cx="12" cy="12" r="3.5"/>'
 };
 function uiIcon(name) {
-  return `<svg class="ui-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${glyphs[name]}</svg>`;
+  return `<svg class="ui-icon" data-icon="${name}" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${glyphs[name]}</svg>`;
 }
 for (const tab of document.querySelectorAll('.tabs a')) tab.insertAdjacentHTML('afterbegin', uiIcon(tab.dataset.v));
 document.getElementById('setbtn').innerHTML = uiIcon('gear');

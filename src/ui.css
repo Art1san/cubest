@@ -79,7 +79,8 @@ h1 { font-size: clamp(26px, 3vw, 34px); font-weight: 700; line-height: 1.2; lett
 .topic-help .helplink::before { display: none }
 .topic-help .helplink:hover { background: var(--bg); color: var(--accent) }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px }
-button { transition: background-color .14s, border-color .14s, color .14s, box-shadow .14s }
+/* Foreground and background must switch together on theme changes. */
+button { transition: border-color .14s, box-shadow .14s }
 button:disabled { cursor: default }
 input, select, button { accent-color: var(--action) }
 .segs { padding: 3px; gap: 2px; border-radius: 10px; background: var(--bg) }
@@ -326,8 +327,6 @@ main:is([data-v="train"],[data-v="smart"],[data-v="help"]) { max-width: calc(100
 .scr-actions button.copy { min-width: 36px; min-height: 36px }
 .scr-actions .ghost { min-height: 36px }
 .scr-actions .ghost .ui-icon { width: 16px; height: 16px }
-.tm-scramble .scr:not(.live) { text-wrap: balance }
-.tm-scramble .scr code { font-size: clamp(17px, 1.7vw, 21px); line-height: 1.65; word-spacing: .15em }
 .tm-sidehead .eyebrow { font-size: 16px; font-weight: 650; color: var(--ink) }
 .sess-btns .small { padding: 6px 10px; font-size: 13px; border-radius: 8px }
 .sess-btns .ai-btn { color: var(--accent); border: 1px solid var(--accent-soft); background: var(--accent-soft) }
@@ -367,9 +366,9 @@ body.tm-focusing #main:has(.tm-focus .mzone) { padding-block: env(safe-area-inse
 #main.tm-focusing .tm-focus:has(.mzone) { min-height: calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)); padding: 20px 0 }
 #main.tm-focusing .tm-focus .tm-status:empty { display: none }
 .tm-focus .tm-clock.mzone { padding: 10px 0 }
-.tm-clock.mzone:not(.running, .inspect) .clock { transition: color .16s }
-.tm-clock.mzone:not(.running, .inspect):hover .clock:not(.armed, .holding) { color: var(--accent) }
 .tm-result { padding-inline: 20px }
+.tm-result-time:has(.cv) .clock { font-size: min(21cqi, 128px) }
+.tm-result-time:has(.cv) .clock.long { font-size: min(15cqi, 96px) }
 .tm-sub { font-family: var(--f-body) }
 .tm-visual:has(> :only-child) { display: flex; justify-content: center; order: 2; padding: 0 16px 28px }
 .tm-visual:has(> :only-child) #tm-net svg { max-width: 220px; width: 100% }
@@ -412,7 +411,6 @@ body.tm-focusing #main:has(.tm-focus .mzone) { padding-block: env(safe-area-inse
   .tm-result { padding-inline: 10px; min-height: 244px }
   .tm-actions { gap: 6px; width: 100% }
   .tm-actions button { padding: 8px 10px; font-size: 13px }
-  .tm-scramble .scr code { font-size: 16px; word-spacing: .1em }
   .tm-sh { gap: 4px }
   .tm-sh .ghost { padding-inline: 8px }
   .tm-sh .eyebrow { line-height: 1.2 }
@@ -565,8 +563,6 @@ body.tm-focusing #main:has(.tm-focus .mzone) { padding-block: env(safe-area-inse
   main[data-v="train"] .filters { margin-bottom: 16px }
   .filters .segs { width: 100%; flex-wrap: nowrap }
   .filters .seg { flex: 1; padding: 7px 4px; font-size: 13px }
-  .ansgroup > div { display: grid; grid-template-columns: repeat(auto-fill,minmax(46px,1fr)) }
-  .ans { min-width: 0 }
 }
 @media (max-width: 365px) {
   :root { --gutter: 12px }

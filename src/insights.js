@@ -138,7 +138,7 @@ const Insights = (() => {
     return `<section class="in-box">${heading('Stage breakdown')}
       <p>Compare your typical time with your fastest quarter of solves. Select a stage to see its trend.</p>
       <div class="stage-labels"><span>Stage</span><span>Median</span><span>Gap</span></div>
-      <div class="in-stages">${available.map(a => `<button data-in-stage="${a.key}" title="Show ${a.name} trend">
+      <div class="in-stages">${available.map(a => `<button data-in-stage="${a.key}" data-cfop="${a.key}" title="Show ${a.name} trend">
         <span>${a.name} <small>×${a.n}</small></span><i><i style="width:${a.mid / max * 100}%"></i></i>
         <b>${fmtS(a.mid)}</b><span>${a.gap == null ? '–' : fmtS(a.gap)}</span></button>`).join('')}</div>
       <p class="in-tip">${note}</p></section>`;

@@ -17,6 +17,12 @@ function solverFrame(cross) {
   }
   return best;
 }
+// Use names, not positions. A skipped stage must not shift subsequent colours.
+function stageKey(name) {
+  if (name.startsWith('Slot')) return 'f2l';
+  if (name === 'Last layer') return 'pll';
+  return name.toLowerCase();
+}
 // merge quarter turns into half-turn notation, relabelled into the solver's view
 function notate(ms, map) {
   const out = [];
@@ -96,7 +102,7 @@ function solveViewHTML(idx, R) {
     ${s.manual ? manualSummary(s, idx) : `<div class="sv-stats"><div><span>Time</span><b>${s.pen === 'DNF' ? 'DNF' : fmtS(total) + (s.pen ? '+' : '')}</b></div><div><span>TPS</span><b>${tps}</b></div><div><span>Turns</span><b>${htm ?? '–'}</b></div>${s.rot ? `<div><span>Rotations</span><b>${s.rot.length}</b></div>` : ''}
       <div><span>Recognition</span><b>${R && R.ok ? Math.round(R.steps.slice(1).reduce((x, st) => x + (st.recog || 0), 0) / raw * 100) + '%' : '–'}</b></div><div><span>Cross</span><b>${R && R.ok ? chip(R.crossColour) + ' ' + CNAME[R.crossColour] : '–'}</b></div></div>`}
     ${Replay.markup(s, R)}
-    ${s.scr ? `<div class="sv-scr"><span class="eyebrow">Scramble</span><code>${esc(s.scr || '')}</code><div class="row"><button class="ghost small" data-sv="copy">Copy</button><button class="ghost small" data-sv="use">Use this scramble</button></div></div>` : ''}
+    ${s.scr ? `<div class="sv-scr"><span class="eyebrow">Scramble</span><code>${moveText(s.scr, frameColours())}</code><div class="row"><button class="ghost small" data-sv="copy">Copy</button><button class="ghost small" data-sv="use">Use this scramble</button></div></div>` : ''}
     <div class="row pen left"><span>Penalty</span>
       <button class="ghost small" data-sv="p2" aria-pressed="${s.pen === 2000}">+2</button>
       <button class="ghost small" data-sv="dnf" aria-pressed="${s.pen === 'DNF'}">DNF</button>
@@ -104,7 +110,7 @@ function solveViewHTML(idx, R) {
   if (s.manual) return head;
   if (!R || !R.ok) return head + `<p class="hint sv-note">${R ? "This solve couldn't be split into steps." : 'Step-by-step analysis is available for solves recorded with this version of the timer. Older solves only kept their summary.'}</p>` + (s.a ? `<div class="tm-card">${splitsHTML(s)}</div>` : '');
   const S = R.steps, sum = S.reduce((x, st) => x + st.time, 0) || 1;
-  const timeline = `<div class="sv-tl" role="img" aria-label="Timeline of recognition and execution per step">${S.map(st => `<div class="sv-tseg" style="flex:${Math.max(st.time, 1)}" title="${st.name}: ${fmtS(st.time)}">
+  const timeline = `<div class="sv-tl" role="img" aria-label="Step times in seconds. ${S.map(st => st.name + ' ' + fmtS(st.time)).join(', ')}">${S.map(st => `<div class="sv-tseg" data-cfop="${stageKey(st.name)}" style="flex:${Math.max(st.time, 1)}" title="${st.name}: ${fmtS(st.time)}">
       ${st.recog ? `<i class="rec" style="flex:${st.recog}"></i>` : ''}<i class="exe" style="flex:${Math.max(st.exec, 1)}"></i><span>${st.name.replace('Slot ', 'S')}</span></div>`).join('')}</div>
     <p class="hint sv-legend"><span><i class="key rec"></i>Recognition (pause before the step)</span><span><i class="key exe"></i>Execution</span></p>`;
   let used = {}; try { used = algUseFromSolve(s); } catch (e) {}
@@ -117,8 +123,8 @@ function solveViewHTML(idx, R) {
     return id && findCase(id) ? `<button data-case-open="${esc(id)}" class="tag case-tag">${esc(name)} ${uiIcon('next')}</button>` :
       `<span class="tag">${esc(name)}</span>`;
   }
-  const recon = `<div class="sv-recon">${S.map((st, i) => `<div class="sv-step"><div class="sv-sh"><b>${st.slot ? st.slot.map(chip).join('') + ' ' : ''}${st.name}</b>${playable && st.to > st.from ? `<button class="in-link" data-replay-step="${i}" aria-label="Replay ${st.name}">Replay</button>` : ''}<span class="tnum">${fmtS(st.time)}</span>${caseTag(st)}${st.rots && st.rots.length ? `<span class="tag rot">${st.rots.length} rotation${st.rots.length > 1 ? 's' : ''}: ${st.rots.map(r => esc(r.a)).join(', ')}</span>` : ''}</div>
-      <code>${esc(st.notation.join(' ') || '(no turns)')}</code></div>`).join('')}</div>`;
+  const recon = `<div class="sv-recon">${S.map((st, i) => `<div class="sv-step" data-cfop="${stageKey(st.name)}"><div class="sv-sh"><b>${st.slot ? st.slot.map(chip).join('') + ' ' : ''}${st.name}</b>${playable && st.to > st.from ? `<button class="in-link" data-replay-step="${i}" aria-label="Replay ${st.name}">Replay</button>` : ''}<span class="tnum">${fmtS(st.time)}</span>${caseTag(st)}${st.rots && st.rots.length ? `<span class="tag rot">${st.rots.length} rotation${st.rots.length > 1 ? 's' : ''}: ${st.rots.map(r => esc(r.a)).join(', ')}</span>` : ''}</div>
+      <code>${moveText(st.notation.join(' ') || '(no turns)', frameColours(R.frame.map))}</code></div>`).join('')}</div>`;
   const recSum = S.slice(1).reduce((x, st) => x + (st.recog || 0), 0), exeSum = S.reduce((x, st) => x + st.exec, 0);
   const row = (label, f, totalCell) => `<tr><th scope="row">${label}</th>${S.map(f).join('')}<td class="tot">${totalCell}</td></tr>`;
   const table = `<div class="sv-tablewrap"><table class="sv-table"><thead><tr><th></th>${S.map(st => `<th scope="col">${st.slot ? st.slot.map(chip).join('') + '<br>' : ''}${st.name}${caseOf(st) ? `<br><small>${esc(caseOf(st))}</small>` : ''}</th>`).join('')}<th scope="col">Total</th></tr></thead><tbody>

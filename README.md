@@ -12,12 +12,16 @@ The five main tabs are **Library**, **Trainer**, **Timer**, **Insights** and **S
 
 Sticker letters are on by default. Green, red and orange are marked **G**, **R** and **O**. When letters are off, dots still identify green stickers. Status labels, symbols and line patterns add cues beyond colour.
 
+Move letters are tinted to match the centre of the face before each turn. Start Timer scrambles with white up and Library algorithms with yellow up, both with green facing you. The notation stays the same when the grip changes. Rotations and slices use neutral text.
+
+In Timer, tap a scramble move to mark your place on a regular cube. Tap it again to clear the mark. With a keyboard, tab to the scramble, use Left or Right and press Enter. A smart cube tracks your progress automatically. The next move has a solid outline and underline, and corrections have dashed boxes.
+
 ## Layout
 
 | Path | What |
 |---|---|
 | `index.html`, `sw.js`, `manifest.webmanifest`, icons | The built site that GitHub Pages serves. **Generated: don't edit by hand.** |
-| `src/` | `template.html` contains the markup and base styles. `ui.css`, `analysis.css` and `training.css` style the responsive layouts, themes, analysis and training views. `tools/build.py` lists the JavaScript modules in load order. |
+| `src/` | `template.html` contains the markup and base styles. `ui.css`, `analysis.css` and `training.css` style the responsive layouts, themes, analysis and training views. `colours.css` defines the section, move and CFOP stage colours. `tools/build.py` lists the JavaScript modules in load order. |
 | `src/vendor/` | Third-party code: aes-js (MIT) and min2phase (GPL-3.0) |
 | `tools/build.py` | Joins `src/` into `index.html`, writes `sw.js` and the manifest |
 | `tests/` | Browser tests (Playwright) with simulated smart cubes; `fixtures/` holds real Bluetooth recordings |

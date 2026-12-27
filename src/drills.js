@@ -71,7 +71,7 @@ const Drills = (() => {
       'Ten short drills to practise recognition, pair insertions and the cross. Your results guide future reviews.';
     const queue = plan.queue.map((q,i) => {
       const done = plan.done[i];
-      return `<div class="dr-row ${i === n ? 'dr-up' : ''}"><span>${done ? done.ok ? '✓' : '×' : i+1}</span>
+      return `<div data-cfop="${category(q.id).toLowerCase()}" class="dr-row ${i === n ? 'dr-up' : ''}"><span>${done ? done.ok ? '✓' : '×' : i+1}</span>
         <div><b>${done ? esc(q.id === 'Cross' ? 'Cross' : caseName(findCase(q.id))) : category(q.id)} · ${tasks[q.mode]}</b>
         ${done || i === n ? `<p>${done ? (done.ok ? 'Correct' : 'Missed') + (done.ms != null ? ' · ' + fmtS(done.ms) + 's' : '') : esc(q.reason)}</p>` : ''}</div>
         ${done && q.id !== 'Cross' ? `<button class="in-link" data-case-open="${esc(q.id)}">Review</button>` : i === n ? '<small>Up next</small>' : ''}</div>`;
@@ -82,8 +82,8 @@ const Drills = (() => {
         <div class="dr-actions">${finished ? '<a class="primary" href="#insights">View Insights</a>' : action('daily', n ? 'Resume practice' : 'Start practice','primary')}
         ${finished ? '<button class="ghost" data-trm="f2l">More drills</button>' : `<span>Next · ${category(next.id)} ${tasks[next.mode].toLowerCase()}</span>`}</div>
       </div>
-      <div class="dr-steps" aria-label="${n} of ${total} drills complete">${plan.queue.map((_, i) =>
-        `<span class="${i < n ? 'complete' : i === n ? 'current' : ''}">${i < n ? '✓' : i + 1}</span>`).join('')}</div>
+      <div class="dr-steps" aria-label="${n} of ${total} drills complete">${plan.queue.map((q, i) =>
+        `<span data-cfop="${category(q.id).toLowerCase()}" class="${i < n ? 'complete' : i === n ? 'current' : ''}">${i < n ? '✓' : i + 1}</span>`).join('')}</div>
     </section>
     <section class="dr-box dr-plan"><div class="in-head"><h3>${finished ? 'Your results' : 'Practice plan'}</h3><span>${groups.map(g => plan.queue.filter(q => category(q.id) === g).length + ' ' + g).join(' · ')}</span></div>${queue}</section></div>`;
   }
@@ -213,7 +213,7 @@ const Drills = (() => {
       if (Detect.toFacelets(SM.st) === d.targetKey) { d.phase = 'ready'; refresh(); }
       else if (d.tracker) {
         if (!d.tracker.pending.length || Detect.isSolved(SM.st)) { align(d); refresh(); }
-        else if ($('#dr-setup')) $('#dr-setup').innerHTML = trackerHTML(d.tracker);
+        else if ($('#dr-setup')) $('#dr-setup').innerHTML = trackerHTML(d.tracker, frameColours(d.frame.map));
       }
       return;
     }
@@ -353,6 +353,7 @@ const Drills = (() => {
     const graded = d.saved;
     const name = d.cross ? 'Cross solution' : caseName(d.c);
     const status = graded ? (graded.ok ? '✓ Correct' : '× Review again') : d.mode === 'recall' ? 'Answer' : 'Check your attempt';
+    const letters = frameColours(d.frame.map);
     const used = d.answer || d.moves.join(' ');
     const next = d.daily ? d.step === 9 ? 'See results' : 'Next drill' : d.cross ? 'New cross' : 'Next pair';
     const steady = d.mode === 'steady';
@@ -365,9 +366,9 @@ const Drills = (() => {
       ${d.comment ? `<p>${esc(d.comment)}</p>` : ''}
       ${d.rot?.list.length && steady ? '<p>The gyro recorded a whole-cube rotation. Try the fixed-grip solution below.</p>' : ''}
       ${score}${d.split != null ? `<p>${splitText(d)}</p>` : ''}
-      ${used ? `<p>Your moves</p><code>${esc(used)}</code>` : ''}
-      <div class="dr-solution"><p>${d.cross ? 'Optimal cross' : d.kind === 'f2l' ? 'Without rotations' : 'Face turns'}</p><code>${esc(d.solution)}</code>
-        ${d.follow ? `<p>${d.nextCase ? esc(caseName(d.nextCase)) + ' · ' + SLOT_NAMES[d.nextSlot] : 'One possible pair'}</p><code>${esc(d.follow)}</code>` : ''}</div>
+      ${used ? `<p>Your moves</p><code>${moveText(used, letters)}</code>` : ''}
+      <div class="dr-solution"><p>${d.cross ? 'Optimal cross' : d.kind === 'f2l' ? 'Without rotations' : 'Face turns'}</p><code>${moveText(d.solution, letters)}</code>
+        ${d.follow ? `<p>${d.nextCase ? esc(caseName(d.nextCase)) + ' · ' + SLOT_NAMES[d.nextSlot] : 'One possible pair'}</p><code>${moveText(d.follow, letters)}</code>` : ''}</div>
       ${graded ? timings(d) : `<p>${question}</p>`}
       <div class="dr-actions">${graded ? action('next',next,'primary') + (d.daily ? '' : action('repeat','Repeat')) :
         action('yes','✓ Got it','primary') + action('no','× Missed')}
@@ -391,7 +392,7 @@ const Drills = (() => {
         </form><div class="dr-actions">${action('solution','Show solution','in-link')}${action('next','New scramble','in-link')}</div>`;
     else {
       const setup = d.phase === 'ready' ? '' : `<div class="dr-solution"><p>${d.tracker ? 'Setup from your cube' : 'Setup from solved'}</p>
-        <div id="dr-setup">${d.tracker ? trackerHTML(d.tracker) : `<code>${esc(d.setup)}</code>`}</div></div>`;
+        <div id="dr-setup">${d.tracker ? trackerHTML(d.tracker, frameColours(d.frame.map)) : `<code>${moveText(d.setup, frameColours(d.frame.map))}</code>`}</div></div>`;
       const tip = d.phase === 'ready' ? 'Ready · turn to start' : d.connected ?
         d.tracker ? 'Follow the setup. Timing starts on your first turn after setup.' : 'Return your cube to solved for automatic timing.' :
         'Start from the position shown.';

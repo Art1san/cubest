@@ -52,7 +52,7 @@ const AlgMatch = (() => {
       const u = stripU(canon(userMoves.map(m => map[m[0]] + m.slice(1))));
       options.forEach((alg, i) => {
         const o = optionKey(alg).split(' ').filter(Boolean), dist = lev(u, o);
-        if (!best || dist < best.dist || (dist === best.dist && i < best.index)) best = { index: i, dist, len: o.length, user: u };
+        if (!best || dist < best.dist || (dist === best.dist && i < best.index)) best = { index: i, dist, len: o.length, user: u, map };
       });
     }
     if (!best) return null;

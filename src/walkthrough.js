@@ -142,7 +142,11 @@ const Walkthrough = (() => {
     const play = $('[data-w="play"]', box);
     play.innerHTML = uiIcon(p.playing ? 'pause' : 'play') + (p.playing ? 'Pause' : end ? 'Replay' : 'Play');
     $('.walk-step', box).textContent = end ? 'Complete' : `Move ${i + 1} of ${tokens.length}`;
-    $('.walk-move', box).textContent = end ? '✓' : tokens[i];
+    const active = $('.walk-move', box);
+    active.textContent = end ? '✓' : tokens[i];
+    const sticker = p.buttons[i]?.dataset.sticker;
+    if (sticker) active.dataset.sticker = sticker;
+    else delete active.dataset.sticker;
     p.buttons.forEach((button, j) => {
       button.classList.toggle('done', j < i);
       if (j === i) button.setAttribute('aria-current', 'step');
@@ -198,6 +202,7 @@ const Walkthrough = (() => {
     catch (error) { toast('These moves could not be displayed.'); return; }
     const plan=FingerTricks.plan(Cube.parse(alg));
     const hands=!!plan && showHands;
+    const colour = moveColours();
     const speed=scene?.speed.value || '1';
     destroy();
     box.hidden = false;
@@ -230,7 +235,7 @@ const Walkthrough = (() => {
         <div class="walk-progress" aria-live="polite"><span class="walk-step"></span><strong class="walk-move"></strong></div>
         <div class="walk-cue" role="status"><strong></strong><p></p></div>
         <div class="walk-line" role="group" aria-label="Jump to a move">${data.tokens.map((token, i) =>
-          `<button data-step="${i}" aria-label="Move ${i+1}, ${esc(token)}">${esc(token)}</button>`).join('')}</div>
+          `<button data-step="${i}"${colour(token)} aria-label="Move ${i+1}, ${esc(token)}">${esc(token)}</button>`).join('')}</div>
         <div class="walk-controls">
           ${control('back','step','Previous move')}<button data-w="play" class="primary"></button>${control('next','step','Next move')}
           ${control('loop','loop','Repeat this move')}

@@ -2,8 +2,12 @@
 const FAQ = [
   { group: 'Library', icon: 'library', items: [
     { id: 'findcase', q: 'How do I find a case quickly?', a: `
-      <p>Open <a href="#pll">Library</a> and choose PLL, OLL or F2L. Type in Search cases, or press <kbd>/</kbd> to jump to it. Try <b>T perm</b>, <b>Sune</b>, <b>23</b> or a sequence such as <code>R U R'</code>. All listed algorithms are included. Use <code>R</code> for a right turn and <code>r</code> or <code>Rw</code> for a wide turn.</p>
+      <p>Open <a href="#pll">Library</a> and choose PLL, OLL or F2L. Type in Search cases, or press <kbd>/</kbd> to jump to it. Try <b>T perm</b>, <b>Sune</b>, <b>23</b> or a sequence such as <code>${moveText("R U R'")}</code>. All listed algorithms are included. Use <code>${moveText('R')}</code> for a right turn and <code>${moveText('r')}</code> or <code>${moveText('Rw')}</code> for a wide turn.</p>
       <p>Press Enter to open a single match. Escape clears your search. If something is missing, check your group and status filters.</p>` },
+    { id: 'colours', q: 'What do the move colours mean?', a: `
+      <p>Each letter names the face to turn. Its colour follows the centre on that face before the move. The colours change with your grip, including after rotations, wide turns and slices. Rotations and slices use neutral text.</p>
+      <p>For a Timer scramble, hold white up and green in front. In the Library, start with yellow up and green in front. For example, a right turn looks like <code>${moveText('R', frameColours())}</code> in a scramble and <code>${moveText('R')}</code> in a Library algorithm. In both grips, R means right.</p>
+      <p>The active move has an underline and a solid box. A dashed box shows a correction. For the labels and dots on the cube itself, see <a href="#help" data-faq="diagrams">How do I read the case diagrams?</a></p>` },
     { id: 'watch', q: 'Can I watch an algorithm without a smart cube?', a: `
       <p>Open a case and select <b>View moves</b> for an algorithm. Start with yellow up and green facing you. The highlighted move is next. Press Play, step through the moves, or select a move to jump to its starting position. You can also drag the cube or use the arrow keys.</p>
       <p><b>Compare</b> shows face turns, rotations and recorded times for the options. The mean covers up to five recent times. Viewing moves never changes your records.</p>` },
@@ -97,9 +101,9 @@ const FAQ = [
       <p>The cube reports its exact state. As soon as your first two layers are solved, the app works out the OLL or PLL case, at any angle and with any colour on top. On the OLL and PLL tabs, the matching card lights up and scrolls into view.</p>` },
     { id: 'casepage', q: 'How do I practise a case on the smart cube?', a: `
       <ol><li>Open the case's page from the F2L, OLL or PLL list.</li>
-      <li>Start from solved. Hold <b>yellow on top and green facing you</b>, then do the setup moves. Each move lights up as you do it. If you go off track, do the boxed moves to get back.</li>
+      <li>Start from solved. Hold <b>yellow on top and green facing you</b>, then do the setup moves. Each move lights up as you do it. If you go off track, follow the moves in dashed boxes to get back.</li>
       <li>When it says "Go!", do any algorithm. The timer starts on your first turn, and turning the top layer before you start doesn't count.</li>
-      <li>While you turn, your algorithm lights up move by move. If you start a different listed option, or hold the cube at another angle, it switches to follow that one. A wrong turn shows a boxed move to undo it, named the way you're holding the cube at that point. Take as long as you need; pausing doesn't end the attempt. <b>Start over</b> resets it, and turning back to the starting case restarts it too.</li>
+      <li>While you turn, your algorithm lights up move by move. If you start a different listed option, or hold the cube at another angle, it switches to follow that one. A dashed box shows how to undo a wrong turn with your current grip. You can pause as long as you need. <b>Start over</b> resets it, and turning back to the starting case restarts it too.</li>
       <li>The page shows your time, which listed algorithm you used and, with a gyro cube, how many times you rotated the cube. If that's more than the algorithm needs, it says so. Each option also shows how many rotations it has.</li></ol>
       <p>For F2L, setups only need the first two layers solved, so you can keep going without solving the top layer between attempts.</p>` },
     { id: 'practice', q: 'How does random practice work?', a: `
@@ -108,7 +112,7 @@ const FAQ = [
   ] },
   { group: 'Timer', icon: 'timer', items: [
     { id: 'timer', q: 'How does a timed solve work?', a: `
-      <ol><li><b>Scramble.</b> Hold white on top and green facing you, the official way to apply a scramble. Each move lights up as you do it. If you turn the wrong face, the fix appears in a dashed box.</li>
+      <ol><li><b>Scramble.</b> Hold white on top and green facing you, the official way to apply a scramble. With a regular cube, tap a move to mark your place and tap it again to clear the mark. With a smart cube, the next move is underlined automatically. If you turn the wrong face, the fix appears in a dashed box.</li>
       <li><b>Inspection.</b> A 15-second countdown starts when the scramble is done, with warnings at 8 and 12 seconds. Starting after 15 seconds adds +2, and after 17 is a DNF. You can switch inspection off.</li>
       <li><b>Solve.</b> The timer starts on your first turn and stops when the cube is solved. Your result shows straight away with a stage bar and an Analysis button, and stays until you start the next scramble.</li></ol>
       <p>For manual timing, scramble the cube. If inspection is on, tap the time or press <b>Space</b> to start the 15 seconds. Hold the time or <b>Space</b> until you see <b>Let go to start</b>, then release. Tap or press a key to stop. Manual times count towards Solo statistics. Step breakdowns need a smart cube.</p>

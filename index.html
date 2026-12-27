@@ -224,8 +224,6 @@ code { font-family: var(--f-mono); font-size: .92em }
 .splitbar { display: flex; height: 30px; border-radius: 8px; overflow: hidden; gap: 2px; margin: 8px 0 12px }
 .splitbar div { display: flex; align-items: center; justify-content: center; min-width: 0; overflow: hidden }
 .splitbar span { font-size: 11.5px; font-weight: 700; letter-spacing: .04em; white-space: nowrap }
-.seg0 { background: var(--ink); color: var(--bg) } .seg1 { background: var(--accent); color: #fff }
-.seg2 { background: var(--muted); color: var(--bg) } .seg3 { background: var(--line); color: var(--ink) }
 .splits { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px }
 .splits div { display: flex; flex-direction: column; min-width: 0 }
 .splits span, .stats4 span { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600 }
@@ -475,8 +473,9 @@ button.tl-row:hover { background: var(--bg) } .tl-row.cur { background: var(--ac
 #main.tm-focusing .tm-side { display: none }
 #main.tm-focusing .tm-layout { grid-template-columns: minmax(0, 1fr) }
 .tm-result { position: relative; display: grid; place-items: center; padding-block: 18px 8px; min-height: 360px; overflow: hidden }
-.tm-result-bg { position: absolute; inset: 0; display: grid; place-items: center; opacity: .22; filter: grayscale(.6); pointer-events: none }
-.tm-result-bg .cv { max-width: 300px }
+.tm-result-time { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 6px; width: 100% }
+.tm-result-time .clock { grid-column: 2; white-space: nowrap }
+.tm-result-time .cv { grid-column: 3; justify-self: end; max-width: min(18cqi, 112px); pointer-events: none }
 .tm-result-fg { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; max-width: 640px }
 .tm-splitsfb { align-self: stretch; text-align: left; background: color-mix(in srgb, var(--surface) 82%, transparent); border: 1px solid var(--line); border-radius: 14px; padding: 4px 14px 14px }
 .tm-sub { margin: 0; color: var(--muted); font-family: var(--f-mono); font-size: 14px; text-align: center }
@@ -495,7 +494,6 @@ button.tl-row:hover { background: var(--bg) } .tl-row.cur { background: var(--ac
 .rt-sub { margin: 8px 0 4px; padding-top: 6px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); font-weight: 600 }
 .rt-row { display: flex; justify-content: space-between; gap: 16px; padding: 2px 0 } .rt-row span { display: flex; align-items: center; gap: 6px; color: var(--muted) } .rt-row b { font-variant-numeric: tabular-nums; font-family: var(--f-mono); font-size: 12.5px } .rt-row small { font-weight: 400; color: var(--muted) }
 .rt-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50% }
-.rb0 .rb-e { background: var(--ink) } .rb1 .rb-e { background: var(--accent) } .rb2 .rb-e { background: var(--muted) } .rb3 .rb-e { background: var(--ok) }
 .rb-r, .rb-kr { background: var(--line); background-image: repeating-linear-gradient(135deg, transparent 0 3px, var(--muted) 3px 4px) }
 .rb-key { display: flex; align-items: center; gap: 6px; justify-content: center; margin: 0 } .rb-key i { display: inline-block; width: 14px; height: 8px; border-radius: 2px } .rb-ke { background: var(--ink); margin-left: 10px }
 @media (max-width: 900px) {
@@ -618,7 +616,8 @@ h1 { font-size: clamp(26px, 3vw, 34px); font-weight: 700; line-height: 1.2; lett
 .topic-help .helplink::before { display: none }
 .topic-help .helplink:hover { background: var(--bg); color: var(--accent) }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px }
-button { transition: background-color .14s, border-color .14s, color .14s, box-shadow .14s }
+/* Foreground and background must switch together on theme changes. */
+button { transition: border-color .14s, box-shadow .14s }
 button:disabled { cursor: default }
 input, select, button { accent-color: var(--action) }
 .segs { padding: 3px; gap: 2px; border-radius: 10px; background: var(--bg) }
@@ -865,8 +864,6 @@ main:is([data-v="train"],[data-v="smart"],[data-v="help"]) { max-width: calc(100
 .scr-actions button.copy { min-width: 36px; min-height: 36px }
 .scr-actions .ghost { min-height: 36px }
 .scr-actions .ghost .ui-icon { width: 16px; height: 16px }
-.tm-scramble .scr:not(.live) { text-wrap: balance }
-.tm-scramble .scr code { font-size: clamp(17px, 1.7vw, 21px); line-height: 1.65; word-spacing: .15em }
 .tm-sidehead .eyebrow { font-size: 16px; font-weight: 650; color: var(--ink) }
 .sess-btns .small { padding: 6px 10px; font-size: 13px; border-radius: 8px }
 .sess-btns .ai-btn { color: var(--accent); border: 1px solid var(--accent-soft); background: var(--accent-soft) }
@@ -906,9 +903,9 @@ body.tm-focusing #main:has(.tm-focus .mzone) { padding-block: env(safe-area-inse
 #main.tm-focusing .tm-focus:has(.mzone) { min-height: calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)); padding: 20px 0 }
 #main.tm-focusing .tm-focus .tm-status:empty { display: none }
 .tm-focus .tm-clock.mzone { padding: 10px 0 }
-.tm-clock.mzone:not(.running, .inspect) .clock { transition: color .16s }
-.tm-clock.mzone:not(.running, .inspect):hover .clock:not(.armed, .holding) { color: var(--accent) }
 .tm-result { padding-inline: 20px }
+.tm-result-time:has(.cv) .clock { font-size: min(21cqi, 128px) }
+.tm-result-time:has(.cv) .clock.long { font-size: min(15cqi, 96px) }
 .tm-sub { font-family: var(--f-body) }
 .tm-visual:has(> :only-child) { display: flex; justify-content: center; order: 2; padding: 0 16px 28px }
 .tm-visual:has(> :only-child) #tm-net svg { max-width: 220px; width: 100% }
@@ -951,7 +948,6 @@ body.tm-focusing #main:has(.tm-focus .mzone) { padding-block: env(safe-area-inse
   .tm-result { padding-inline: 10px; min-height: 244px }
   .tm-actions { gap: 6px; width: 100% }
   .tm-actions button { padding: 8px 10px; font-size: 13px }
-  .tm-scramble .scr code { font-size: 16px; word-spacing: .1em }
   .tm-sh { gap: 4px }
   .tm-sh .ghost { padding-inline: 8px }
   .tm-sh .eyebrow { line-height: 1.2 }
@@ -1104,8 +1100,6 @@ body.tm-focusing #main:has(.tm-focus .mzone) { padding-block: env(safe-area-inse
   main[data-v="train"] .filters { margin-bottom: 16px }
   .filters .segs { width: 100%; flex-wrap: nowrap }
   .filters .seg { flex: 1; padding: 7px 4px; font-size: 13px }
-  .ansgroup > div { display: grid; grid-template-columns: repeat(auto-fill,minmax(46px,1fr)) }
-  .ans { min-width: 0 }
 }
 @media (max-width: 365px) {
   :root { --gutter: 12px }
@@ -1682,8 +1676,6 @@ body:has(> .backdrop:not([hidden])) { overflow: hidden }
 .dr-today h2 { font-size: clamp(25px, 3vw, 32px) }
 .dr-steps { display: grid; grid-template-columns: repeat(10,minmax(0,1fr)); gap: 5px }
 .dr-steps span { display: grid; place-items: center; background: var(--bg); color: var(--muted); font-weight: 600; font-size: 12px; min-height: 30px; border-radius: 6px }
-.dr-steps .complete { background: var(--action); color: #fff }
-.dr-steps .current { color: var(--accent); box-shadow: inset 0 0 0 1px currentColor; background: var(--accent-soft) }
 .dr-plan { padding-block: 20px }
 .dr-plan .in-head { margin-bottom: 12px }
 .dr-row { padding: 9px 0; border-top: 1px solid var(--rule) }
@@ -1807,8 +1799,6 @@ body:has(> .backdrop:not([hidden])) { overflow: hidden }
   .dr-canvas canvas { width: min(100%,224px) }
   .dr-stage .in-head button .ui-icon { display: none }
   .dr-task { padding: 16px; min-height: 0 }
-  .classic .ansgroup .ans { min-height: 35px; width: 11%; font-size: 13px }
-  .classic .graded .ans { width: 36px }
   .classic .dr-task .in-head { gap: 4px; flex-wrap: wrap }
   .classic h2 { font-size: 19px }
   .classic .dr-pool { font-size: 12px; max-width: 102px; padding-inline: 4px }
@@ -1818,6 +1808,13 @@ body:has(> .backdrop:not([hidden])) { overflow: hidden }
   .dr-task .primary, .dr-task .ghost { font-size: 13px; padding: 7px 10px }
   .dr-solution { padding: 10px }
   .dr-task code { font-size: 14px }
+}
+/* Keep the four- and five-column PLL groups in both narrow layouts. */
+@media (max-width: 800px) {
+  .classic .answers .ansgroup > div { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 6px; margin-top: 3px }
+  .classic .answers .ansgroup:first-child > div { grid-template-columns: repeat(4, minmax(0,1fr)) }
+  .classic .answers .ans { width: 100%; min-height: 37px }
+  .classic .graded .ans { width: 39px }
 }
 @media (max-width: 599px) and (max-height: 745px) {
   .dr-stage { padding-block: 5px 9px }
@@ -1856,11 +1853,6 @@ body:has(> .backdrop:not([hidden])) { overflow: hidden }
   .recognition-diagram .iso { max-height: clamp(120px, 20vh, 185px) }
   .recognition-diagram .dia { width: min(56vw, 24vh, 180px); margin-block: 12px }
   .classic .dr-pov { font-size: 12px }
-  .classic .ansgroup > div { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 6px; margin-top: 3px }
-  .classic .ansgroup:first-child > div { grid-template-columns: repeat(4, minmax(0,1fr)) }
-  .classic .ansgroup .ans { width: 100%; min-height: 37px }
-  .classic .graded .ansgroup > div { display: contents }
-  .classic .graded .ans { width: 39px }
   .classic .answers { margin-top: 5px; gap: 6px }
   .classic .ansgroup > span { font-size: 12px }
   .classic .result .dr-actions { gap: 8px }
@@ -1880,15 +1872,157 @@ body:has(> .backdrop:not([hidden])) { overflow: hidden }
   .classic .ansgroup .ans { min-height: 34px }
 }
 
+/* Cube colours. Keep sticker paint (--c*) independent of text contrast.
+   Text follows the theme. Solid fills always take dark text. */
+:root {
+  color-scheme: light;
+  --action: #255bd5;
+  --action-hover: #1646b4;
+  --blue: light-dark(#164fb3, #83baff);
+  --pink: light-dark(#a31954, #ff90ae);
+  --gold: light-dark(#735000, #ffda55);
+  --mint: light-dark(#00654f, #5ce1bd);
+  --orange: light-dark(#973d00, #ffac72);
+  --sky-fill: #83bbff;
+  --pink-fill: #ff96b4;
+  --gold-fill: #ffda55;
+  --mint-fill: #63e2bf;
+  --orange-fill: #ffac72;
+  --on-fill: #151923;
+}
+@supports not (color: light-dark(black,white)) {
+  :root { --blue: var(--accent); --pink: var(--bad); --gold: var(--ink); --mint: var(--ok); --orange: var(--ink) }
+}
+/* One identity per destination, including the shortcuts and Help index.
+   The selected tab has a solid silhouette even when icons are hidden. */
+[data-icon="library"], .tabs [data-v="library"] { --section: var(--blue); --fill: var(--sky-fill) }
+[data-icon="train"], .tabs [data-v="train"] { --section: var(--pink); --fill: var(--pink-fill) }
+[data-icon="timer"], .tabs [data-v="timer"] { --section: var(--gold); --fill: var(--gold-fill) }
+[data-icon="insights"], .tabs [data-v="insights"] { --section: var(--mint); --fill: var(--mint-fill) }
+[data-icon="smart"], .tabs [data-v="smart"] { --section: var(--orange); --fill: var(--orange-fill) }
+:is(.tabs a:not([aria-current="page"]),.help-index button,.pair-shortcuts a,.session-start) > .ui-icon {
+  color: var(--section, var(--accent));
+}
+.tabs a[aria-current="page"] { background: var(--fill); color: var(--on-fill); font-weight: 720 }
+.cubepill.paired, #setpop .cbtoggle[aria-pressed=true] {
+  background: color-mix(in srgb,var(--mint) 11%,var(--surface)); color: var(--mint);
+}
+.pair-art, .pair-steps, .pair-content .dr-kicker { --accent: var(--orange); --accent-soft: color-mix(in srgb,var(--orange) 13%,var(--surface)); --wash: var(--surface) }
+.pair-steps li::before { background: var(--accent-soft); color: var(--orange) }
+.dot.connected { background: var(--mint) }
+.dot.connecting { background: var(--gold) }
+.status.s1 { color: var(--gold) }
+.status.s2, .learn-progress b { color: var(--mint) }
+.learn-progress { --accent: var(--mint) }
+.card .tl { color: var(--blue) }
+.dr-progress, .dr-today { --accent: var(--pink) }
+.dr-row small { color: var(--stage) }
+.dr-progress b, .dr-nav [data-trm="daily"] .ui-icon, .train-intro .stats div:first-child b { color: var(--pink) }
+.train-intro .stats div:nth-child(2) b { color: var(--mint) }
+.train-intro .stats div:last-child b { color: var(--gold) }
+
+/* A face is identified by its centre at this step, never by a moving cubie.
+   Plain notation keeps the original spacing and trigger groups. */
+[data-sticker="W"] { --move: var(--ink) }
+[data-sticker="Y"] { --move: var(--gold) }
+[data-sticker="B"] { --move: var(--blue) }
+[data-sticker="G"] { --move: var(--mint) }
+[data-sticker="O"] { --move: var(--orange) }
+[data-sticker="R"] { --move: var(--pink) }
+code [data-sticker], .walk-move[data-sticker] { color: var(--move) }
+.card .alg [data-sticker] { color: color-mix(in srgb,var(--move) 80%,var(--ink)) }
+.tm-scramble { container-type: inline-size }
+.tm-scramble .scr.live {
+  margin: 0; padding: 0; border: 0; background: none; box-shadow: none;
+}
+.tm-scramble :is(.scr-tiles,.scr.live) {
+  display: grid; grid-template-columns: repeat(var(--columns,11),minmax(0,1fr));
+  gap: 6px 5px; font: 650 clamp(16px,2.5cqi,19px)/1.3 var(--f-mono); word-spacing: normal;
+}
+@container (max-width: 580px) {
+  .tm-scramble :is(.scr-tiles,.scr.live) { grid-template-columns: repeat(var(--compact,7),minmax(0,1fr)) }
+}
+@container (max-width: 295px) {
+  .tm-scramble :is(.scr-tiles,.scr.live) { grid-template-columns: repeat(var(--small,6),minmax(0,1fr)) }
+}
+.scr-tiles > *, .tm-scramble .scr.live .mv {
+  display: grid; place-items: center; min-width: 0; padding: 4px 0; min-height: 34px;
+  border: 0; border-radius: 6px; font: inherit; overflow-wrap: anywhere;
+}
+.scr-tiles > *, .scr.live .mv, .walk-line button[data-step], .rp-track button[data-rp-move] {
+  --face-ink: var(--move, var(--ink));
+  color: var(--face-ink); background: color-mix(in srgb,var(--face-ink) 11%,var(--surface));
+}
+.scr.live .mv { justify-content: center; align-items: center }
+.scr-tiles button:hover, .walk-line button:hover, .rp-track button:hover {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.scr-tiles button[aria-pressed=true], .scr.live .mv.cur, .walk-line button[aria-current], .rp-track button[aria-current] {
+  box-shadow: inset 0 0 0 2px currentColor; text-decoration: underline; text-underline-offset: 3px;
+  background: color-mix(in srgb,var(--face-ink) 16%,var(--surface)); color: var(--face-ink); border-color: transparent;
+}
+.scr.live .mv.done, .walk-line button.done { color: var(--muted); opacity: 1; background: transparent }
+.scr.live .mv.done { text-decoration: line-through }
+.scr.live .mv.fix { outline: 2px dashed var(--ink); outline-offset: -2px; border-color: transparent }
+@media (pointer: coarse) {
+  .scr-tiles button { min-height: 44px }
+}
+.tm-sh .ghost { background: color-mix(in srgb,var(--blue) 13%,var(--surface)); color: var(--blue) }
+.tm-togs .tog input[role="switch"]:checked { background: light-dark(#885800,var(--gold-fill)) }
+.tm-togs .tog input[role="switch"]:checked::after { background: light-dark(white,var(--on-fill)) }
+.tm-clock.inspect .clock, .side-cb b.pbv { color: var(--gold) }
+.inspection-track span { background: var(--gold) }
+.pb { color: var(--on-fill); background: var(--gold-fill) }
+.pb.small { color: var(--gold); background: color-mix(in srgb,var(--gold) 11%,var(--surface)) }
+
+/* Use stage names so skipped steps, retries and partial solves keep their
+   identity. Timelines combine labels with hatching for recognition time. */
+[data-cfop="cross"], [data-trm="cross"] { --stage: var(--pink); --stage-fill: var(--pink-fill) }
+[data-cfop="f2l"], [data-trm="f2l"] { --stage: var(--mint); --stage-fill: var(--mint-fill) }
+[data-cfop="oll"], [data-trm="oll"] { --stage: var(--gold); --stage-fill: var(--gold-fill) }
+[data-cfop="pll"], [data-trm="pll"] { --stage: var(--blue); --stage-fill: var(--sky-fill) }
+[data-trm="daily"] { --stage: var(--pink); --stage-fill: var(--pink-fill) }
+:is(.library-switch a[aria-current],.dr-modes .seg.on,.rp-steps button[aria-pressed=true]) {
+  background: color-mix(in srgb,var(--stage) 13%,var(--surface)); color: var(--stage);
+  box-shadow: inset 0 -2px var(--stage); border-color: transparent;
+}
+.dr-steps span, .dr-row > span {
+  background: color-mix(in srgb,var(--stage) 10%,var(--surface)); color: var(--stage);
+}
+.dr-steps .current, .dr-row.dr-up > span { color: var(--stage); box-shadow: inset 0 0 0 2px var(--stage); font-weight: 750 }
+.dr-steps .complete, .gd-stage, .splitbar [data-cfop], .sv-tseg .exe {
+  background: var(--stage-fill,var(--sky-fill)); color: var(--on-fill);
+}
+.sv-tseg span { text-shadow: none; color: var(--on-fill) }
+.sv-tseg .rec {
+  background-color: color-mix(in srgb,var(--stage-fill) 35%,white);
+  background-image: repeating-linear-gradient(135deg,transparent 0 3px,#15213644 3px 4px);
+}
+.rb-e, .in-stages button i i { background: var(--stage) }
+.rb-g .rb-n, .rb-tip .rt-h, .splits [data-cfop] > span, .side-stats [data-cfop] > span, .sv-step .sv-sh > b { color: var(--stage) }
+.in-illustration, .in-empty .dr-kicker, .in-chart, .in-tools, .in-tip {
+  --accent: var(--mint); --accent-soft: color-mix(in srgb,var(--mint) 12%,var(--surface));
+}
+.in-legend span + span::before { border-color: var(--blue) }
+.in-dash { stroke: var(--blue) }
+.in-dot.second { background: var(--blue) }
+.in-legend .miss-key { color: var(--bad) }
+.in-record .in-link { color: var(--gold) }
+@media (forced-colors: active) {
+  .tabs a[aria-current="page"], .dr-steps .current, .dr-modes .seg.on, .library-switch [aria-current] { outline: 2px solid Highlight; outline-offset: -2px }
+  .tog input[role="switch"] { appearance: auto }
+  .tog input[role="switch"]::after { display: none }
+}
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important } }
 </style>
 <a class="skip-link" href="#main">Skip to content</a>
 <header><div class="bar">
   <a class="brand" href="#pll" aria-label="Cubest home">
     <svg class="logo" viewBox="0 0 36 38" aria-hidden="true" fill="currentColor">
-      <path d="M18 1 34 9.5 18 18 2 9.5Z" fill="#778dff"/>
-      <path d="M1 11.4 17 20v17L1 28.4Z" fill="#435deb"/>
-      <path d="M35 11.4 19 20v17l16-8.6Z" fill="#253cad"/>
+      <path d="M18 1 34 9.5 18 18 2 9.5Z" fill="#ffdb45"/>
+      <path d="M1 11.4 17 20v17L1 28.4Z" fill="#427cfa"/>
+      <path d="M35 11.4 19 20v17l16-8.6Z" fill="#ff6597"/>
       <path d="m10 6 16 8.5V23L18 27l-8-4.3v-8.5L26 6" stroke="var(--surface)" stroke-width="1.8" fill="none"/>
     </svg>Cubest
   </a>
@@ -1926,7 +2060,7 @@ body:has(> .backdrop:not([hidden])) { overflow: hidden }
         <span class="hint">Full backups include training and preferences. API keys and Bluetooth addresses stay here.</span>
         <input type="file" id="imp-file" accept=".json,application/json" hidden>
         <div class="pop-foot"><button class="linkbtn" data-sm="copylog">Copy Bluetooth log</button>
-        <span class="hint appver">Version 2026-12-27 20:55</span></div>
+        <span class="hint appver">Version 2026-12-28 02:05</span></div>
       </div></div>
   </div>
 </div></header>
@@ -4464,7 +4598,7 @@ const glyphs = {
   gear: '<path d="m9 4 .6-2h4.8l.6 2 2.1 1.3 2.1-.4 2.4 4.2-1.5 1.6v2.6l1.5 1.6-2.4 4.2-2.1-.4-2.1 1.3-.6 2H9.6L9 20l-2.1-1.3-2.1.4-2.4-4.2 1.5-1.6v-2.6L2.4 9.1l2.4-4.2 2.1.4z"/><circle cx="12" cy="12" r="3.5"/>'
 };
 function uiIcon(name) {
-  return `<svg class="ui-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${glyphs[name]}</svg>`;
+  return `<svg class="ui-icon" data-icon="${name}" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${glyphs[name]}</svg>`;
 }
 for (const tab of document.querySelectorAll('.tabs a')) tab.insertAdjacentHTML('afterbegin', uiIcon(tab.dataset.v));
 document.getElementById('setbtn').innerHTML = uiIcon('gear');
@@ -4654,12 +4788,40 @@ function isoSVG(st, colorFn) {
 }
 
 // ---------- alg formatting ----------
-const TRIG = [["R U R' U'", 'sexy'], ["R' F R F'", 'sledge'], ["U R U' R'", 'sexy']];
-function fmtAlg(a) {
-  let h = esc(a);
-  for (const [t] of TRIG) h = h.split(esc(t)).join(`<span class="trig">${esc(t)}</span>`);
-  return h;
+// A hardware frame maps original white-up faces to the positions in a drill,
+// replay or live solve. Library algorithms start yellow up (LET) instead.
+function frameColours(map = null) {
+  const letters = {};
+  for (const face of Object.keys(PHYS)) letters[map ? map[face] : face] = LET[PHYS[face]];
+  return letters;
 }
+// Each sequence gets its own cursor. Track the centre under the named face
+// before each turn. A slice or rotation changes the grip but has no face colour.
+function moveColours(letters = LET) {
+  return token => {
+    if (!/^(?:[URFDLB]w?|[urfdlbMESxyz])\d*'?$/.test(token)) return '';
+    const sticker = letters[token[0].toUpperCase()];
+    if (/^[urfdlbMESxyz]|w/.test(token)) {
+      const frame = faceOnlyFrame(token);
+      const next = {};
+      for (const pos of Object.keys(frame)) next[pos] = letters[frame[pos]];
+      letters = next;
+    }
+    return sticker ? ` data-sticker="${sticker}"` : '';
+  };
+}
+// Keep spaces and annotations intact for selecting, copying and screen readers.
+function moveText(algorithm, letters = LET, triggers = false) {
+  const colour = moveColours(letters);
+  const text = s => esc(s).replace(/[^\s()[\]]+/g, token => {
+    const attr = colour(token);
+    return attr ? `<span${attr}>${token}</span>` : token;
+  });
+  if (!triggers) return text(algorithm);
+  return String(algorithm).split(/(R U R' U'|R' F R F'|U R U' R')/g)
+    .map((s, i) => i % 2 ? `<span class="trig">${text(s)}</span>` : text(s)).join('');
+}
+function fmtAlg(a) { return moveText(a, LET, true); }
 function copyBtn(a, label = 'Copy algorithm') { return `<button class="copy" data-copy="${esc(a)}" title="${label}" aria-label="${label}">${uiIcon('copy')}</button>`; }
 
 // ---------- views ----------
@@ -4681,7 +4843,7 @@ function caseCard(c, diagram, title = c.id) {
   return `<article class="card" data-case="${id}">
     <div class="cardhead"><h3><button class="title-btn" data-case-open="${id}" aria-label="Open ${esc(title)}">${esc(title)}</button>${badge ? `<span class="tl">${esc(badge)}</span>` : ''}</h3>${statusBtn(c.id)}</div>
     <div class="diagram">${diagram}</div>
-    <div class="alg"><code>${esc(alg)}</code>${copyBtn(alg)}</div>
+    <div class="alg"><code>${moveText(alg)}</code>${copyBtn(alg)}</div>
     <span class="alt sr">${optionCount} algorithm${optionCount === 1 ? '' : 's'} available. Open for recognition tips.</span>
   </article>`;
 }
@@ -4702,7 +4864,7 @@ function caseHeader(kind, list, groups) {
   return `<section class="library-head" aria-label="Algorithm library">
     <div class="page-name"><h1>Algorithms</h1>${helpMenu(topics)}</div>
     <nav class="library-switch" aria-label="Algorithm set">${['pll', 'oll', 'f2l'].map(k =>
-      `<a href="#${k}" ${kind === k ? 'aria-current="page"' : ''}>${k.toUpperCase()}</a>`).join('')}</nav>
+      `<a href="#${k}" data-cfop="${k}" ${kind === k ? 'aria-current="page"' : ''}>${k.toUpperCase()}</a>`).join('')}</nav>
     <div class="learn-progress">
       <span><b>${n}</b> of ${list.length} learned</span>
       <progress aria-label="Cases learned" value="${n}" max="${list.length}"></progress>
@@ -4844,13 +5006,13 @@ function f2lGuideHTML() {
   return `<h2 class="gh">Home grip</h2>
     <p class="prose">Thumbs on the front face around the middle row, index fingers resting on the top layer near the back corners, other fingers on the back face. Every trigger below starts and ends in this grip. If a move forces you out of it, that is the regrip to eliminate.</p>
     <h2 class="gh">Move by move</h2>
-    <div class="movetable">${moves.map(([m, t]) => `<div class="mv"><code>${esc(m)}</code><p>${esc(t)}</p></div>`).join('')}</div>
+    <div class="movetable">${moves.map(([m, t]) => `<div class="mv"><code>${moveText(m)}</code><p>${esc(t)}</p></div>`).join('')}</div>
     <h2 class="gh">Efficiency habits</h2>
     <ul class="list">
       <li><b>Replace y with a D or U adjustment.</b> Turn the slot you want to the front-right instead of turning the cube.</li>
       <li><b>Use empty slots.</b> Pair pieces using a slot that's still open (keyhole) rather than taking a pair out of a solved one.</li>
-      <li><b>Left-hand inserts.</b> <code>L' U' L</code> is as fast as <code>R U R'</code> once drilled and saves a rotation for front-left slots.</li>
-      <li><b>Back slots.</b> <code>R' U R</code> and <code>L U' L'</code> insert into the back without rotating.</li>
+      <li><b>Left-hand inserts.</b> <code>${moveText("L' U' L")}</code> is as fast as <code>${moveText("R U R'")}</code> once drilled and saves a rotation for front-left slots.</li>
+      <li><b>Back slots.</b> <code>${moveText("R' U R")}</code> and <code>${moveText("L U' L'")}</code> insert into the back without rotating.</li>
     </ul>
     <h2 class="gh">Lookahead drills</h2>
     <div class="drills">${drills.map(([h, t]) => `<div class="drill"><h3>${esc(h)}</h3><p>${esc(t)}</p></div>`).join('')}</div>`;
@@ -5084,7 +5246,7 @@ const AlgMatch = (() => {
       const u = stripU(canon(userMoves.map(m => map[m[0]] + m.slice(1))));
       options.forEach((alg, i) => {
         const o = optionKey(alg).split(' ').filter(Boolean), dist = lev(u, o);
-        if (!best || dist < best.dist || (dist === best.dist && i < best.index)) best = { index: i, dist, len: o.length, user: u };
+        if (!best || dist < best.dist || (dist === best.dist && i < best.index)) best = { index: i, dist, len: o.length, user: u, map };
       });
     }
     if (!best) return null;
@@ -6056,7 +6218,7 @@ function liveHTML() {
   if (d.stage === 'solved') { label = 'Solved'; sub = 'Scramble to start, or use practice mode.'; }
   else if (d.stage === 'auf') {
     const fix = ['U', "U'", 'U2', 'D', "D'", 'D2', 'R', "R'", 'R2', 'L', "L'", 'L2', 'F', "F'", 'F2', 'B', "B'", 'B2'].find(m => Detect.isSolved(Cube.apply(Cube.clone(SM.st), m)));
-    label = 'One turn away'; sub = fix ? `Turn <code>${fix}</code> to solve it.` : 'One turn from solved.';
+    label = 'One turn away'; sub = fix ? `Turn <code>${moveText(fix, frameColours())}</code> to solve it.` : 'One turn from solved.';
   }
   else if (d.stage === 'f2l') { label = 'F2L'; sub = 'The case appears here as soon as your first two layers are done.'; }
   else if (SM.practice && SM.hideName && ['setup', 'ready', 'running'].includes(SM.phase)) { label = 'Hidden'; sub = 'The case name is hidden while you practise. It shows when you finish.'; }
@@ -6071,7 +6233,7 @@ function liveHTML() {
     }
   }
   return `<div class="live">
-    <div class="livecube">${cubeSlot('sm')}<p class="cap">Last moves: <code>${esc(SM.moves.slice(-12).join(' ') || '—')}</code></p>${SM.resyncs ? `<p class="cap hint">Auto-corrected ${SM.resyncs} time${SM.resyncs === 1 ? '' : 's'} from the cube's own state (lost Bluetooth messages)</p>` : ''}
+    <div class="livecube">${cubeSlot('sm')}<p class="cap">Last moves: <code>${moveText(SM.moves.slice(-12).join(' ') || '—', frameColours())}</code></p>${SM.resyncs ? `<p class="cap hint">Auto-corrected ${SM.resyncs} time${SM.resyncs === 1 ? '' : 's'} from the cube's own state (lost Bluetooth messages)</p>` : ''}
       <div class="row cubectl">${G.live ? `<button class="ghost small" data-sm="view">Reset view</button>` : ''}${animControl()}</div></div>
     <div class="livecase"><span class="eyebrow">Detected</span><b class="big">${esc(label)}</b><div class="sub">${sub}</div><div class="livedia">${dia}</div></div>
   </div>`;
@@ -6103,7 +6265,7 @@ function practiceHTML() {
   const s = c && stats(c.id);
   let body = '';
   if (SM.phase === 'needSolved') body = `<p class="step">Solve the cube first, then the setup will appear.</p><p class="hint">Or do D4 if it's already solved.</p>`;
-  else if (SM.phase === 'setup') body = `<p class="step">Apply this setup from solved</p><div class="setup"><code>${esc(SM.setup)}</code></div>`;
+  else if (SM.phase === 'setup') body = `<p class="step">Apply this setup from solved</p><div class="setup"><code>${moveText(SM.setup)}</code></div>`;
   else if (SM.phase === 'ready') body = `<p class="step go">Case ready. Go!</p>${SM.hideName ? '' : `<p class="hint">${esc(name)}</p>`}`;
   else if (SM.phase === 'running') body = `<p class="step go">Timing…</p>`;
   else if (SM.phase === 'done') body = `<div class="result ok"><b>${esc(name)}</b><span class="time">${fmtT(SM.result)}</span><code>${fmtAlg(myAlg(c))}</code>
@@ -6744,7 +6906,7 @@ function saveSolves(change) {
 // ---------- Timer tab (smart cube, scramble guidance, splits) ----------
 const TM = {
   phase: 'idle', // idle | needSolved | scrambling | inspect | ready | running | done | mismatch
-  scramble: '', pending: [], startState: null, t0: 0, inspectStart: 0, penaltyInspect: 0,
+  scramble: '', marker: -1, pending: [], startState: null, t0: 0, inspectStart: 0, penaltyInspect: 0,
   states: [], times: [], moves: [], last: null, next: null, raf: 0, inspection: true, lastCall: 0,
 };
 try { TM.inspection = localStorage.getItem('cfop-lab-insp') !== '0'; } catch (e) {}
@@ -6764,6 +6926,7 @@ function newScramble() {
 const toGroups = alg => alg.split(' ').filter(Boolean).map(t => ({ f: t[0], a: t.endsWith('2') ? 2 : t.endsWith("'") ? 3 : 1 }));
 const gName = g => g.f + (g.a === 2 ? '2' : g.a === 3 ? "'" : '');
 function startScramble(fresh) {
+  TM.marker = -1;
   TM.usedGuide = false;
   if (fresh || !TM.scramble) { TM.scramble = TM.next || newScramble(); TM.next = null; }
   TM.pending = toGroups(TM.scramble); TM.done = 0; TM.total = TM.pending.length;
@@ -6809,8 +6972,8 @@ function splitsHTML(s) {
   const parts = [['Cross', a.cross], ['F2L', a.f2l], ['OLL', a.oll], ['PLL', a.pll]].filter(x => x[1] != null);
   const sum = parts.reduce((x, p) => x + p[1], 0) || 1;
   const tps = (k, t) => a.stageMoves?.[k] != null && t ? (a.stageMoves?.[k] / (t / 1000)).toFixed(1) : '–';
-  return `<div class="splitbar" role="img" aria-label="Stage times">${parts.map(([n, t], i) => `<div class="seg${i}" style="flex:${Math.max(t, 1)}"><span>${n}</span></div>`).join('')}</div>
-    <div class="splits">${parts.map(([n, t]) => { const k = n.toLowerCase(); return `<div><span>${n}</span><b>${fmtS(t)}</b><em>${esc(a.stageMoves?.[k] ?? '–')} moves · ${tps(k, t)} tps</em></div>`; }).join('')}</div>
+  return `<div class="splitbar" role="img" aria-label="Stage times">${parts.map(([n, t]) => `<div data-cfop="${stageKey(n)}" style="flex:${Math.max(t, 1)}"><span>${n}</span></div>`).join('')}</div>
+    <div class="splits">${parts.map(([n, t]) => { const k = n.toLowerCase(); return `<div data-cfop="${k}"><span>${n}</span><b>${fmtS(t)}</b><em>${esc(a.stageMoves?.[k] ?? '–')} moves · ${tps(k, t)} tps</em></div>`; }).join('')}</div>
     <dl class="facts">
       <div><dt>F2L pairs</dt><dd>${(a.pairTimes || []).map(fmtS).join(' · ') || '–'}</dd></div>
       <div><dt>Longest F2L pause</dt><dd>${a.pause ? fmtS(a.pause.longest) : '–'}${a.pause && a.pause.count ? ` <span class="muted">(${esc(a.pause.count)} over 0.6s, ${fmtS(a.pause.sum)} total)</span>` : ''}</dd></div>
@@ -6820,17 +6983,40 @@ function splitsHTML(s) {
 }
 function scrambleHTML() {
   if (!TM.scramble) return `<p class="hint">Generating scramble…</p>`;
-  const tracking = ['scrambling'].includes(TM.phase);
-  if (!tracking) return `<div class="scr"><code>${esc(TM.scramble)}</code></div>`;
-  const all = toGroups(TM.scramble);
-  const doneN = TM.done;
-  const fixes = TM.pending.filter(g => g.fix);
-  const rest = TM.pending.filter(g => !g.fix);
-  const doneHTML = all.slice(0, doneN).map(g => `<span class="mv done">${gName(g)}</span>`).join('');
-  const fixHTML = fixes.map(g => `<span class="mv fix">${gName(g)}</span>`).join('');
-  const restHTML = rest.map((g, i) => `<span class="mv ${i === 0 && !fixes.length ? 'cur' : ''}">${gName(g)}</span>`).join('');
-  return `<div class="scr live">${doneHTML}${fixHTML}${restHTML}</div>${fixes.length ? `<p class="hint fixhint">Off track. Do the <b>boxed</b> moves to get back.</p>` : ''}`;
+  const letters = frameColours();
+  if (TM.phase === 'scrambling') return trackerHTML({ all:TM.scramble, pending:TM.pending, done:TM.done }, letters);
+  const colour = moveColours(letters), manual = SM.conn !== 'connected';
+  const moves = TM.scramble.trim().split(/\s+/).map((token, i) => {
+    const attr = colour(token), text = esc(token);
+    if (!manual) return `<span${attr}>${text}</span>`;
+    return `<button type="button" data-mark="${i}"${attr} aria-label="Move ${i+1}, ${text}" aria-pressed="${TM.marker === i}" tabindex="${i === Math.max(TM.marker,0) ? 0 : -1}">${text}</button>`;
+  });
+  return `<div class="scr"${manual ? ' role="group" aria-label="Scramble. Select a move to mark your place."' : ''}><code class="scr-tiles">${moves.join(' ')}</code></div>`;
 }
+// A manual marker is visual only. One tab stop keeps the clock easy to reach.
+document.addEventListener('click', e => {
+  const move = e.target.closest('.scr-tiles [data-mark]');
+  if (!move) return;
+  const index = Number(move.dataset.mark);
+  TM.marker = TM.marker === index ? -1 : index;
+  for (const item of move.parentElement.children) {
+    item.tabIndex = item === move ? 0 : -1;
+    item.setAttribute('aria-pressed', Number(item.dataset.mark) === TM.marker);
+  }
+  if (e.detail) move.blur(); // Space starts the timer after a pointer selection.
+});
+document.addEventListener('keydown', e => {
+  const move = e.target.closest('.scr-tiles [data-mark]');
+  if (!move || e.ctrlKey || e.altKey || e.metaKey) return;
+  const row = move.parentElement;
+  const next = { ArrowLeft:move.previousElementSibling, ArrowRight:move.nextElementSibling,
+    Home:row.firstElementChild, End:row.lastElementChild }[e.key];
+  if (!next) return;
+  e.preventDefault();
+  move.tabIndex = -1;
+  next.tabIndex = 0;
+  next.focus();
+});
 function statusText() {
   switch (TM.phase) {
     case 'idle': return SM.conn === 'connected' ? 'Press New scramble to start.' : TM.inspection
@@ -6875,7 +7061,8 @@ function rbShow(seg) {
   if (!RB || !seg) return;
   const [gi, si] = seg.dataset.rb.split(',').map(Number); if (!RB.G[gi] || !RB.G[gi][1][si]) return;
   let tip = document.getElementById('rb-tip'); if (!tip) { tip = document.createElement('div'); tip.id = 'rb-tip'; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip); }
-  tip.className = 'rb-tip rb' + gi; tip.innerHTML = rbTipHTML(gi, si); tip.hidden = false;
+  tip.className = 'rb-tip';
+  tip.dataset.cfop = stageKey(RB.G[gi][0]); tip.innerHTML = rbTipHTML(gi, si); tip.hidden = false;
   document.querySelectorAll('.rb-s.on').forEach(e => e.classList.remove('on')); seg.classList.add('on');
   const r = seg.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
   const left = Math.min(innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2)), top = r.top - h - 10 >= 8 ? r.top - h - 10 : r.bottom + 10;
@@ -6893,7 +7080,7 @@ function resultBarHTML(s) {
     const G = [['Cross', R.steps.filter(x => x.name === 'Cross')], ['F2L', R.steps.filter(x => x.name.startsWith('Slot'))], ['OLL', R.steps.filter(x => x.name === 'OLL')], ['PLL', R.steps.filter(x => x.name === 'PLL' || x.name === 'Last layer')]].filter(g => g[1].length);
     RB = { G, total: s.t };
     return `<div class="rbar" aria-label="Stage times, recognition and execution. Hover or tap a segment for details.">${G.map(([name, steps], gi) => { const gt = steps.reduce((a, x) => a + x.time, 0);
-      return `<div class="rb-g rb${gi}" style="flex:${Math.max(gt, 1)}"><span class="rb-t">${fmtS(gt)}</span><div class="rb-bar">${steps.map((x, si) => `<div class="rb-s" tabindex="0" data-rb="${gi},${si}" style="flex:${Math.max(x.time, 1)}">${x.recog ? `<i class="rb-r" style="flex:${x.recog}"></i>` : ''}<i class="rb-e" style="flex:${Math.max(x.exec, 1)}"></i></div>`).join('')}</div><span class="rb-n">${name}${s.rs && s.rs[name.toLowerCase()] ? ` · ${s.rs[name.toLowerCase()]} rot` : ''}</span></div>`; }).join('')}</div>
+      return `<div class="rb-g" data-cfop="${stageKey(name)}" style="flex:${Math.max(gt, 1)}"><span class="rb-t">${fmtS(gt)}</span><div class="rb-bar">${steps.map((x, si) => `<div class="rb-s" tabindex="0" role="img" aria-label="${x.name}, ${fmtS(x.time)} seconds${x.recog != null ? `, ${fmtS(x.recog)} recognition` : ''}" data-rb="${gi},${si}" style="flex:${Math.max(x.time, 1)}">${x.recog ? `<i class="rb-r" style="flex:${x.recog}"></i>` : ''}<i class="rb-e" style="flex:${Math.max(x.exec, 1)}"></i></div>`).join('')}</div><span class="rb-n">${name}${s.rs && s.rs[name.toLowerCase()] ? ` · ${s.rs[name.toLowerCase()]} rot` : ''}</span></div>`; }).join('')}</div>
       <p class="hint rb-key"><i class="rb-kr"></i>recognition <i class="rb-ke"></i>execution</p>`;
   }
   return s.a ? `<div class="tm-splitsfb">${splitsHTML(s)}</div>` : '';   // full width: .tm-result-fg centres (and so shrinks) its children
@@ -6903,10 +7090,13 @@ function resultHTML() {
   let R = null; try { R = reconstruct(L); } catch (e) {}
   const turns = R && R.ok ? R.steps.reduce((a, x) => a + x.turns, 0) : L.a && L.a.htm;
   const rec = R && R.ok ? R.steps.slice(1).reduce((a, x) => a + (x.recog || 0), 0) / L.t : null;
+  const time = L.pen === 'DNF' ? 'DNF' : fmtS(solveTime(L)) + (L.pen ? '+' : '');
   return `<div class="tm-result">
-    ${L.manual ? '' : `<div class="tm-result-bg" aria-hidden="true">${cubeSlot('tm')}</div>`}
     <div class="tm-result-fg">
-      <div id="tm-clock" ${clockAccess()} class="clock ${clockText().length > 6 ? 'long' : ''} ${SM.conn === 'connected' ? '' : 'mzone'}">${L.pen === 'DNF' ? 'DNF' : fmtS(solveTime(L)) + (L.pen ? '+' : '')}</div>
+      <div class="tm-result-time">
+        <div id="tm-clock" ${clockAccess()} class="clock ${time.length > 6 ? 'long' : ''} ${SM.conn === 'connected' ? '' : 'mzone'}">${time}</div>
+        ${L.manual ? '' : cubeSlot('tm')}
+      </div>
       ${C && C.solve === L && (C.pb || C.avgs.length) ? `<div class="pbrow">${C.pb ? `<span class="pb">New PB!</span>${C.prev != null ? `<span class="pbprev">previous best ${fmtS(C.prev)}</span>` : ''}` : ''}${C.avgs.map(a => `<span class="pb small">New ${a} PB</span>`).join('')}</div>` : ''}
       <p class="tm-sub">${L.guided ? 'Guided solve · ' : ''}${L.manual ? 'Timed manually' : ''}${turns ? `${(turns / (L.t / 1000)).toFixed(2)} TPS · ${turns} turns` : ''}${L.rot ? ` · ${L.rot.length} rotation${L.rot.length === 1 ? '' : 's'}` : ''}${rec != null ? ` · ${Math.round(rec * 100)}% recognition` : ''}</p>
       ${resultBarHTML(L)}
@@ -6930,8 +7120,11 @@ function timerMainHTML() {
       <div class="tm-abort">${TM.manual ? (TM.phase === 'running' ? `<span class="hint">Tap anywhere or press any key to stop · Esc aborts</span>` : `<button class="ghost small" data-tm="abort">Cancel</button>`) : TM.abortShow ? `<button class="ghost tm-abortbtn" data-tm="abort">Abort ${TM.phase === 'running' ? 'solve' : 'attempt'}</button>` : `<span class="hint">Tap or press Esc for abort</span>`}</div>
     </div>`;
   const showResult = TM.showResult && TM.last && SOLVES.includes(TM.last);
+  // Balance arbitrary scramble lengths without shifting the grid on every turn.
+  const count = TM.scramble ? TM.scramble.trim().split(/\s+/).length : 0;
+  const cols = max => count <= max ? max : Math.ceil(count / Math.ceil(count / max));
   return `
-    <div class="tm-scramble"><div class="tm-sh">
+    <div class="tm-scramble" style="--columns:${cols(12)};--compact:${cols(8)};--small:${cols(6)}"><div class="tm-sh">
       <span class="eyebrow">${showResult ? 'Next scramble' : 'Scramble'}</span>
       <div class="scr-actions">${TM.scramble ? copyBtn(TM.scramble, 'Copy scramble') : ''}
         <button class="ghost small" data-tm="new">${uiIcon('shuffle')} New scramble</button></div>
@@ -6988,7 +7181,7 @@ function sideHTML() {
   for (let i = end - 1; i >= Math.max(0, end - historyPageSize); i--) {
     rows.push({ s: S[i], i: indices[i], ao5: i < 4 ? null : avgOf(S.slice(i - 4, i + 1), 5) });
   }
-  const stat = (k, v) => `<div><span>${k}</span><b>${v == null ? '–' : fmtS(v)}</b></div>`;
+  const stat = (k, v) => `<div data-cfop="${stageKey(k)}"><span>${k}</span><b>${v == null ? '–' : fmtS(v)}</b></div>`;
   const E = TM.sessEdit, cur = curSess();
   const sessRow = E ? `<form class="sess-form" data-sessform="${E}"><input id="sess-name" aria-label="Session name" maxlength="40" value="${esc(TM.sessDraft ?? (E === 'rename' ? cur.name : ''))}" placeholder="Session name" autocomplete="off"><button class="primary small" type="submit">${E === 'new' ? 'Create' : 'Save'}</button><button class="ghost small" type="button" data-sess="cancel">Cancel</button>${E === 'rename' && SESS.list.length > 1 ? `<button class="ghost small danger" type="button" data-sess="delete">${TM.sessDel ? 'Tap again to delete' : 'Delete session'}</button>` : ''}</form>`
     : `<div class="sess-row"><label for="tm-sess" class="sr">Session</label><select id="tm-sess">${SESS.list.map(s => `<option value="${esc(s.id)}" ${s.id === SESS.cur ? 'selected' : ''}>${esc(s.name)} (${s.solves.length})</option>`).join('')}</select></div>
@@ -7417,6 +7610,12 @@ function solverFrame(cross) {
   }
   return best;
 }
+// Use names, not positions. A skipped stage must not shift subsequent colours.
+function stageKey(name) {
+  if (name.startsWith('Slot')) return 'f2l';
+  if (name === 'Last layer') return 'pll';
+  return name.toLowerCase();
+}
 // merge quarter turns into half-turn notation, relabelled into the solver's view
 function notate(ms, map) {
   const out = [];
@@ -7496,7 +7695,7 @@ function solveViewHTML(idx, R) {
     ${s.manual ? manualSummary(s, idx) : `<div class="sv-stats"><div><span>Time</span><b>${s.pen === 'DNF' ? 'DNF' : fmtS(total) + (s.pen ? '+' : '')}</b></div><div><span>TPS</span><b>${tps}</b></div><div><span>Turns</span><b>${htm ?? '–'}</b></div>${s.rot ? `<div><span>Rotations</span><b>${s.rot.length}</b></div>` : ''}
       <div><span>Recognition</span><b>${R && R.ok ? Math.round(R.steps.slice(1).reduce((x, st) => x + (st.recog || 0), 0) / raw * 100) + '%' : '–'}</b></div><div><span>Cross</span><b>${R && R.ok ? chip(R.crossColour) + ' ' + CNAME[R.crossColour] : '–'}</b></div></div>`}
     ${Replay.markup(s, R)}
-    ${s.scr ? `<div class="sv-scr"><span class="eyebrow">Scramble</span><code>${esc(s.scr || '')}</code><div class="row"><button class="ghost small" data-sv="copy">Copy</button><button class="ghost small" data-sv="use">Use this scramble</button></div></div>` : ''}
+    ${s.scr ? `<div class="sv-scr"><span class="eyebrow">Scramble</span><code>${moveText(s.scr, frameColours())}</code><div class="row"><button class="ghost small" data-sv="copy">Copy</button><button class="ghost small" data-sv="use">Use this scramble</button></div></div>` : ''}
     <div class="row pen left"><span>Penalty</span>
       <button class="ghost small" data-sv="p2" aria-pressed="${s.pen === 2000}">+2</button>
       <button class="ghost small" data-sv="dnf" aria-pressed="${s.pen === 'DNF'}">DNF</button>
@@ -7504,7 +7703,7 @@ function solveViewHTML(idx, R) {
   if (s.manual) return head;
   if (!R || !R.ok) return head + `<p class="hint sv-note">${R ? "This solve couldn't be split into steps." : 'Step-by-step analysis is available for solves recorded with this version of the timer. Older solves only kept their summary.'}</p>` + (s.a ? `<div class="tm-card">${splitsHTML(s)}</div>` : '');
   const S = R.steps, sum = S.reduce((x, st) => x + st.time, 0) || 1;
-  const timeline = `<div class="sv-tl" role="img" aria-label="Timeline of recognition and execution per step">${S.map(st => `<div class="sv-tseg" style="flex:${Math.max(st.time, 1)}" title="${st.name}: ${fmtS(st.time)}">
+  const timeline = `<div class="sv-tl" role="img" aria-label="Step times in seconds. ${S.map(st => st.name + ' ' + fmtS(st.time)).join(', ')}">${S.map(st => `<div class="sv-tseg" data-cfop="${stageKey(st.name)}" style="flex:${Math.max(st.time, 1)}" title="${st.name}: ${fmtS(st.time)}">
       ${st.recog ? `<i class="rec" style="flex:${st.recog}"></i>` : ''}<i class="exe" style="flex:${Math.max(st.exec, 1)}"></i><span>${st.name.replace('Slot ', 'S')}</span></div>`).join('')}</div>
     <p class="hint sv-legend"><span><i class="key rec"></i>Recognition (pause before the step)</span><span><i class="key exe"></i>Execution</span></p>`;
   let used = {}; try { used = algUseFromSolve(s); } catch (e) {}
@@ -7517,8 +7716,8 @@ function solveViewHTML(idx, R) {
     return id && findCase(id) ? `<button data-case-open="${esc(id)}" class="tag case-tag">${esc(name)} ${uiIcon('next')}</button>` :
       `<span class="tag">${esc(name)}</span>`;
   }
-  const recon = `<div class="sv-recon">${S.map((st, i) => `<div class="sv-step"><div class="sv-sh"><b>${st.slot ? st.slot.map(chip).join('') + ' ' : ''}${st.name}</b>${playable && st.to > st.from ? `<button class="in-link" data-replay-step="${i}" aria-label="Replay ${st.name}">Replay</button>` : ''}<span class="tnum">${fmtS(st.time)}</span>${caseTag(st)}${st.rots && st.rots.length ? `<span class="tag rot">${st.rots.length} rotation${st.rots.length > 1 ? 's' : ''}: ${st.rots.map(r => esc(r.a)).join(', ')}</span>` : ''}</div>
-      <code>${esc(st.notation.join(' ') || '(no turns)')}</code></div>`).join('')}</div>`;
+  const recon = `<div class="sv-recon">${S.map((st, i) => `<div class="sv-step" data-cfop="${stageKey(st.name)}"><div class="sv-sh"><b>${st.slot ? st.slot.map(chip).join('') + ' ' : ''}${st.name}</b>${playable && st.to > st.from ? `<button class="in-link" data-replay-step="${i}" aria-label="Replay ${st.name}">Replay</button>` : ''}<span class="tnum">${fmtS(st.time)}</span>${caseTag(st)}${st.rots && st.rots.length ? `<span class="tag rot">${st.rots.length} rotation${st.rots.length > 1 ? 's' : ''}: ${st.rots.map(r => esc(r.a)).join(', ')}</span>` : ''}</div>
+      <code>${moveText(st.notation.join(' ') || '(no turns)', frameColours(R.frame.map))}</code></div>`).join('')}</div>`;
   const recSum = S.slice(1).reduce((x, st) => x + (st.recog || 0), 0), exeSum = S.reduce((x, st) => x + st.exec, 0);
   const row = (label, f, totalCell) => `<tr><th scope="row">${label}</th>${S.map(f).join('')}<td class="tot">${totalCell}</td></tr>`;
   const table = `<div class="sv-tablewrap"><table class="sv-table"><thead><tr><th></th>${S.map(st => `<th scope="col">${st.slot ? st.slot.map(chip).join('') + '<br>' : ''}${st.name}${caseOf(st) ? `<br><small>${esc(caseOf(st))}</small>` : ''}</th>`).join('')}<th scope="col">Total</th></tr></thead><tbody>
@@ -8086,7 +8285,7 @@ function guideLL(st, h = GD.hold || 0) {
       const alg = myAlg(c), full = [u, alg].filter(Boolean).join(' '), fo = faceOnly(full);
       if (step.ok(Cube.apply(Cube.clone(disp), fo))) {
         const toks = full.split(' ').filter(Boolean), pre = toks.map((_, k) => faceOnly(toks.slice(0, k + 1).join(' ')).split(' ').filter(Boolean).length);
-        return { stage: d.stage, c, alg, moves: fo.split(' ').filter(Boolean).map(m => yBack(h, m)), toks, pre, pre0: u, look: 1, what: step.what };
+        return { stage: d.stage, c, alg, moves: fo.split(' ').filter(Boolean).map(m => yBack(h, m)), toks, tokenHold: h, pre, pre0: u, look: 1, what: step.what };
       }
     }
   }
@@ -8098,7 +8297,7 @@ function guideLL(st, h = GD.hold || 0) {
       if (d.stage === 'oll' ? topDone(after) : Detect.isSolved(after)) {
         const toks = full.split(' ').filter(Boolean), pre = toks.map((_, k) => faceOnly(toks.slice(0, k + 1).join(' ')).split(' ').filter(Boolean).length);
         const two = GD.ll2 ? { look: 2, what: d.stage === 'oll' ? 'orient the corners' : 'solve the edges' } : {};
-        return { stage: d.stage, c: d.case, alg, moves: fo.split(' ').filter(Boolean).map(m => yBack(h, m)), toks, pre, pre0: u, post: v, ...two };
+        return { stage: d.stage, c: d.case, alg, moves: fo.split(' ').filter(Boolean).map(m => yBack(h, m)), toks, tokenHold: h, pre, pre0: u, post: v, ...two };
       }
     }
   }
@@ -8132,11 +8331,14 @@ function guidePanelHTML() {
   const STAGE = { cross: 'Cross', f2l: 'F2L', oll: 'OLL', pll: 'PLL', auf: 'Last turn', done: 'Solved', lost: 'Last layer', invalid: 'Guide', stuck: 'Guide' };
   let head = '', seq = '', note = '';
   const doneN = GD.tr ? GD.tr.done : 0;
-  const tok = (t, i, done, cur) => `<span class="mv ${done ? 'done' : cur ? 'cur' : ''}">${esc(t)}</span>`;
+  const tok = (t, done, cur) => `<span class="mv ${done ? 'done' : cur ? 'cur' : ''}"${cur ? ' aria-current="step"' : ''}${colour(t)}>${esc(t)}</span>`;
   // which way the moves are named: how you're holding it now (gyro), or the planned hold if we can't tell
   const gh = gyroHold(), live = !!(gh && gh.h != null);
   let frame = p.hold != null ? p.hold : GD.hold, rot = p.rot;
   if (live && (p.stage === 'cross' || p.stage === 'f2l')) { frame = GD.hold; const need = p.stage === 'f2l' ? (p.hold - GD.hold + 4) % 4 : 0; rot = need && doneN === 0 ? ROT_TOK[need] : ''; }
+  // A last-layer algorithm keeps the grip in which it was written, even if the gyro sees a regrip.
+  const letters = Object.fromEntries(Object.entries(LET).map(([face, letter]) => [yName(p.tokenHold ?? frame, face), letter]));
+  const colour = moveColours(letters);
   const shownNow = p.moves && (p.stage === 'cross' || p.stage === 'f2l') ? p.moves.map(m => yName(frame, m)) : null;
   if (gh && !gh.whiteDown) note = 'Hold the cube with white on the bottom.';
   if (p.stage === 'cross') { head = `${p.moves.length ? `${p.moves.length} move${p.moves.length === 1 ? '' : 's'}` : 'Done'} · white on the bottom${frame ? '' : ', green in front'}`; }
@@ -8152,14 +8354,14 @@ function guidePanelHTML() {
   if (p.stage === 'auf') head = 'Just turn the top layer';
   if (p.stage === 'done') head = 'Solved';
   if (['lost', 'invalid', 'stuck'].includes(p.stage)) head = "Can't plan from this position";
-  if (p.toks) { let cur = -1; seq = p.toks.map((t, j) => { const d = (GD.tr && !GD.tr.pending.length) || p.pre[j] <= doneN && (j === 0 || p.pre[j] > p.pre[j - 1] || p.pre[j] < doneN); if (!d && cur < 0) cur = j; return tok(t, j, d, j === cur); }).join(''); }
+  if (p.toks) { let cur = -1; seq = p.toks.map((t, j) => { const d = (GD.tr && !GD.tr.pending.length) || p.pre[j] <= doneN && (j === 0 || p.pre[j] > p.pre[j - 1] || p.pre[j] < doneN); if (!d && cur < 0) cur = j; return tok(t, d, j === cur); }).join(''); }
   else if (p.moves && p.moves.length) {
     // with a rotation pending (no gyro), name the moves for after the rotation; with the gyro, for how you hold it now
     const shown = live ? (shownNow || p.shown || p.moves) : (rot ? p.moves.map(m => yName(p.hold, m)) : shownNow || p.shown || p.moves);
     seq = (rot ? `<span class="mv rot ${doneN > 0 ? 'done' : 'cur'}">${esc(rot)}</span>` : '')
-      + toGroups(shown.join(' ')).map((g, i) => tok(gName(g), i, i < doneN, i === doneN && !(rot && doneN === 0))).join('');
+      + toGroups(shown.join(' ')).map((g, i) => tok(gName(g), i < doneN, i === doneN && !(rot && doneN === 0))).join('');
   }
-  return `<div class="guide${GD.busy ? ' busy' : ''}" aria-live="polite"><p class="gd-h"><span class="gd-stage">${STAGE[p.stage] || 'Guide'}</span> ${head}</p>${seq ? `<div class="scr live gd-seq">${seq}</div>` : ''}${note ? `<p class="hint gd-note">${note}</p>` : ''}</div>`;
+  return `<div class="guide${GD.busy ? ' busy' : ''}" aria-live="polite"><p class="gd-h"><span class="gd-stage" data-cfop="${p.stage}">${STAGE[p.stage] || 'Guide'}</span> ${head}</p>${seq ? `<div class="scr live gd-seq">${seq}</div>` : ''}${note ? `<p class="hint gd-note">${note}</p>` : ''}</div>`;
 }
 function guidePaint() { const el = document.querySelector('.guide'); if (el) el.outerHTML = guidePanelHTML() || '<div class="guide" hidden></div>'; else if (guideOn() && GD.used && typeof timerUpdate === 'function' && timerActive()) timerUpdate(); }
 document.addEventListener('change', e => {
@@ -8311,9 +8513,22 @@ function trackSeq(tr, m) {
   if (k >= 0) { p[k].a = (p[k].a - a + 4) % 4; if (!p[k].a) { const fx = p[k].fix; p.splice(k, 1); if (!fx) tr.done++; } }
   else p.unshift({ f, a: (4 - a) % 4, fix: true });
 }
-function trackerHTML(tr) {
-  const all = toGroups(tr.all), fixes = tr.pending.filter(g => g.fix), rest = tr.pending.filter(g => !g.fix);
-  return `<div class="scr live">${all.slice(0, tr.done).map(g => `<span class="mv done">${gName(g)}</span>`).join('')}${fixes.map(g => `<span class="mv fix">${gName(g)}</span>`).join('')}${rest.map((g, i) => `<span class="mv ${i === 0 && !fixes.length ? 'cur' : ''}">${gName(g)}</span>`).join('')}</div>${fixes.length ? `<p class="hint fixhint">Off track. Do the <b>boxed</b> moves to get back.</p>` : ''}`;
+function correctionHint(count) {
+  if (!count) return '';
+  return `<p class="hint fixhint">Off track. Do the ${count === 1 ? 'move in the <b>dashed box</b>' : 'moves in <b>dashed boxes</b>'} to get back.</p>`;
+}
+function trackerHTML(tr, letters = LET) {
+  const colour = moveColours(letters);
+  const tile = (g, state) => `<span class="mv ${state}"${state === 'cur' ? ' aria-current="step"' : ''}${colour(g.f)}>${esc(gName(g))}</span>`;
+  const fixes = tr.pending.filter(g => g.fix), rest = tr.pending.filter(g => !g.fix);
+  const original = toGroups(tr.all), past = original.slice(0, tr.done);
+  // Opposite turns commute. If the second was done first, mark that face
+  // complete instead of showing the still-pending face twice.
+  if (past.length && rest[0] && past.at(-1).f === rest[0].f && original[tr.done]?.f === OPP[rest[0].f]) {
+    past[past.length - 1] = original[tr.done];
+  }
+  const upcoming = rest.map((g, i) => tile(g, i === 0 && !fixes.length ? 'cur' : ''));
+  return `<div class="scr live">${past.map(g => tile(g, 'done')).join('')}${fixes.map(g => tile(g, 'fix')).join('')}${upcoming.join('')}</div>${correctionHint(fixes.length)}`;
 }
 
 // ---- live alg tracking while you execute the case: every option is followed from every holding angle,
@@ -8349,13 +8564,20 @@ function cmLiveHTML() {
   // an alg token is done once its face turns are done (a rotation once the turn after it is done)
   const isDone = j => complete || (k.pre[j] <= done && (k.pre[j] > (j ? k.pre[j - 1] : 0) ? true : k.pre[j] < done));
   let cur = -1;
-  const toks = k.toks.map((t, j) => { const d = isDone(j); if (!d && cur < 0) cur = j; return `<span class="mv ${d ? 'done' : j === cur && !fixes.length ? 'cur' : ''}${ROT_RE.test(t) ? ' rot' : ''}">${esc(t)}</span>`; });
+  const colours = frameColours(k.map), colour = moveColours(colours);
+  const toks = k.toks.map((t, j) => {
+    const d = isDone(j);
+    if (!d && cur < 0) cur = j;
+    const active = j === cur && !fixes.length;
+    return `<span class="mv ${d ? 'done' : active ? 'cur' : ''}${ROT_RE.test(t) ? ' rot' : ''}"${active ? ' aria-current="step"' : ''}${colour(t)}>${esc(t)}</span>`;
+  });
   // name the fix-up turns the way the cube is held at this point of the alg
   const frame = faceOnlyFrame(k.toks.slice(0, Math.max(0, cur < 0 ? k.toks.length : cur)).join(' ')), back = {}; for (const [pos, f] of Object.entries(frame)) back[f] = pos;
-  const fixHTML = fixes.map(g => `<span class="mv fix">${gName({ ...g, f: back[g.f] || g.f })}</span>`).join('');
+  const fixColour = moveColours(colours);
+  const fixHTML = fixes.map(g => `<span class="mv fix"${fixColour(g.f)}>${esc(gName({ ...g, f: back[g.f] || g.f }))}</span>`).join('');
   const nOpts = optionsFor(CM.c).length;
   return `<p class="hint lt-h">${k.started ? `Following ${nOpts > 1 ? `option ${k.i + 1}` : 'the algorithm'}${k.i === optionsFor(CM.c).indexOf(myAlg(CM.c)) ? ' (your alg)' : ''}` : `Your alg${nOpts > 1 ? ' (any option is recognised)' : ''}`}</p>
-    <div class="scr live">${fixes.length ? (() => { const at = cur < 0 ? toks.length : cur; return toks.slice(0, at).join('') + fixHTML + toks.slice(at).join(''); })() : toks.join('')}</div>${fixes.length ? `<p class="hint fixhint">Off track. Do the <b>boxed</b> ${fixes.length > 1 ? 'moves' : 'move'} to get back.</p>` : ''}`;
+    <div class="scr live">${fixes.length ? (() => { const at = cur < 0 ? toks.length : cur; return toks.slice(0, at).join('') + fixHTML + toks.slice(at).join(''); })() : toks.join('')}</div>${correctionHint(fixes.length)}`;
 }
 function cmReady(top, now) {
   CM.phase = 'ready'; CM.top = top; cmLiveStart();
@@ -8402,7 +8624,7 @@ function cmPracticeHTML() {
   if (CM.phase === 'offline') body = '<a class="practice-link" href="#smart" data-cm="close">Connect a cube to practise</a>';
   else if (CM.phase === 'needSolved') {
     const d = Detect.detect(SM.st), fix = d.stage === 'auf' ? ['U', "U'", 'U2', 'D', "D'", 'D2', 'R', "R'", 'R2', 'L', "L'", 'L2', 'F', "F'", 'F2', 'B', "B'", 'B2'].find(m => Detect.isSolved(Cube.apply(Cube.clone(SM.st), m))) : null;
-    body = k === 'eo' ? `<p class="step">Solve the first two layers and orient the top edges</p><p class="hint">Edge setups start from a yellow cross on top; the corners can be anything. Or do D4 if the cube is solved.</p>` : k === 'f2l' ? `<p class="step">Solve the first two layers</p><p class="hint">F2L setups start from the cross and all four pairs solved. Or do D4 if the cube is solved.</p>` : fix ? `<p class="step">Finish with one turn</p><p class="hint">Turn <code>${fix}</code> to solve the cube, and the next setup appears.</p>`
+    body = k === 'eo' ? `<p class="step">Solve the first two layers and orient the top edges</p><p class="hint">Edge setups start from a yellow cross on top; the corners can be anything. Or do D4 if the cube is solved.</p>` : k === 'f2l' ? `<p class="step">Solve the first two layers</p><p class="hint">F2L setups start from the cross and all four pairs solved. Or do D4 if the cube is solved.</p>` : fix ? `<p class="step">Finish with one turn</p><p class="hint">Turn <code>${moveText(fix, frameColours())}</code> to solve the cube, and the next setup appears.</p>`
       : `<p class="step">Solve the cube first</p><p class="hint">Or do D4 if it's already solved.</p>`;
   }
   else if (CM.phase === 'setup') body = `<p class="step">Set up the case</p>${trackerHTML(CM.tr)}<p class="hint">Hold <b>yellow on top</b> and <b>green facing you</b>, starting from solved.</p>`;
@@ -8413,7 +8635,7 @@ function cmPracticeHTML() {
     return `<p class="rotnote">${r.rot} rotation${r.rot === 1 ? '' : 's'}${r.rot ? ` (${r.rotList.join(', ')})` : ''}${exp == null ? '' : extra > 0 ? ` · ${extra} more than the alg needs${exp ? ` (it has ${exp})` : ''}` : exp && r.rot === exp ? ' · same as the alg' : ''}</p>`; })();
   const res = r ? `<div class="result ${r.ok ? 'ok' : 'bad'}"><b>${r.ok ? fmtT(r.ms) : 'Not solved'}</b>${rotNote}
       ${r.det && r.det.alg ? `<p>You used ${r.det.exact ? '' : 'something close to '}<b>option ${optionsFor(c).indexOf(r.det.alg) + 1}</b>${r.det.alg === myAlg(c) ? ' (your alg)' : ''}.</p>`
-      : r.det ? `<p>That's not one of the listed algorithms. As the cube saw it: <code>${esc(r.det.user)}</code></p><button class="ghost small" data-cm="addalg">Add it as an option</button>` : ''}
+      : r.det ? `<p>That's not one of the listed algorithms. As the cube saw it: <code>${moveText(r.det.user, frameColours(r.det.map))}</code></p><button class="ghost small" data-cm="addalg">Add it as an option</button>` : ''}
     </div>` : '';
   return res + body;
 }
@@ -10669,7 +10891,11 @@ const Walkthrough = (() => {
     const play = $('[data-w="play"]', box);
     play.innerHTML = uiIcon(p.playing ? 'pause' : 'play') + (p.playing ? 'Pause' : end ? 'Replay' : 'Play');
     $('.walk-step', box).textContent = end ? 'Complete' : `Move ${i + 1} of ${tokens.length}`;
-    $('.walk-move', box).textContent = end ? '✓' : tokens[i];
+    const active = $('.walk-move', box);
+    active.textContent = end ? '✓' : tokens[i];
+    const sticker = p.buttons[i]?.dataset.sticker;
+    if (sticker) active.dataset.sticker = sticker;
+    else delete active.dataset.sticker;
     p.buttons.forEach((button, j) => {
       button.classList.toggle('done', j < i);
       if (j === i) button.setAttribute('aria-current', 'step');
@@ -10725,6 +10951,7 @@ const Walkthrough = (() => {
     catch (error) { toast('These moves could not be displayed.'); return; }
     const plan=FingerTricks.plan(Cube.parse(alg));
     const hands=!!plan && showHands;
+    const colour = moveColours();
     const speed=scene?.speed.value || '1';
     destroy();
     box.hidden = false;
@@ -10757,7 +10984,7 @@ const Walkthrough = (() => {
         <div class="walk-progress" aria-live="polite"><span class="walk-step"></span><strong class="walk-move"></strong></div>
         <div class="walk-cue" role="status"><strong></strong><p></p></div>
         <div class="walk-line" role="group" aria-label="Jump to a move">${data.tokens.map((token, i) =>
-          `<button data-step="${i}" aria-label="Move ${i+1}, ${esc(token)}">${esc(token)}</button>`).join('')}</div>
+          `<button data-step="${i}"${colour(token)} aria-label="Move ${i+1}, ${esc(token)}">${esc(token)}</button>`).join('')}</div>
         <div class="walk-controls">
           ${control('back','step','Previous move')}<button data-w="play" class="primary"></button>${control('next','step','Next move')}
           ${control('loop','loop','Repeat this move')}
@@ -10921,8 +11148,12 @@ function eoCardsHTML() {
 const FAQ = [
   { group: 'Library', icon: 'library', items: [
     { id: 'findcase', q: 'How do I find a case quickly?', a: `
-      <p>Open <a href="#pll">Library</a> and choose PLL, OLL or F2L. Type in Search cases, or press <kbd>/</kbd> to jump to it. Try <b>T perm</b>, <b>Sune</b>, <b>23</b> or a sequence such as <code>R U R'</code>. All listed algorithms are included. Use <code>R</code> for a right turn and <code>r</code> or <code>Rw</code> for a wide turn.</p>
+      <p>Open <a href="#pll">Library</a> and choose PLL, OLL or F2L. Type in Search cases, or press <kbd>/</kbd> to jump to it. Try <b>T perm</b>, <b>Sune</b>, <b>23</b> or a sequence such as <code>${moveText("R U R'")}</code>. All listed algorithms are included. Use <code>${moveText('R')}</code> for a right turn and <code>${moveText('r')}</code> or <code>${moveText('Rw')}</code> for a wide turn.</p>
       <p>Press Enter to open a single match. Escape clears your search. If something is missing, check your group and status filters.</p>` },
+    { id: 'colours', q: 'What do the move colours mean?', a: `
+      <p>Each letter names the face to turn. Its colour follows the centre on that face before the move. The colours change with your grip, including after rotations, wide turns and slices. Rotations and slices use neutral text.</p>
+      <p>For a Timer scramble, hold white up and green in front. In the Library, start with yellow up and green in front. For example, a right turn looks like <code>${moveText('R', frameColours())}</code> in a scramble and <code>${moveText('R')}</code> in a Library algorithm. In both grips, R means right.</p>
+      <p>The active move has an underline and a solid box. A dashed box shows a correction. For the labels and dots on the cube itself, see <a href="#help" data-faq="diagrams">How do I read the case diagrams?</a></p>` },
     { id: 'watch', q: 'Can I watch an algorithm without a smart cube?', a: `
       <p>Open a case and select <b>View moves</b> for an algorithm. Start with yellow up and green facing you. The highlighted move is next. Press Play, step through the moves, or select a move to jump to its starting position. You can also drag the cube or use the arrow keys.</p>
       <p><b>Compare</b> shows face turns, rotations and recorded times for the options. The mean covers up to five recent times. Viewing moves never changes your records.</p>` },
@@ -11016,9 +11247,9 @@ const FAQ = [
       <p>The cube reports its exact state. As soon as your first two layers are solved, the app works out the OLL or PLL case, at any angle and with any colour on top. On the OLL and PLL tabs, the matching card lights up and scrolls into view.</p>` },
     { id: 'casepage', q: 'How do I practise a case on the smart cube?', a: `
       <ol><li>Open the case's page from the F2L, OLL or PLL list.</li>
-      <li>Start from solved. Hold <b>yellow on top and green facing you</b>, then do the setup moves. Each move lights up as you do it. If you go off track, do the boxed moves to get back.</li>
+      <li>Start from solved. Hold <b>yellow on top and green facing you</b>, then do the setup moves. Each move lights up as you do it. If you go off track, follow the moves in dashed boxes to get back.</li>
       <li>When it says "Go!", do any algorithm. The timer starts on your first turn, and turning the top layer before you start doesn't count.</li>
-      <li>While you turn, your algorithm lights up move by move. If you start a different listed option, or hold the cube at another angle, it switches to follow that one. A wrong turn shows a boxed move to undo it, named the way you're holding the cube at that point. Take as long as you need; pausing doesn't end the attempt. <b>Start over</b> resets it, and turning back to the starting case restarts it too.</li>
+      <li>While you turn, your algorithm lights up move by move. If you start a different listed option, or hold the cube at another angle, it switches to follow that one. A dashed box shows how to undo a wrong turn with your current grip. You can pause as long as you need. <b>Start over</b> resets it, and turning back to the starting case restarts it too.</li>
       <li>The page shows your time, which listed algorithm you used and, with a gyro cube, how many times you rotated the cube. If that's more than the algorithm needs, it says so. Each option also shows how many rotations it has.</li></ol>
       <p>For F2L, setups only need the first two layers solved, so you can keep going without solving the top layer between attempts.</p>` },
     { id: 'practice', q: 'How does random practice work?', a: `
@@ -11027,7 +11258,7 @@ const FAQ = [
   ] },
   { group: 'Timer', icon: 'timer', items: [
     { id: 'timer', q: 'How does a timed solve work?', a: `
-      <ol><li><b>Scramble.</b> Hold white on top and green facing you, the official way to apply a scramble. Each move lights up as you do it. If you turn the wrong face, the fix appears in a dashed box.</li>
+      <ol><li><b>Scramble.</b> Hold white on top and green facing you, the official way to apply a scramble. With a regular cube, tap a move to mark your place and tap it again to clear the mark. With a smart cube, the next move is underlined automatically. If you turn the wrong face, the fix appears in a dashed box.</li>
       <li><b>Inspection.</b> A 15-second countdown starts when the scramble is done, with warnings at 8 and 12 seconds. Starting after 15 seconds adds +2, and after 17 is a DNF. You can switch inspection off.</li>
       <li><b>Solve.</b> The timer starts on your first turn and stops when the cube is solved. Your result shows straight away with a stage bar and an Analysis button, and stays until you start the next scramble.</li></ol>
       <p>For manual timing, scramble the cube. If inspection is on, tap the time or press <b>Space</b> to start the 15 seconds. Hold the time or <b>Space</b> until you see <b>Let go to start</b>, then release. Tap or press a key to stop. Manual times count towards Solo statistics. Step breakdowns need a smart cube.</p>
@@ -11771,7 +12002,7 @@ const Insights = (() => {
     return `<section class="in-box">${heading('Stage breakdown')}
       <p>Compare your typical time with your fastest quarter of solves. Select a stage to see its trend.</p>
       <div class="stage-labels"><span>Stage</span><span>Median</span><span>Gap</span></div>
-      <div class="in-stages">${available.map(a => `<button data-in-stage="${a.key}" title="Show ${a.name} trend">
+      <div class="in-stages">${available.map(a => `<button data-in-stage="${a.key}" data-cfop="${a.key}" title="Show ${a.name} trend">
         <span>${a.name} <small>×${a.n}</small></span><i><i style="width:${a.mid / max * 100}%"></i></i>
         <b>${fmtS(a.mid)}</b><span>${a.gap == null ? '–' : fmtS(a.gap)}</span></button>`).join('')}</div>
       <p class="in-tip">${note}</p></section>`;
@@ -11890,7 +12121,7 @@ const Replay = (() => {
   const position = r => `${CNAME[r.crossColour]} down · ${CNAME[PHYS[Cube.at(r.frame.st, FACE_N.F, FACE_N.F).c]]} front`;
   function markup(s, r) {
     if (!available(s, r)) return !s.manual && s.mv ? '<p>3D replay needs a complete recording that ends solved.</p>' : '';
-    const n = r.moves.length;
+    const n = r.moves.length, colour = moveColours(frameColours(r.frame.map));
     return `<section class="rp" aria-label="3D solve replay">
       <div class="rp-stage">
         <canvas aria-label="3D cube. Drag to rotate or use the arrow keys." role="img" tabindex="0"></canvas>
@@ -11900,10 +12131,10 @@ const Replay = (() => {
       <div class="rp-desk">
         <div class="in-head"><h3>3D replay</h3><span class="rp-time"></span></div>
         <div class="rp-steps" role="group" aria-label="Jump to stage">${r.steps.map((st, i) =>
-          `<button data-rp-step="${i}" ${st.from === st.to ? 'disabled' : ''}>${stepName(st)}</button>`).join('')}</div>
+          `<button data-rp-step="${i}" data-cfop="${stageKey(st.name)}" ${st.from === st.to ? 'disabled' : ''}>${stepName(st)}</button>`).join('')}</div>
         <div class="rp-track" aria-label="Recorded turns">${r.moves.map((m, i) => {
           const name = r.frame.map[m[0]] + m.slice(1);
-          return `<button data-rp-move="${i+1}" aria-label="Move ${i+1}, ${name}">${name}</button>`;
+          return `<button data-rp-move="${i+1}"${colour(name)} aria-label="Move ${i+1}, ${name}">${name}</button>`;
         }).join('')}</div>
         <input aria-label="Replay position" type="range" min="0" max="${n}" value="0">
         <div class="rp-controls">${control('start','Rewind')}${control('back','Previous move')}${control('play','Play')}${control('next','Next move')}
@@ -12081,7 +12312,7 @@ const Replay = (() => {
     const st = p.r.steps[p.k];
     seek(p, st.from);
     panel(p, 'compare', stepName(st) + ' · from the same position',
-      `<p>Your solution · ${st.turns} turns</p><code>${esc(st.notation.join(' '))}</code><div role="status">Finding the next step…</div>`);
+      `<p>Your solution · ${st.turns} turns</p><code>${moveText(st.notation.join(' '), frameColours(p.r.frame.map))}</code><div role="status">Finding the next step…</div>`);
     const v = p.version, result = p.extra.querySelector('[role=status]');
     try {
       // Guide expects z2 away from its planning frame. Adapt to this solve's
@@ -12092,7 +12323,7 @@ const Replay = (() => {
       if (plan.stage === 'll') plan = guideLL(start, 0);
       if (!plan.moves?.length) throw new Error('No next step');
       const name = plan.slot ? 'next pair, ' + plan.slot : plan.what || plan.stage.toUpperCase();
-      result.innerHTML = `<p>Guide · ${esc(name)} · ${plan.moves.length} turns</p><code>${esc(plan.moves.join(' '))}</code>
+      result.innerHTML = `<p>Guide · ${esc(name)} · ${plan.moves.length} turns</p><code>${moveText(plan.moves.join(' '), frameColours(p.r.frame.map))}</code>
         <p>Both lines use face turns. The Guide can choose a different pair or a shorter substep.</p>`;
     } catch {
       if (active === p && p.version === v) result.textContent = 'No Guide suggestion for this position.';
@@ -12131,7 +12362,7 @@ const Replay = (() => {
       k === 0 ? 'Complete the ' + CNAME[p.r.crossColour] + ' cross.' :
       step.name === 'OLL' ? 'Orient the last layer.' : 'Finish the solve.';
     panel(p, 'retry', 'Retry ' + stepName(step), `<p>Start solved, white on top and green in front. Apply this setup, then hold the cube as shown above.</p>
-      <code class="rp-setup">${esc(setup)}</code><p>${task} Practice stays out of your session.</p>
+      <code class="rp-setup">${moveText(setup, frameColours())}</code><p>${task} Practice stays out of your session.</p>
       <div class="in-head"><b role="status"></b><button class="ghost small" data-rp="manual">Start manually</button></div>`);
     const ready = SM.conn === 'connected' && !SM.sync && Detect.toFacelets(SM.st) === target;
     p.practice = { target, test: goal(p, k), phase: ready ? 'ready' : 'setup', moved: false };
@@ -12649,7 +12880,7 @@ const Drills = (() => {
       'Ten short drills to practise recognition, pair insertions and the cross. Your results guide future reviews.';
     const queue = plan.queue.map((q,i) => {
       const done = plan.done[i];
-      return `<div class="dr-row ${i === n ? 'dr-up' : ''}"><span>${done ? done.ok ? '✓' : '×' : i+1}</span>
+      return `<div data-cfop="${category(q.id).toLowerCase()}" class="dr-row ${i === n ? 'dr-up' : ''}"><span>${done ? done.ok ? '✓' : '×' : i+1}</span>
         <div><b>${done ? esc(q.id === 'Cross' ? 'Cross' : caseName(findCase(q.id))) : category(q.id)} · ${tasks[q.mode]}</b>
         ${done || i === n ? `<p>${done ? (done.ok ? 'Correct' : 'Missed') + (done.ms != null ? ' · ' + fmtS(done.ms) + 's' : '') : esc(q.reason)}</p>` : ''}</div>
         ${done && q.id !== 'Cross' ? `<button class="in-link" data-case-open="${esc(q.id)}">Review</button>` : i === n ? '<small>Up next</small>' : ''}</div>`;
@@ -12660,8 +12891,8 @@ const Drills = (() => {
         <div class="dr-actions">${finished ? '<a class="primary" href="#insights">View Insights</a>' : action('daily', n ? 'Resume practice' : 'Start practice','primary')}
         ${finished ? '<button class="ghost" data-trm="f2l">More drills</button>' : `<span>Next · ${category(next.id)} ${tasks[next.mode].toLowerCase()}</span>`}</div>
       </div>
-      <div class="dr-steps" aria-label="${n} of ${total} drills complete">${plan.queue.map((_, i) =>
-        `<span class="${i < n ? 'complete' : i === n ? 'current' : ''}">${i < n ? '✓' : i + 1}</span>`).join('')}</div>
+      <div class="dr-steps" aria-label="${n} of ${total} drills complete">${plan.queue.map((q, i) =>
+        `<span data-cfop="${category(q.id).toLowerCase()}" class="${i < n ? 'complete' : i === n ? 'current' : ''}">${i < n ? '✓' : i + 1}</span>`).join('')}</div>
     </section>
     <section class="dr-box dr-plan"><div class="in-head"><h3>${finished ? 'Your results' : 'Practice plan'}</h3><span>${groups.map(g => plan.queue.filter(q => category(q.id) === g).length + ' ' + g).join(' · ')}</span></div>${queue}</section></div>`;
   }
@@ -12791,7 +13022,7 @@ const Drills = (() => {
       if (Detect.toFacelets(SM.st) === d.targetKey) { d.phase = 'ready'; refresh(); }
       else if (d.tracker) {
         if (!d.tracker.pending.length || Detect.isSolved(SM.st)) { align(d); refresh(); }
-        else if ($('#dr-setup')) $('#dr-setup').innerHTML = trackerHTML(d.tracker);
+        else if ($('#dr-setup')) $('#dr-setup').innerHTML = trackerHTML(d.tracker, frameColours(d.frame.map));
       }
       return;
     }
@@ -12931,6 +13162,7 @@ const Drills = (() => {
     const graded = d.saved;
     const name = d.cross ? 'Cross solution' : caseName(d.c);
     const status = graded ? (graded.ok ? '✓ Correct' : '× Review again') : d.mode === 'recall' ? 'Answer' : 'Check your attempt';
+    const letters = frameColours(d.frame.map);
     const used = d.answer || d.moves.join(' ');
     const next = d.daily ? d.step === 9 ? 'See results' : 'Next drill' : d.cross ? 'New cross' : 'Next pair';
     const steady = d.mode === 'steady';
@@ -12943,9 +13175,9 @@ const Drills = (() => {
       ${d.comment ? `<p>${esc(d.comment)}</p>` : ''}
       ${d.rot?.list.length && steady ? '<p>The gyro recorded a whole-cube rotation. Try the fixed-grip solution below.</p>' : ''}
       ${score}${d.split != null ? `<p>${splitText(d)}</p>` : ''}
-      ${used ? `<p>Your moves</p><code>${esc(used)}</code>` : ''}
-      <div class="dr-solution"><p>${d.cross ? 'Optimal cross' : d.kind === 'f2l' ? 'Without rotations' : 'Face turns'}</p><code>${esc(d.solution)}</code>
-        ${d.follow ? `<p>${d.nextCase ? esc(caseName(d.nextCase)) + ' · ' + SLOT_NAMES[d.nextSlot] : 'One possible pair'}</p><code>${esc(d.follow)}</code>` : ''}</div>
+      ${used ? `<p>Your moves</p><code>${moveText(used, letters)}</code>` : ''}
+      <div class="dr-solution"><p>${d.cross ? 'Optimal cross' : d.kind === 'f2l' ? 'Without rotations' : 'Face turns'}</p><code>${moveText(d.solution, letters)}</code>
+        ${d.follow ? `<p>${d.nextCase ? esc(caseName(d.nextCase)) + ' · ' + SLOT_NAMES[d.nextSlot] : 'One possible pair'}</p><code>${moveText(d.follow, letters)}</code>` : ''}</div>
       ${graded ? timings(d) : `<p>${question}</p>`}
       <div class="dr-actions">${graded ? action('next',next,'primary') + (d.daily ? '' : action('repeat','Repeat')) :
         action('yes','✓ Got it','primary') + action('no','× Missed')}
@@ -12969,7 +13201,7 @@ const Drills = (() => {
         </form><div class="dr-actions">${action('solution','Show solution','in-link')}${action('next','New scramble','in-link')}</div>`;
     else {
       const setup = d.phase === 'ready' ? '' : `<div class="dr-solution"><p>${d.tracker ? 'Setup from your cube' : 'Setup from solved'}</p>
-        <div id="dr-setup">${d.tracker ? trackerHTML(d.tracker) : `<code>${esc(d.setup)}</code>`}</div></div>`;
+        <div id="dr-setup">${d.tracker ? trackerHTML(d.tracker, frameColours(d.frame.map)) : `<code>${moveText(d.setup, frameColours(d.frame.map))}</code>`}</div></div>`;
       const tip = d.phase === 'ready' ? 'Ready · turn to start' : d.connected ?
         d.tracker ? 'Follow the setup. Timing starts on your first turn after setup.' : 'Return your cube to solved for automatic timing.' :
         'Start from the position shown.';

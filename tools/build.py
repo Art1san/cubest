@@ -44,7 +44,8 @@ def main():
     mesh = (SRC / 'vendor/hand.bin').read_bytes()
     scripts = scripts.replace('/*HAND_MESH*/', base64.b64encode(mesh).decode('ascii'))
     template = read(SRC / 'template.html').replace('/*BUILD*/', version)
-    template = template.replace('/*UI*/', read(SRC / 'ui.css') + '\n' + read(SRC / 'analysis.css') + '\n' + read(SRC / 'training.css'))
+    styles = ['ui.css', 'analysis.css', 'training.css', 'colours.css']
+    template = template.replace('/*UI*/', '\n'.join(read(SRC / name) for name in styles))
     body = template.replace(
         '<script>\n/*SCRIPTS*/\n</script>',
         '<script>/* aes-js 3.1.2, MIT licence, Richard Moore */\n' + read(SRC / 'vendor/aes-js.js') + '\n</script>\n'

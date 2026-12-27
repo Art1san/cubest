@@ -32,7 +32,7 @@ function liveHTML() {
   if (d.stage === 'solved') { label = 'Solved'; sub = 'Scramble to start, or use practice mode.'; }
   else if (d.stage === 'auf') {
     const fix = ['U', "U'", 'U2', 'D', "D'", 'D2', 'R', "R'", 'R2', 'L', "L'", 'L2', 'F', "F'", 'F2', 'B', "B'", 'B2'].find(m => Detect.isSolved(Cube.apply(Cube.clone(SM.st), m)));
-    label = 'One turn away'; sub = fix ? `Turn <code>${fix}</code> to solve it.` : 'One turn from solved.';
+    label = 'One turn away'; sub = fix ? `Turn <code>${moveText(fix, frameColours())}</code> to solve it.` : 'One turn from solved.';
   }
   else if (d.stage === 'f2l') { label = 'F2L'; sub = 'The case appears here as soon as your first two layers are done.'; }
   else if (SM.practice && SM.hideName && ['setup', 'ready', 'running'].includes(SM.phase)) { label = 'Hidden'; sub = 'The case name is hidden while you practise. It shows when you finish.'; }
@@ -47,7 +47,7 @@ function liveHTML() {
     }
   }
   return `<div class="live">
-    <div class="livecube">${cubeSlot('sm')}<p class="cap">Last moves: <code>${esc(SM.moves.slice(-12).join(' ') || '—')}</code></p>${SM.resyncs ? `<p class="cap hint">Auto-corrected ${SM.resyncs} time${SM.resyncs === 1 ? '' : 's'} from the cube's own state (lost Bluetooth messages)</p>` : ''}
+    <div class="livecube">${cubeSlot('sm')}<p class="cap">Last moves: <code>${moveText(SM.moves.slice(-12).join(' ') || '—', frameColours())}</code></p>${SM.resyncs ? `<p class="cap hint">Auto-corrected ${SM.resyncs} time${SM.resyncs === 1 ? '' : 's'} from the cube's own state (lost Bluetooth messages)</p>` : ''}
       <div class="row cubectl">${G.live ? `<button class="ghost small" data-sm="view">Reset view</button>` : ''}${animControl()}</div></div>
     <div class="livecase"><span class="eyebrow">Detected</span><b class="big">${esc(label)}</b><div class="sub">${sub}</div><div class="livedia">${dia}</div></div>
   </div>`;
@@ -79,7 +79,7 @@ function practiceHTML() {
   const s = c && stats(c.id);
   let body = '';
   if (SM.phase === 'needSolved') body = `<p class="step">Solve the cube first, then the setup will appear.</p><p class="hint">Or do D4 if it's already solved.</p>`;
-  else if (SM.phase === 'setup') body = `<p class="step">Apply this setup from solved</p><div class="setup"><code>${esc(SM.setup)}</code></div>`;
+  else if (SM.phase === 'setup') body = `<p class="step">Apply this setup from solved</p><div class="setup"><code>${moveText(SM.setup)}</code></div>`;
   else if (SM.phase === 'ready') body = `<p class="step go">Case ready. Go!</p>${SM.hideName ? '' : `<p class="hint">${esc(name)}</p>`}`;
   else if (SM.phase === 'running') body = `<p class="step go">Timing…</p>`;
   else if (SM.phase === 'done') body = `<div class="result ok"><b>${esc(name)}</b><span class="time">${fmtT(SM.result)}</span><code>${fmtAlg(myAlg(c))}</code>

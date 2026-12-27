@@ -32,8 +32,6 @@
 .dr-today h2 { font-size: clamp(25px, 3vw, 32px) }
 .dr-steps { display: grid; grid-template-columns: repeat(10,minmax(0,1fr)); gap: 5px }
 .dr-steps span { display: grid; place-items: center; background: var(--bg); color: var(--muted); font-weight: 600; font-size: 12px; min-height: 30px; border-radius: 6px }
-.dr-steps .complete { background: var(--action); color: #fff }
-.dr-steps .current { color: var(--accent); box-shadow: inset 0 0 0 1px currentColor; background: var(--accent-soft) }
 .dr-plan { padding-block: 20px }
 .dr-plan .in-head { margin-bottom: 12px }
 .dr-row { padding: 9px 0; border-top: 1px solid var(--rule) }
@@ -157,8 +155,6 @@
   .dr-canvas canvas { width: min(100%,224px) }
   .dr-stage .in-head button .ui-icon { display: none }
   .dr-task { padding: 16px; min-height: 0 }
-  .classic .ansgroup .ans { min-height: 35px; width: 11%; font-size: 13px }
-  .classic .graded .ans { width: 36px }
   .classic .dr-task .in-head { gap: 4px; flex-wrap: wrap }
   .classic h2 { font-size: 19px }
   .classic .dr-pool { font-size: 12px; max-width: 102px; padding-inline: 4px }
@@ -168,6 +164,13 @@
   .dr-task .primary, .dr-task .ghost { font-size: 13px; padding: 7px 10px }
   .dr-solution { padding: 10px }
   .dr-task code { font-size: 14px }
+}
+/* Keep the four- and five-column PLL groups in both narrow layouts. */
+@media (max-width: 800px) {
+  .classic .answers .ansgroup > div { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 6px; margin-top: 3px }
+  .classic .answers .ansgroup:first-child > div { grid-template-columns: repeat(4, minmax(0,1fr)) }
+  .classic .answers .ans { width: 100%; min-height: 37px }
+  .classic .graded .ans { width: 39px }
 }
 @media (max-width: 599px) and (max-height: 745px) {
   .dr-stage { padding-block: 5px 9px }
@@ -206,11 +209,6 @@
   .recognition-diagram .iso { max-height: clamp(120px, 20vh, 185px) }
   .recognition-diagram .dia { width: min(56vw, 24vh, 180px); margin-block: 12px }
   .classic .dr-pov { font-size: 12px }
-  .classic .ansgroup > div { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 6px; margin-top: 3px }
-  .classic .ansgroup:first-child > div { grid-template-columns: repeat(4, minmax(0,1fr)) }
-  .classic .ansgroup .ans { width: 100%; min-height: 37px }
-  .classic .graded .ansgroup > div { display: contents }
-  .classic .graded .ans { width: 39px }
   .classic .answers { margin-top: 5px; gap: 6px }
   .classic .ansgroup > span { font-size: 12px }
   .classic .result .dr-actions { gap: 8px }

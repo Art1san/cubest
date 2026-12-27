@@ -21,7 +21,7 @@ const Replay = (() => {
   const position = r => `${CNAME[r.crossColour]} down · ${CNAME[PHYS[Cube.at(r.frame.st, FACE_N.F, FACE_N.F).c]]} front`;
   function markup(s, r) {
     if (!available(s, r)) return !s.manual && s.mv ? '<p>3D replay needs a complete recording that ends solved.</p>' : '';
-    const n = r.moves.length;
+    const n = r.moves.length, colour = moveColours(frameColours(r.frame.map));
     return `<section class="rp" aria-label="3D solve replay">
       <div class="rp-stage">
         <canvas aria-label="3D cube. Drag to rotate or use the arrow keys." role="img" tabindex="0"></canvas>
@@ -31,10 +31,10 @@ const Replay = (() => {
       <div class="rp-desk">
         <div class="in-head"><h3>3D replay</h3><span class="rp-time"></span></div>
         <div class="rp-steps" role="group" aria-label="Jump to stage">${r.steps.map((st, i) =>
-          `<button data-rp-step="${i}" ${st.from === st.to ? 'disabled' : ''}>${stepName(st)}</button>`).join('')}</div>
+          `<button data-rp-step="${i}" data-cfop="${stageKey(st.name)}" ${st.from === st.to ? 'disabled' : ''}>${stepName(st)}</button>`).join('')}</div>
         <div class="rp-track" aria-label="Recorded turns">${r.moves.map((m, i) => {
           const name = r.frame.map[m[0]] + m.slice(1);
-          return `<button data-rp-move="${i+1}" aria-label="Move ${i+1}, ${name}">${name}</button>`;
+          return `<button data-rp-move="${i+1}"${colour(name)} aria-label="Move ${i+1}, ${name}">${name}</button>`;
         }).join('')}</div>
         <input aria-label="Replay position" type="range" min="0" max="${n}" value="0">
         <div class="rp-controls">${control('start','Rewind')}${control('back','Previous move')}${control('play','Play')}${control('next','Next move')}
@@ -212,7 +212,7 @@ const Replay = (() => {
     const st = p.r.steps[p.k];
     seek(p, st.from);
     panel(p, 'compare', stepName(st) + ' · from the same position',
-      `<p>Your solution · ${st.turns} turns</p><code>${esc(st.notation.join(' '))}</code><div role="status">Finding the next step…</div>`);
+      `<p>Your solution · ${st.turns} turns</p><code>${moveText(st.notation.join(' '), frameColours(p.r.frame.map))}</code><div role="status">Finding the next step…</div>`);
     const v = p.version, result = p.extra.querySelector('[role=status]');
     try {
       // Guide expects z2 away from its planning frame. Adapt to this solve's
@@ -223,7 +223,7 @@ const Replay = (() => {
       if (plan.stage === 'll') plan = guideLL(start, 0);
       if (!plan.moves?.length) throw new Error('No next step');
       const name = plan.slot ? 'next pair, ' + plan.slot : plan.what || plan.stage.toUpperCase();
-      result.innerHTML = `<p>Guide · ${esc(name)} · ${plan.moves.length} turns</p><code>${esc(plan.moves.join(' '))}</code>
+      result.innerHTML = `<p>Guide · ${esc(name)} · ${plan.moves.length} turns</p><code>${moveText(plan.moves.join(' '), frameColours(p.r.frame.map))}</code>
         <p>Both lines use face turns. The Guide can choose a different pair or a shorter substep.</p>`;
     } catch {
       if (active === p && p.version === v) result.textContent = 'No Guide suggestion for this position.';
@@ -262,7 +262,7 @@ const Replay = (() => {
       k === 0 ? 'Complete the ' + CNAME[p.r.crossColour] + ' cross.' :
       step.name === 'OLL' ? 'Orient the last layer.' : 'Finish the solve.';
     panel(p, 'retry', 'Retry ' + stepName(step), `<p>Start solved, white on top and green in front. Apply this setup, then hold the cube as shown above.</p>
-      <code class="rp-setup">${esc(setup)}</code><p>${task} Practice stays out of your session.</p>
+      <code class="rp-setup">${moveText(setup, frameColours())}</code><p>${task} Practice stays out of your session.</p>
       <div class="in-head"><b role="status"></b><button class="ghost small" data-rp="manual">Start manually</button></div>`);
     const ready = SM.conn === 'connected' && !SM.sync && Detect.toFacelets(SM.st) === target;
     p.practice = { target, test: goal(p, k), phase: ready ? 'ready' : 'setup', moved: false };
