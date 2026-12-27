@@ -192,7 +192,7 @@ function closeSync(action) {
 function onState() {
   const d = Detect.detect(SM.st); SM.last = d;
   if (SM.sync) { drawCubes(); smUpdate(); return; }
-  timerOnState(); timerUpdate(); algUpdate(); cmUpdate();
+  timerOnState(); updateTimerFromCube(); algUpdate(); cmUpdate();
   Drills.sync();
   if (!Drills.owns() && !Replay.practising() && SM.practice && SM.target) {
     const kind = SM.target.id.startsWith('OLL') ? 'oll' : 'pll';
@@ -284,7 +284,7 @@ SmartCube.on('moves', ms => {
 function markSolved() {
   animReset(); SM.st = Cube.solved(); SM.moves = []; relearnSync();
   if (SM.practice && SM.target && ['setup', 'ready', 'lost', 'needSolved', 'running'].includes(SM.phase)) { clearTimeout(SM.idle); SM.phase = 'setup'; }
-  if (['scrambling', 'inspect', 'ready', 'running', 'needSolved', 'mismatch', 'idle'].includes(TM.phase) && TM.scramble) { cancelAnim(); startScramble(false); }
+  if (['scrambling', 'inspect', 'ready', 'running', 'needSolved', 'mismatch', 'idle'].includes(TM.phase) && TM.scramble) startScramble(false);
   cmAfterSolvedMark();
   Drills.resync();
 }

@@ -498,6 +498,8 @@ function applyTheme() {
   if (v) r.setAttribute('data-theme', v); else r.removeAttribute('data-theme');
   const chrome = document.querySelector('meta[name="theme-color"]');
   if (chrome) chrome.content = getComputedStyle(r).getPropertyValue('--surface').trim();
+  // Cross-fading between light and dark makes text disappear midway through.
+  for (const a of document.getAnimations()) if (a.transitionProperty?.endsWith('color')) a.finish();
   try { syncThemeSegs(); } catch (e) {}
   try { cssCol = null; drawCubes(); document.dispatchEvent(new Event('cubest-theme')); } catch { /* First paint. */ }
 }

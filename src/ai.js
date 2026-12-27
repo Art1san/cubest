@@ -254,12 +254,18 @@ window.addEventListener('hashchange', () => { if (SA) closeSessionAI(); });
 function aiAutoOn() { try { return !!AIS.auto; } catch (e) { return false; } }
 // ---------- Automatic analysis after each solve, shown on the result screen
 const AUTO = { pending: null, err: '', errFor: null };
+// An async reply can arrive during the next hold or even the next solve.
+// Leave the timer, scramble, and any in-progress gestures intact.
+function paintAutoAnalysis(s) {
+  const panel = document.querySelector('.tm-result .tm-coach');
+  if (panel && TM.showResult && TM.last === s) panel.innerHTML = aiAutoOn() || s.ai ? aiMiniHTML(s) : '';
+}
 async function aiAuto(s) {
   if (!AIS.auto || !s || s.ai) return;
   if (AIS.provider === 'claude' && !AIS.keys.claude) await aiBuiltIn();
-  if (!aiReady()) { AUTO.err = `Auto analysis is on, but there's no ${PROV[AIS.provider]} key yet. Add one in AI settings (in any solve's Analysis).`; AUTO.errFor = s; timerUpdate(); return; }
+  if (!aiReady()) { AUTO.err = `Auto analysis is on, but there's no ${PROV[AIS.provider]} key yet. Add one in AI settings (in any solve's Analysis).`; AUTO.errFor = s; paintAutoAnalysis(s); return; }
   const prompt = aiPrompt(s); if (!prompt) return;
-  AUTO.pending = s; AUTO.err = ''; timerUpdate();
+  AUTO.pending = s; AUTO.err = ''; paintAutoAnalysis(s);
   try {
     const r = await aiCall(prompt), out = aiParse(r.text);
     if (!out && r.cut) throw new Error(`${PROV[AIS.provider]} ran out of room before finishing. Open Analysis and Regenerate.`);
@@ -267,7 +273,7 @@ async function aiAuto(s) {
     saveSolves(s);
   } catch (e) { AUTO.err = aiErrMsg(e); AUTO.errFor = s; }
   if (AUTO.pending === s) AUTO.pending = null;
-  timerUpdate(); aiRefresh();
+  paintAutoAnalysis(s); aiRefresh();
 }
 function aiMiniHTML(s) {
   try { AUTO; } catch (e) { return ''; }

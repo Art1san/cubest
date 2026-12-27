@@ -368,7 +368,7 @@ code { font-family: var(--f-mono); font-size: .92em }
 .pb { font-family: var(--f-display); font-weight: 700; font-size: 18px; color: #fff; background: var(--accent); border-radius: 999px; padding: 4px 14px }
 .pb.small { font-size: 13px; background: var(--accent-soft); color: var(--accent) }
 .pbprev { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums }
-.confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 70 }
+.confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1 }
 .tm-layout { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 18px; align-items: start }
 .tm-stage { min-width: 0 }
 .tm-side { position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--hdr, 60px) + 12px); max-height: calc(100vh - var(--hdr, 60px) - 24px); display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; min-width: 0 }
@@ -616,8 +616,16 @@ h1 { font-size: clamp(26px, 3vw, 34px); font-weight: 700; line-height: 1.2; lett
 .topic-help .helplink::before { display: none }
 .topic-help .helplink:hover { background: var(--bg); color: var(--accent) }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px }
-/* Foreground and background must switch together on theme changes. */
 button { transition: border-color .14s, box-shadow .14s }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ghost, .linkbtn, .seg:not(.on), .scr-tiles button, .tl-row {
+    transition: background-color .14s, color .14s, border-color .14s, box-shadow .14s;
+  }
+  .tm-clock.mzone:not(.running,.inspect) .clock:not(.armed,.holding),
+  .tm-result-time .clock.mzone:not(.armed,.holding) { transition: color .16s }
+  .tm-clock.mzone:not(.running,.inspect):hover .clock:not(.armed,.holding),
+  .tm-result-time .clock.mzone:hover:not(.armed,.holding) { color: var(--blue) }
+}
 button:disabled { cursor: default }
 input, select, button { accent-color: var(--action) }
 .segs { padding: 3px; gap: 2px; border-radius: 10px; background: var(--bg) }
@@ -875,7 +883,7 @@ main:is([data-v="train"],[data-v="smart"],[data-v="help"]) { max-width: calc(100
 .side-cb, .side-stats { gap: 5px }
 .stats-modes .seg.on { box-shadow: 0 1px 4px #0b1a3921; color: var(--accent) }
 #tm-main { display: flex; flex-direction: column }
-.tm-scramble { padding: 18px 24px; margin: 0; border: 0; background: transparent; border-radius: 0; border-bottom: 1px solid var(--line) }
+.tm-scramble { position: relative; z-index: 2; padding: 18px 24px; margin: 0; border: 0; background: transparent; border-radius: 0; border-bottom: 1px solid var(--line) }
 .scr code { font-size: clamp(18px, 1.65vw, 22px); line-height: 1.65; word-spacing: .2em; text-wrap: pretty }
 .tm-sh { margin-bottom: 10px }
 .tm-sh .eyebrow { font-size: 16px; color: var(--ink) }
@@ -903,7 +911,29 @@ body.tm-focusing #main:has(.tm-focus .mzone) { padding-block: env(safe-area-inse
 #main.tm-focusing .tm-focus:has(.mzone) { min-height: calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)); padding: 20px 0 }
 #main.tm-focusing .tm-focus .tm-status:empty { display: none }
 .tm-focus .tm-clock.mzone { padding: 10px 0 }
+.tm-clock.mzone .clock { width: fit-content; max-width: 100%; margin-inline: auto; border-radius: .12em }
+/* Use the real hold threshold. The armed state still comes from the timer. */
+@media (prefers-reduced-motion: no-preference) {
+  #tm-clock:is(.holding,.armed) { position: relative }
+  #tm-clock:is(.holding,.armed)::after {
+    content: ""; position: absolute; pointer-events: none; bottom: -5px;
+    width: min(2.1em, 94%); height: 4px; left: 50%; translate: -50% 0;
+    background: currentColor; border-radius: 99px;
+  }
+  #tm-clock.holding::after { animation: tm-hold var(--hold-time) linear both }
+  #tm-clock:is(.holding,.armed):focus-visible { outline-offset: 9px }
+  #tm-clock.holding { scale: .975; transition: scale .1s }
+  #tm-clock.armed { animation: tm-armed .2s ease-out }
+  .tm-layout button:active:not(:disabled) { scale: .97 }
+}
+@keyframes tm-hold { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+@keyframes tm-armed { from { scale: .975 } 60% { scale: 1.02 } to { scale: 1 } }
+@media (prefers-reduced-motion: reduce) {
+  .tog input[role="switch"]::after { transition: none }
+}
 .tm-result { padding-inline: 20px }
+.tm-result-fg { z-index: 2 }
+.tm-coach { display: contents }
 .tm-result-time:has(.cv) .clock { font-size: min(21cqi, 128px) }
 .tm-result-time:has(.cv) .clock.long { font-size: min(15cqi, 96px) }
 .tm-sub { font-family: var(--f-body) }
@@ -2060,7 +2090,7 @@ code [data-sticker], .walk-move[data-sticker] { color: var(--move) }
         <span class="hint">Full backups include training and preferences. API keys and Bluetooth addresses stay here.</span>
         <input type="file" id="imp-file" accept=".json,application/json" hidden>
         <div class="pop-foot"><button class="linkbtn" data-sm="copylog">Copy Bluetooth log</button>
-        <span class="hint appver">Version 2026-12-28 02:05</span></div>
+        <span class="hint appver">Version 2026-12-28 02:34</span></div>
       </div></div>
   </div>
 </div></header>
@@ -5178,6 +5208,8 @@ function applyTheme() {
   if (v) r.setAttribute('data-theme', v); else r.removeAttribute('data-theme');
   const chrome = document.querySelector('meta[name="theme-color"]');
   if (chrome) chrome.content = getComputedStyle(r).getPropertyValue('--surface').trim();
+  // Cross-fading between light and dark makes text disappear midway through.
+  for (const a of document.getAnimations()) if (a.transitionProperty?.endsWith('color')) a.finish();
   try { syncThemeSegs(); } catch (e) {}
   try { cssCol = null; drawCubes(); document.dispatchEvent(new Event('cubest-theme')); } catch { /* First paint. */ }
 }
@@ -6378,7 +6410,7 @@ function closeSync(action) {
 function onState() {
   const d = Detect.detect(SM.st); SM.last = d;
   if (SM.sync) { drawCubes(); smUpdate(); return; }
-  timerOnState(); timerUpdate(); algUpdate(); cmUpdate();
+  timerOnState(); updateTimerFromCube(); algUpdate(); cmUpdate();
   Drills.sync();
   if (!Drills.owns() && !Replay.practising() && SM.practice && SM.target) {
     const kind = SM.target.id.startsWith('OLL') ? 'oll' : 'pll';
@@ -6470,7 +6502,7 @@ SmartCube.on('moves', ms => {
 function markSolved() {
   animReset(); SM.st = Cube.solved(); SM.moves = []; relearnSync();
   if (SM.practice && SM.target && ['setup', 'ready', 'lost', 'needSolved', 'running'].includes(SM.phase)) { clearTimeout(SM.idle); SM.phase = 'setup'; }
-  if (['scrambling', 'inspect', 'ready', 'running', 'needSolved', 'mismatch', 'idle'].includes(TM.phase) && TM.scramble) { cancelAnim(); startScramble(false); }
+  if (['scrambling', 'inspect', 'ready', 'running', 'needSolved', 'mismatch', 'idle'].includes(TM.phase) && TM.scramble) startScramble(false);
   cmAfterSolvedMark();
   Drills.resync();
 }
@@ -6926,6 +6958,7 @@ function newScramble() {
 const toGroups = alg => alg.split(' ').filter(Boolean).map(t => ({ f: t[0], a: t.endsWith('2') ? 2 : t.endsWith("'") ? 3 : 1 }));
 const gName = g => g.f + (g.a === 2 ? '2' : g.a === 3 ? "'" : '');
 function startScramble(fresh) {
+  clearTimeout(TM.abortT); TM.abortShow = false;
   TM.marker = -1;
   TM.usedGuide = false;
   if (fresh || !TM.scramble) { TM.scramble = TM.next || newScramble(); TM.next = null; }
@@ -6949,7 +6982,35 @@ function trackScramble(m) {
 
 let _tgt = { s: null, st: null };
 function scrambleTarget() { if (_tgt.s !== TM.scramble) _tgt = { s: TM.scramble, st: Cube.apply(Cube.solved(), TM.scramble) }; return _tgt.st; }
-const cancelAnim = () => {};
+const reducedTimerMotion = matchMedia('(prefers-reduced-motion: reduce)');
+function stopTimerEffects(root) {
+  for (const a of root?.getAnimations?.() || []) if (a.id.startsWith('tm-')) a.cancel();
+}
+reducedTimerMotion.addEventListener('change', () => {
+  if (reducedTimerMotion.matches) stopTimerEffects(document);
+});
+
+// Only animate visual feedback. The real move, timer and saved time are
+// always up to date, even when the browser never paints an intermediate frame.
+function timerEffect(el, id, frames, duration, delay = 0) {
+  if (!el?.animate || reducedTimerMotion.matches) return;
+  el.animate(frames, { id: 'tm-' + id, duration, delay, fill: 'backwards', easing: 'cubic-bezier(.2,.72,.25,1)' });
+}
+function dealScramble(main) {
+  if (reducedTimerMotion.matches) return;
+  const tiles = main.querySelectorAll('.tm-scramble .scr-tiles > *, .tm-scramble .mv');
+  const stagger = Math.min(10, 190 / Math.max(1, tiles.length - 1));
+  tiles.forEach((tile, i) => timerEffect(tile, 'deal', [
+    { transform: 'perspective(160px) translateY(6px) rotateX(-38deg) scale(.94)' },
+    { transform: 'perspective(160px) translateY(-1px) rotateX(5deg)', offset: .67 },
+    { transform: 'none' },
+  ], 235, i * stagger));
+  timerEffect($('#tm-net', main), 'net', [{ transform: 'scale(.91)' }, { transform: 'none' }], 310);
+}
+function markMove(tile) {
+  stopTimerEffects(tile);
+  timerEffect(tile, 'move', [{ transform: 'scale(.91)' }, { transform: 'scale(1.055)', offset: .5 }, { transform: 'none' }], 210);
+}
 // ---- stats
 const solveTime = s => s.pen === 'DNF' ? Infinity : s.t + (s.pen || 0);
 const fmtS = ms => ms === Infinity ? 'DNF' : ms == null ? '–' : (ms >= 60000 ? Math.floor(ms / 60000) + ':' + ((ms % 60000) / 1000).toFixed(2).padStart(5, '0') : (ms / 1000).toFixed(2));
@@ -7003,6 +7064,7 @@ document.addEventListener('click', e => {
     item.tabIndex = item === move ? 0 : -1;
     item.setAttribute('aria-pressed', Number(item.dataset.mark) === TM.marker);
   }
+  if (TM.marker !== -1) markMove(move);
   if (e.detail) move.blur(); // Space starts the timer after a pointer selection.
 });
 document.addEventListener('keydown', e => {
@@ -7100,7 +7162,7 @@ function resultHTML() {
       ${C && C.solve === L && (C.pb || C.avgs.length) ? `<div class="pbrow">${C.pb ? `<span class="pb">New PB!</span>${C.prev != null ? `<span class="pbprev">previous best ${fmtS(C.prev)}</span>` : ''}` : ''}${C.avgs.map(a => `<span class="pb small">New ${a} PB</span>`).join('')}</div>` : ''}
       <p class="tm-sub">${L.guided ? 'Guided solve · ' : ''}${L.manual ? 'Timed manually' : ''}${turns ? `${(turns / (L.t / 1000)).toFixed(2)} TPS · ${turns} turns` : ''}${L.rot ? ` · ${L.rot.length} rotation${L.rot.length === 1 ? '' : 's'}` : ''}${rec != null ? ` · ${Math.round(rec * 100)}% recognition` : ''}</p>
       ${resultBarHTML(L)}
-      ${aiAutoOn() || L.ai ? aiMiniHTML(L) : ''}
+      <div class="tm-coach">${aiAutoOn() || L.ai ? aiMiniHTML(L) : ''}</div>
       <div class="row tm-actions">
         <button class="primary" data-open="${i}">${L.manual ? 'Solve details' : 'Analysis'}</button>
         <button class="ghost small" aria-pressed="${L.pen === 2000}" data-tm="p2">+2</button>
@@ -7117,7 +7179,7 @@ function timerMainHTML() {
       <div class="tm-clock ${TM.phase} ${TM.manual ? 'mzone' : ''}"><div id="tm-clock" ${clockAccess()} class="clock ${TM.hold === 1 ? 'holding' : TM.hold === 2 ? 'armed' : ''}">${clockText()}</div><p role="status" class="tm-status">${focusStatus()}</p></div>
       ${TM.phase === 'inspect' ? '<div class="inspection-track" aria-hidden="true"><span></span></div>' : ''}
       ${typeof guidePanelHTML === 'function' ? guidePanelHTML() : ''}
-      <div class="tm-abort">${TM.manual ? (TM.phase === 'running' ? `<span class="hint">Tap anywhere or press any key to stop · Esc aborts</span>` : `<button class="ghost small" data-tm="abort">Cancel</button>`) : TM.abortShow ? `<button class="ghost tm-abortbtn" data-tm="abort">Abort ${TM.phase === 'running' ? 'solve' : 'attempt'}</button>` : `<span class="hint">Tap or press Esc for abort</span>`}</div>
+      <div class="tm-abort">${abortControl()}</div>
     </div>`;
   const showResult = TM.showResult && TM.last && SOLVES.includes(TM.last);
   // Balance arbitrary scramble lengths without shifting the grid on every turn.
@@ -7228,10 +7290,69 @@ function renderTimer() {
       <div class="tm-stage"><div id="tm-main">${timerMainHTML()}</div></div></div>`;
 }
 views.timer = renderTimer;
+// The same live canvas and clock stay mounted between turns. A report, an
+// opposite-face turn or a correction can change more than one tile at once.
+function updateLiveScramble(track) {
+  const template = document.createElement('template');
+  template.innerHTML = scrambleHTML();
+  const [line, hint] = template.content.children;
+  const tiles = [...line.children];
+  while (track.children.length > tiles.length) track.lastElementChild.remove();
+  tiles.forEach((tile, i) => {
+    const old = track.children[i];
+    if (old?.isEqualNode(tile)) return;
+    if (old) old.replaceWith(tile);
+    else track.append(tile);
+    if (tile.classList.contains('cur')) markMove(tile);
+    else if (tile.classList.contains('done')) {
+      timerEffect(tile, 'done', [{ transform: 'scale(1.08)' }, { transform: 'scale(.91)' }, { transform: 'none' }], 180);
+    } else if (tile.classList.contains('fix')) {
+      timerEffect(tile, 'correct', { transform: ['translateX(3px)','translateX(-3px)','translateX(2px)','none'] }, 230);
+    }
+  });
+  const oldHint = track.nextElementSibling;
+  if (!hint) oldHint?.remove();
+  else if (!oldHint?.isEqualNode(hint)) {
+    oldHint?.remove();
+    track.after(hint);
+  }
+}
+function updateTimerFromCube() {
+  if ($('#main').dataset.v !== 'timer') return;
+  const main = $('#tm-main');
+  if (main && SM.conn === 'connected' && !TM.manual) {
+    if (TM.phase === 'scrambling' && !!TM.showResult === !!$('.tm-result', main)
+        && $('.tm-sh [data-copy]', main)?.dataset.copy === TM.scramble) {
+      const track = $('.tm-scramble .scr.live', main);
+      if (track) {
+        updateLiveScramble(track);
+        kickGyro();
+        return;
+      }
+    }
+    if (focusPhase() && $('.tm-focus .tm-clock.' + TM.phase, main)) {
+      if (guideOn() && guideUsed()) guidePaint();
+      kickGyro();
+      return;
+    }
+  }
+  timerUpdate();
+}
 function timerUpdate() {
   if ($('#main').dataset.v !== 'timer') return;
   const main = $('#tm-main'), side = $('#tm-side');
-  if (main) main.innerHTML = timerMainHTML();
+  if (main) {
+    const previous = $('.tm-sh [data-copy]', main)?.dataset.copy;
+    const leavingResult = !TM.showResult && $('.tm-result', main);
+    const enterFocus = focusPhase() && !$('.tm-focus .tm-clock.' + TM.phase, main);
+    main.innerHTML = timerMainHTML();
+    if (!focusPhase() && TM.scramble && TM.scramble !== previous) dealScramble(main);
+    else if (leavingResult && TM.phase === 'scrambling') markMove($('.tm-scramble .mv:is(.cur,.fix)', main));
+    if (enterFocus) {
+      timerEffect($('.tm-focus-msg', main), 'phase', [{ transform: 'translateY(-6px)' }, { transform: 'none' }], 230);
+      timerEffect($('#tm-clock', main), 'start', [{ transform: 'scale(.955)' }, { transform: 'none' }], 170);
+    }
+  }
   if (side && document.activeElement?.id !== 'sess-name') {
     const list = $('.tm-list', side), scroll = list?.scrollTop;
     side.innerHTML = sideHTML();
@@ -7245,8 +7366,14 @@ function tick() {
   TM.raf = 0;
   const c = $('#tm-clock');
   if (c) {
-    c.textContent = clockText();
-    c.classList.toggle('long', c.textContent.length > 6);
+    const time = clockText();
+    if (c.textContent !== time) {
+      c.textContent = time;
+      c.classList.toggle('long', time.length > 6);
+      if (TM.phase === 'inspect' && !TM.hold) {
+        timerEffect(c, 'second', [{ transform: 'translateY(-.04em) scale(1.045)' }, { transform: 'none' }], 190);
+      }
+    }
   }
   if (TM.phase === 'inspect') {
     const e = (performance.now() - TM.inspectStart) / 1000;
@@ -7325,11 +7452,14 @@ function saveNewSolve(s) {
   if (!s.guided && Number.isFinite(previous.ao5) && avgOf(solo, 5) < previous.ao5) avgs.push('ao5');
   if (!s.guided && Number.isFinite(previous.ao12) && avgOf(solo, 12) < previous.ao12) avgs.push('ao12');
   TM.celebrate = { solve: s, pb, prev: pb ? previous.best : null, avgs }; TM.showResult = true;
-  setTimeout(() => {
-    if (!timerActive() || TM.last !== s || !TM.showResult) return;
+  // Wait for the result DOM. Repainting the same result (penalty, session
+  // controls, AI response) must never replay a celebration.
+  const celebration = TM.celebrate;
+  requestAnimationFrame(() => {
+    if (!timerActive() || TM.last !== s || !TM.showResult || TM.celebrate !== celebration) return;
     window.scrollTo(0, 0);
-    if (pb || avgs.length) confetti(pb ? 'big' : 'medium');
-  }, 40);
+    revealResult(celebration);
+  });
   if (!s.guided) recordFromSolve(s);
   setTimeout(() => aiAuto(s), 0);
   startScramble(true);
@@ -7415,7 +7545,7 @@ function focusStatus() {
 }
 const manualOK = () => timerActive() && SM.conn !== 'connected' && !!TM.scramble &&
   !document.querySelector('.backdrop:not([hidden]), .pop:not([hidden]), .topic-help[open]');
-// While a finger or key is held, only recolour the time in place: rebuilding the page under a finger
+// While a finger or key is held, only style the time in place: rebuilding the page under a finger
 // detaches the touched element, and the phone then never reports the finger lifting.
 function mPaint() {
   const c = document.getElementById('tm-clock'); if (!c) return;
@@ -7425,9 +7555,13 @@ function mPaint() {
   const hint = document.querySelector('.tm-clock.mzone .tm-status, #tm-main > .tm-status.center');
   if (hint && TM.phase !== 'inspect') { if (TM.hold) { hint.dataset.was ??= hint.innerHTML; hint.textContent = TM.hold === 2 ? 'Let go to start' : 'Keep holding…'; } else if (hint.dataset.was != null) { hint.innerHTML = hint.dataset.was; delete hint.dataset.was; } }
 }
+const HOLD_TO_START_MS = 300;
 function mHoldStart() {
+  const clock = $('#tm-clock');
+  stopTimerEffects(clock);
+  clock?.style.setProperty('--hold-time', HOLD_TO_START_MS + 'ms');
   TM.hold = 1; clearTimeout(TM.holdT); mPaint();
-  TM.holdT = setTimeout(() => { if (TM.hold === 1) { TM.hold = 2; mPaint(); } }, 300);
+  TM.holdT = setTimeout(() => { if (TM.hold === 1) { TM.hold = 2; mPaint(); } }, HOLD_TO_START_MS);
 }
 function mCancelHold() { TM.hold = 0; TM.armInsp = false; clearTimeout(TM.holdT); mPaint(); if (TM.phase !== 'inspect') { const c = document.getElementById('tm-clock'); if (c) c.textContent = clockText(); } }
 function mDown(now) {
@@ -7505,15 +7639,27 @@ document.addEventListener('pointerup', e => { if (e.pointerType !== 'touch' && m
 
 // ---- abort: tap anywhere during a solve to reveal the button (it hides again after a few seconds)
 const focusPhase = () => ['inspect', 'ready', 'running'].includes(TM.phase);
+function abortControl() {
+  if (TM.manual) return TM.phase === 'running'
+    ? '<span class="hint">Tap anywhere or press any key to stop · Esc aborts</span>'
+    : '<button class="ghost small" data-tm="abort">Cancel</button>';
+  return TM.abortShow ? `<button class="ghost tm-abortbtn" data-tm="abort">Abort ${TM.phase === 'running' ? 'solve' : 'attempt'}</button>`
+    : '<span class="hint">Tap or press Esc for abort</span>';
+}
+function showAbortControl(show) {
+  TM.abortShow = show;
+  const area = $('.tm-focus .tm-abort');
+  if (area) area.innerHTML = abortControl();
+}
 function abortSolve() {
   if (!focusPhase()) return;
-  clearTimeout(TM.abortT); TM.abortShow = false; TM.rot = null; try { guideReset(); } catch (e) {} TM.manual = false; TM.hold = 0; TM.armInsp = false; clearTimeout(TM.holdT); TM.states = []; TM.times = []; TM.moves = [];
+  TM.rot = null; try { guideReset(); } catch (e) {} TM.manual = false; TM.hold = 0; TM.armInsp = false; clearTimeout(TM.holdT); TM.states = []; TM.times = []; TM.moves = [];
   TM.showResult = false; startScramble(true); timerUpdate(); toast('Solve aborted. Not saved');
 }
 document.addEventListener('click', e => {
   if (!timerActive() || !focusPhase() || TM.manual || e.target.closest('button, a, input, select, label, .pop, .modal')) return;
-  TM.abortShow = true; timerUpdate(); clearTimeout(TM.abortT);
-  TM.abortT = setTimeout(() => { if (TM.abortShow) { TM.abortShow = false; timerUpdate(); } }, 5000);
+  showAbortControl(true); clearTimeout(TM.abortT);
+  TM.abortT = setTimeout(() => showAbortControl(false), 5000);
   const b = document.querySelector('.tm-abortbtn'); if (b) b.focus({ preventScroll: true });
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && timerActive() && focusPhase() && !document.querySelector('.backdrop:not([hidden])')) { e.preventDefault(); abortSolve(); } });
@@ -7532,23 +7678,52 @@ document.addEventListener('input', e => {
 });
 
 
+// Show the exact time immediately. Animate the surrounding breakdown once.
+function revealResult(celebration) {
+  const result = $('.tm-result');
+  if (!result || reducedTimerMotion.matches || TM.hold || TM.armInsp) return;
+  const clock = $('#tm-clock', result);
+  timerEffect(clock, 'finish', [
+    { transform: clock.classList.contains('long') ? 'translateY(-6px)' : 'scale(1.055)' },
+    { transform: 'scale(.985)', offset: .65 }, { transform: 'none' },
+  ], 295);
+  timerEffect($('.cv', result), 'cube', [{ transform: 'translateY(-7px) scale(.9)' }, { transform: 'none' }], 325);
+  timerEffect($('#tm-side .tl-row.cur'), 'history', [{ transform: 'translateY(-6px)' }, { transform: 'none' }], 230);
+  result.querySelectorAll('.rb-bar, .splitbar').forEach((bar, i) => timerEffect(bar, 'split',
+    [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0)' }], 270, 50 + i * 52));
+  result.querySelectorAll('.pb').forEach((badge, i) => timerEffect(badge, 'best', [
+    { transform: 'scale(.76)' }, { transform: 'scale(1.06)', offset: .57 }, { transform: 'none' },
+  ], 350, 80 + i * 60));
+  if (celebration.solve.pen !== 'DNF') confetti(celebration.pb ? 'big' : celebration.avgs.length ? 'medium' : 'small', celebration);
+}
+
 // ---- confetti in the cube's colours (skipped when the device asks for reduced motion)
-function confetti(size) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+function confetti(size, celebration) {
   const clock = document.getElementById('tm-clock'); if (!clock) return;
   const r = clock.getBoundingClientRect(), ox = r.left + r.width / 2, oy = r.top + r.height / 2;
-  const cv = document.createElement('canvas'); cv.className = 'confetti'; document.body.appendChild(cv);
-  const dpr = window.devicePixelRatio || 1; cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+  const cv = document.createElement('canvas'); cv.className = 'confetti'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv);
+  const dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
   const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
   const cs = getComputedStyle(document.documentElement), cols = ['--cY', '--cW', '--cG', '--cB', '--cR', '--cO'].map(v => cs.getPropertyValue(v).trim());
   // Time-based (not per-frame) so it runs at the same speed on 60 Hz and 120 Hz screens.
   // Units: px per 1/60 s. Pieces burst up, then drift down like paper with air drag and a sideways sway.
-  const n = { small: 110, medium: 170, big: 280 }[size], life = { small: 3800, medium: 4400, big: 5500 }[size], spread = size === 'big' ? 1.2 : 1;
-  const P = Array.from({ length: n }, () => { const a = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * spread, v = 5 + Math.random() * (size === 'big' ? 7 : 5);
-    return { x: ox + (Math.random() - 0.5) * Math.max(r.width, 260), y: oy, vx: Math.cos(a) * v * 1.3, vy: Math.sin(a) * v, s: 5 + Math.random() * 6, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.12,
+  const n = { small: 54, medium: 170, big: 280 }[size], life = { small: 1650, medium: 4400, big: 5500 }[size];
+  // Two bursts beside the digits. Narrow screens send the paper higher.
+  const offset = Math.min(r.width / 2 + 6, ox - 32, innerWidth - ox - 32);
+  const spread = Math.min(1, innerWidth / 880);
+  const P = Array.from({ length: n }, (_, i) => {
+    const side = i % 2 ? 1 : -1, a = (Math.random() - .16) * 1.4 * spread;
+    const v = 5 + Math.random() * (size === 'big' ? 7 : 5);
+    return { x: ox + side * (offset + Math.random() * 48 * spread), y: oy - r.height * Math.random() * .4,
+      vx: side * Math.sin(a) * v, vy: -Math.cos(a) * v, s: 4 + Math.random() * 5, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.12,
       ph: Math.random() * 6.28, sw: 0.6 + Math.random() * 0.9, fall: 1.2 + Math.random() * 1.3, c: cols[Math.floor(Math.random() * cols.length)] }; });
   const t0 = performance.now(); let last = t0;
   const frame = now => {
+    if (TM.celebrate !== celebration || !TM.showResult || TM.hold || TM.armInsp ||
+        !timerActive() || reducedTimerMotion.matches || document.querySelector('.backdrop:not([hidden])')) {
+      cv.remove();
+      return;
+    }
     const t = now - t0, dt = Math.min(3, (now - last) / 16.67); last = now; ctx.clearRect(0, 0, innerWidth, innerHeight);
     const alpha = t < life * 0.65 ? 1 : Math.max(0, 1 - (t - life * 0.65) / (life * 0.35));
     for (const p of P) {
@@ -8024,12 +8199,18 @@ window.addEventListener('hashchange', () => { if (SA) closeSessionAI(); });
 function aiAutoOn() { try { return !!AIS.auto; } catch (e) { return false; } }
 // ---------- Automatic analysis after each solve, shown on the result screen
 const AUTO = { pending: null, err: '', errFor: null };
+// An async reply can arrive during the next hold or even the next solve.
+// Leave the timer, scramble, and any in-progress gestures intact.
+function paintAutoAnalysis(s) {
+  const panel = document.querySelector('.tm-result .tm-coach');
+  if (panel && TM.showResult && TM.last === s) panel.innerHTML = aiAutoOn() || s.ai ? aiMiniHTML(s) : '';
+}
 async function aiAuto(s) {
   if (!AIS.auto || !s || s.ai) return;
   if (AIS.provider === 'claude' && !AIS.keys.claude) await aiBuiltIn();
-  if (!aiReady()) { AUTO.err = `Auto analysis is on, but there's no ${PROV[AIS.provider]} key yet. Add one in AI settings (in any solve's Analysis).`; AUTO.errFor = s; timerUpdate(); return; }
+  if (!aiReady()) { AUTO.err = `Auto analysis is on, but there's no ${PROV[AIS.provider]} key yet. Add one in AI settings (in any solve's Analysis).`; AUTO.errFor = s; paintAutoAnalysis(s); return; }
   const prompt = aiPrompt(s); if (!prompt) return;
-  AUTO.pending = s; AUTO.err = ''; timerUpdate();
+  AUTO.pending = s; AUTO.err = ''; paintAutoAnalysis(s);
   try {
     const r = await aiCall(prompt), out = aiParse(r.text);
     if (!out && r.cut) throw new Error(`${PROV[AIS.provider]} ran out of room before finishing. Open Analysis and Regenerate.`);
@@ -8037,7 +8218,7 @@ async function aiAuto(s) {
     saveSolves(s);
   } catch (e) { AUTO.err = aiErrMsg(e); AUTO.errFor = s; }
   if (AUTO.pending === s) AUTO.pending = null;
-  timerUpdate(); aiRefresh();
+  paintAutoAnalysis(s); aiRefresh();
 }
 function aiMiniHTML(s) {
   try { AUTO; } catch (e) { return ''; }

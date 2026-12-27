@@ -79,8 +79,16 @@ h1 { font-size: clamp(26px, 3vw, 34px); font-weight: 700; line-height: 1.2; lett
 .topic-help .helplink::before { display: none }
 .topic-help .helplink:hover { background: var(--bg); color: var(--accent) }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px }
-/* Foreground and background must switch together on theme changes. */
 button { transition: border-color .14s, box-shadow .14s }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ghost, .linkbtn, .seg:not(.on), .scr-tiles button, .tl-row {
+    transition: background-color .14s, color .14s, border-color .14s, box-shadow .14s;
+  }
+  .tm-clock.mzone:not(.running,.inspect) .clock:not(.armed,.holding),
+  .tm-result-time .clock.mzone:not(.armed,.holding) { transition: color .16s }
+  .tm-clock.mzone:not(.running,.inspect):hover .clock:not(.armed,.holding),
+  .tm-result-time .clock.mzone:hover:not(.armed,.holding) { color: var(--blue) }
+}
 button:disabled { cursor: default }
 input, select, button { accent-color: var(--action) }
 .segs { padding: 3px; gap: 2px; border-radius: 10px; background: var(--bg) }
@@ -338,7 +346,7 @@ main:is([data-v="train"],[data-v="smart"],[data-v="help"]) { max-width: calc(100
 .side-cb, .side-stats { gap: 5px }
 .stats-modes .seg.on { box-shadow: 0 1px 4px #0b1a3921; color: var(--accent) }
 #tm-main { display: flex; flex-direction: column }
-.tm-scramble { padding: 18px 24px; margin: 0; border: 0; background: transparent; border-radius: 0; border-bottom: 1px solid var(--line) }
+.tm-scramble { position: relative; z-index: 2; padding: 18px 24px; margin: 0; border: 0; background: transparent; border-radius: 0; border-bottom: 1px solid var(--line) }
 .scr code { font-size: clamp(18px, 1.65vw, 22px); line-height: 1.65; word-spacing: .2em; text-wrap: pretty }
 .tm-sh { margin-bottom: 10px }
 .tm-sh .eyebrow { font-size: 16px; color: var(--ink) }
@@ -366,7 +374,29 @@ body.tm-focusing #main:has(.tm-focus .mzone) { padding-block: env(safe-area-inse
 #main.tm-focusing .tm-focus:has(.mzone) { min-height: calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)); padding: 20px 0 }
 #main.tm-focusing .tm-focus .tm-status:empty { display: none }
 .tm-focus .tm-clock.mzone { padding: 10px 0 }
+.tm-clock.mzone .clock { width: fit-content; max-width: 100%; margin-inline: auto; border-radius: .12em }
+/* Use the real hold threshold. The armed state still comes from the timer. */
+@media (prefers-reduced-motion: no-preference) {
+  #tm-clock:is(.holding,.armed) { position: relative }
+  #tm-clock:is(.holding,.armed)::after {
+    content: ""; position: absolute; pointer-events: none; bottom: -5px;
+    width: min(2.1em, 94%); height: 4px; left: 50%; translate: -50% 0;
+    background: currentColor; border-radius: 99px;
+  }
+  #tm-clock.holding::after { animation: tm-hold var(--hold-time) linear both }
+  #tm-clock:is(.holding,.armed):focus-visible { outline-offset: 9px }
+  #tm-clock.holding { scale: .975; transition: scale .1s }
+  #tm-clock.armed { animation: tm-armed .2s ease-out }
+  .tm-layout button:active:not(:disabled) { scale: .97 }
+}
+@keyframes tm-hold { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+@keyframes tm-armed { from { scale: .975 } 60% { scale: 1.02 } to { scale: 1 } }
+@media (prefers-reduced-motion: reduce) {
+  .tog input[role="switch"]::after { transition: none }
+}
 .tm-result { padding-inline: 20px }
+.tm-result-fg { z-index: 2 }
+.tm-coach { display: contents }
 .tm-result-time:has(.cv) .clock { font-size: min(21cqi, 128px) }
 .tm-result-time:has(.cv) .clock.long { font-size: min(15cqi, 96px) }
 .tm-sub { font-family: var(--f-body) }

@@ -16,6 +16,8 @@ Move letters are tinted to match the centre of the face before each turn. Start 
 
 In Timer, tap a scramble move to mark your place on a regular cube. Tap it again to clear the mark. With a keyboard, tab to the scramble, use Left or Right and press Enter. A smart cube tracks your progress automatically. The next move has a solid outline and underline, and corrections have dashed boxes.
 
+The line under the clock fills as you hold. Release when the timer says **Let go to start**. A finish shows the saved time immediately, with a brief burst of confetti for a completed solve and a larger celebration for a personal best. Your device’s reduced motion setting turns off these timer effects. The move labels, hold instructions and results stay visible.
+
 ## Layout
 
 | Path | What |
