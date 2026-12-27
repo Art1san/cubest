@@ -126,9 +126,18 @@ function openCase(id) {
   CM = { c, result: null }; cmSetup();
   let el = document.getElementById('cm-modal');
   if (!el) { el = document.createElement('div'); el.id = 'cm-modal'; el.className = 'backdrop'; document.body.appendChild(el); }
-  el.hidden = false; cmRender(true);
+  el.hidden = false; el.scrollTop = 0; cmRender(true);
 }
-function closeCase() { if (CM) clearTimeout(CM.idle); CM = null; const el = document.getElementById('cm-modal'); if (el) { el.hidden = true; el.innerHTML = ''; } rerenderIfList(); }
+function closeCase() {
+  if (!CM) return;
+  clearTimeout(CM.idle);
+  Walkthrough.destroy();
+  CM = null;
+  const el = $('#cm-modal');
+  if (el) { el.hidden = true; el.replaceChildren(); }
+  rerenderIfList();
+}
+window.addEventListener('hashchange', () => { if (CM) closeCase(); });
 function rerenderIfList() { const v = $('#main').dataset.v; if (v === 'pll' || v === 'oll' || v === 'f2l') rerender(); }
 function cmPracticeHTML() {
   const c = CM.c, k = kindOf(c), r = CM.result;
@@ -151,19 +160,24 @@ function cmPracticeHTML() {
     </div>` : '';
   return res + body;
 }
+function watchAlg(i) {
+  return `<button class="watch-alg" data-cm="watch" data-i="${i}" aria-label="View moves for option ${i + 1}">${uiIcon('play')} View moves</button>`;
+}
 function cmRender(focus) {
   const el = document.getElementById('cm-modal'); if (!el || !CM) return;
+  Walkthrough.destroy();
   const c = CM.c, k = kindOf(c), opts = optionsFor(c), mine = myAlg(c), lastAlg = CM.result && CM.result.det && CM.result.det.alg;
   const tip = k === 'pll' || k === 'eo' ? c.tip : k === 'f2l' ? F2L_GROUP_TIPS[c.group] : OLL_GROUP_TIPS[c.group];
   const recognition = `<div class="case-notes">
     ${tip ? `<p class="tip cm-tip"><b>Recognition</b>${esc(tip)}</p>` : ''}
-    ${c.ft ? `<p class="tip cm-tip"><b>Fingertricks</b>${esc(c.ft)}</p>` : ''}
+    ${c.ft ? `<p class="tip cm-tip"><b>Finger tricks${opts.length>1 ? ' · Option 1' : ''}</b>${esc(c.ft)}</p>` : ''}
     ${c.sides ? `<dl class="sides">${Object.entries(c.sides).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>` : ''}
     </div>`;
   const offline = SM.conn !== 'connected';
   el.innerHTML = `<div class="modal sv cm ${offline ? 'cm-off' : ''}" role="dialog" aria-modal="true" aria-labelledby="cm-h">
     <div class="sv-head"><div><h2 id="cm-h">${esc(caseName(c))}</h2><p class="muted">${esc(c.group)}${c.twoLook ? ' · in 2-look' : ''}</p></div>
       <div class="row">${statusBtn(c.id)}<button class="modalx static" data-cm="close" aria-label="Close">×</button></div></div>
+    <section id="cm-demo" aria-label="Algorithm demonstration" hidden></section>
     <div class="cm-top">
       <div class="cm-cube">${SM.conn === 'connected' ? cubeSlot('cm', 'Your cube') : ''}${k === 'f2l' ? isoSVG(c.st, f2lColor) : k === 'eo' ? eoSVG(c) : topSVG(c.tl, k === 'pll' ? 'pll' : 'oll', k === 'pll' ? c.arrows : null)}</div>
       <div class="case-coach">${offline ? recognition : ''}<div class="cm-prac" id="cm-prac">${cmPracticeHTML()}</div></div>
@@ -174,7 +188,7 @@ function cmRender(focus) {
       return `<div class="cm-alg ${isMine ? 'mine' : ''} ${a === lastAlg ? 'used' : ''}">
         <div class="cm-alg-h"><span class="cm-n">${i + 1}</span>${isMine ? '<span class="tag">My alg</span>' : `<button class="ghost small" data-cm="mine" data-i="${i}">Use this one</button>`}${a === lastAlg ? '<span class="tag ok">Just used</span>' : ''}${custom ? `<button class="linkbtn" data-cm="delalg" data-i="${i}">Remove</button>` : ''}</div>
         <div class="alg"><code>${fmtAlg(a)}</code>${copyBtn(a)}</div>
-        <p class="cm-meta">${faceOnly(a).split(' ').length} turns${algRotations(a) ? ` · ${algRotations(a)} rotation${algRotations(a) > 1 ? 's' : ''}` : ''}${s ? ` · used ${s.n}× · best ${fmtT(s.best)} · avg ${fmtT(s.avg)}` : ''}</p></div>`; }).join('')}</div>
+        <div class="cm-foot"><p class="cm-meta">${faceOnly(a).split(' ').length} turns${algRotations(a) ? ` · ${algRotations(a)} rotation${algRotations(a) > 1 ? 's' : ''}` : ''}${s ? ` · used ${s.n}× · best ${fmtT(s.best)} · avg ${fmtT(s.avg)}` : ''}</p>${watchAlg(i)}</div></div>`; }).join('')}</div>
   </div>`;
   if (focus) { const b = el.querySelector('[data-cm=close]'); if (b) b.focus(); }
 }
@@ -183,6 +197,7 @@ function cmUpdate() { if (!CM) return; const p = document.getElementById('cm-pra
 // ---- cube events for the case page
 function cmOnMove(m, now) {
   if (!CM || SM.sync || CM.phase === 'offline') return;
+  Walkthrough.close();
   const c = CM.c, k = kindOf(c);
   // setups are written for yellow on top, green in front (white cross on the bottom): translate the cube's own turns into that view
   if (CM.phase === 'setup') { trackSeq(CM.tr, PHYS[m[0]] + m.slice(1)); }
@@ -225,12 +240,13 @@ document.addEventListener('click', e => {
   const a = t.dataset.cm; if (!a || !CM) return;
   const c = CM.c, opts = optionsFor(c);
   if (a === 'close') { closeCase(); return; }
+  if (a === 'watch') { Walkthrough.open(+t.dataset.i); return; }
   if (a === 'restart') { clearTimeout(CM.idle); CM.result = null; cmSetup(); cmUpdate(); return; }
   if (a === 'mine') { MYALG[c.id] = opts[+t.dataset.i]; lsSet('cfop-lab-myalg', MYALG); cmRender(); }
   if (a === 'addalg' && CM.result && CM.result.det) { (CUSTOM[c.id] ??= []).push(CM.result.det.user); lsSet('cfop-lab-customalgs', CUSTOM); CM.result.det.alg = CM.result.det.user; recordAlgTime(c, CM.result.det.user, CM.result.ms); cmRender(); toast('Added to the options'); }
   if (a === 'delalg') { const alg = opts[+t.dataset.i]; CUSTOM[c.id] = (CUSTOM[c.id] || []).filter(x => x !== alg); if (MYALG[c.id] === alg) delete MYALG[c.id]; lsSet('cfop-lab-customalgs', CUSTOM); lsSet('cfop-lab-myalg', MYALG); cmRender(); }
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && CM) closeCase(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && CM && !Walkthrough.close()) closeCase(); });
 
 CV_HOME.cm = () => HOME;
 // From a timed solve: which OLL / PLL algorithm was used, and its execution time

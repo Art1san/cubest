@@ -2,7 +2,7 @@ const COL = { U: 'var(--cY)', D: 'var(--cW)', F: 'var(--cG)', B: 'var(--cB)', R:
 let CB = true;
 try { const v = localStorage.getItem('cfop-lab-cb'); if (v !== null) CB = v === '1'; } catch (e) {}
 document.documentElement.classList.toggle('cb', CB);
-const LET = { U: 'Y', D: 'W', F: 'G', B: 'B', R: 'O', L: 'R' }, DARKST = { F: 1, B: 1, L: 1 };
+const LET = { U: 'Y', D: 'W', F: 'G', B: 'B', R: 'O', L: 'R' }, DARKST = { F: 1, B: 1 };
 const lab = (x, y, c, sz) => CB ? `<text x="${x}" y="${y}" font-size="${sz}" text-anchor="middle" dominant-baseline="central" style="font-family:'JetBrains Mono',ui-monospace,monospace;font-weight:700;pointer-events:none" fill="${DARKST[c] ? '#fff' : '#15181d'}">${LET[c]}</text>` : '';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -350,7 +350,7 @@ function applyTheme() {
   if (v) r.setAttribute('data-theme', v); else r.removeAttribute('data-theme');
   const b = $('#themetoggle'); if (b) b.textContent = 'Theme: ' + { auto: 'Auto', dark: 'Dark', light: 'Light' }[THEME];
   try { syncThemeSegs(); } catch (e) {}
-  try { cssColAt = 0; drawCubes(); } catch (e) {} // repaint the 3D cubes in the new colours
+  try { cssCol = null; drawCubes(); document.dispatchEvent(new Event('cubest-theme')); } catch (e) {} // repaint the 3D cubes in the new colours
 }
 document.addEventListener('click', e => {
   if (!e.target.closest('[data-themebtn]')) return;

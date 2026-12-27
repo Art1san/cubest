@@ -33,7 +33,8 @@ function exportSessions(kind) {
     data.training = { progress: store, algorithms: MYALG, custom: CUSTOM, algorithmTimes: ALGT, practice: TIMES,
       drills: Practice.exportData() };
     data.settings = {
-      theme: THEME, layout: caseLayout, cb: +CB, wake: +WAKE.on, straight: +straightOn(), anim: ANIM.mode,
+      theme: THEME, layout: caseLayout, cb: +CB, hands: +Walkthrough.hands, 'hand-opacity': Walkthrough.opacity,
+      wake: +WAKE.on, straight: +straightOn(), anim: ANIM.mode,
       insp: +TM.inspection, guide: +GD.on, 'guide-ll': GD.ll2 ? 2 : 1
     };
   }
@@ -80,6 +81,8 @@ function parseBackup(text) {
   cases(t.algorithmTimes, options => object(options) && Object.values(options).every(times));
   valid(['auto', 'dark', 'light'].includes(settings.theme) && ['smooth', 'fast', 'off'].includes(settings.anim));
   valid(settings.layout == null || ['list', 'grid'].includes(settings.layout));
+  valid(settings.hands == null || [0, 1].includes(settings.hands));
+  valid(settings['hand-opacity'] == null || Walkthrough.validOpacity(settings['hand-opacity']));
   valid(['cb', 'wake', 'straight', 'insp', 'guide'].every(k => [0, 1].includes(settings[k])) && [1, 2].includes(settings['guide-ll']));
   return data;
 }
@@ -108,7 +111,7 @@ function restoreTraining(t, settings) {
     lsSet('cfop-lab-' + key, value);
   }
   // Keep explicit choices on this device, including accessibility preferences.
-  for (const key of ['theme', 'layout', 'cb', 'wake', 'straight', 'anim', 'insp', 'guide', 'guide-ll']) {
+  for (const key of ['theme', 'layout', 'cb', 'hands', 'hand-opacity', 'wake', 'straight', 'anim', 'insp', 'guide', 'guide-ll']) {
     if (settings[key] == null) continue;
     const storageKey = 'cfop-lab-' + key;
     try { if (localStorage.getItem(storageKey) != null) continue; } catch (e) {}
@@ -116,6 +119,8 @@ function restoreTraining(t, settings) {
     if (key === 'theme') THEME = settings.theme;
     if (key === 'layout') caseLayout = settings.layout;
     if (key === 'cb') CB = !!settings.cb;
+    if (key === 'hands') Walkthrough.hands = !!settings.hands;
+    if (key === 'hand-opacity') Walkthrough.opacity = settings['hand-opacity'];
     if (key === 'wake') WAKE.on = !!settings.wake;
     if (key === 'anim') ANIM.mode = settings.anim;
     if (key === 'insp') TM.inspection = !!settings.insp;

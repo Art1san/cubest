@@ -44,12 +44,12 @@ const OLL_GROUP_TIPS = {
 const F2L_CASES = [
   { alg: "R U R'", name: 'Pair ready, right insert', ft: "Right hand only. R with the wrist, U with a right-index flick, R' back with the wrist. Left hand just holds." },
   { alg: "U R U' R'", name: 'Pair ready after U', ft: "Right-index U, wrist R, then U' with the LEFT index so the right hand never regrips, wrist R'." },
-  { alg: "U' F' U F", name: 'Front-side insert', ft: "Left-index U'. F' with the right thumb pushing up from the bottom-right of the front face, left-index U, F with the right index pulling the top-right down." },
+  { alg: "F R' F' R", name: 'Front-side insert', ft: "Flick F down with your right index. Roll R' to put your thumb underneath, use it to push F' up, then roll R back." },
   { alg: "U' R U R' U2 R U' R'", name: 'Split pair, edge away', ft: "Left-index U'. R U R' all right hand. U2 is a double flick (right index then middle). Finish R U' R' with a left-index U'." },
-  { alg: "R U2 R' U' R U R'", name: 'Corner white-up', ft: "Start R from home grip, U2 with index+middle double flick, wrist R'. U' with the left index, then a clean R U R'." },
-  { alg: "U R U2 R' U R U' R'", name: 'Corner white-up, edge in front', ft: "Lead with a right-index U, then the same U2 double flick. Keep the cube still between triggers to look ahead." },
-  { alg: "U R U' R' U' F' U F", name: 'Corner in slot, edge on top', ft: "First half is the 'sexy' rhythm (U R U' R'). Second half uses the thumb-F' / index-F front insert." },
-  { alg: "R U R' U' R U R' U' R U R'", name: 'Corner in slot, twisted', ft: "Three R U R' U' style triggers. Stay in home grip throughout; let the wrist do R and R' and alternate index fingers." },
+  { alg: "R U2 R' U' R U R'", name: 'Corner white-up', ft: "Start R from home grip. Double flick U2 with your left index and middle fingers. Return with R', pull U' with the left index, then pinch the U in R U R'." },
+  { alg: "U R U2 R' U R U' R'", name: 'Corner white-up, edge in front', ft: "Lead with a right-index U. While your right wrist is turned, double flick U2 with your left index and middle fingers." },
+  { alg: "U R U' R' F R' F' R", name: 'Corner in slot, edge on top', ft: "Alternate index fingers for U and U'. For the front insert, pull F with the right index and push F' with the right thumb." },
+  { alg: "U R U' R' U R U' R' U R U' R'", name: 'Corner in slot, twisted', ft: "Repeat U R U' R' three times. Alternate right and left index flicks and let the right wrist return to home grip each time." },
   { alg: "R2 U2 F R2 F' U2 R' U R'", name: 'Edge flipped in slot', ft: "R2 as a double wrist turn. F with the right index from the top after the R2. U2 with a double flick. Practise this one slowly; it's a common hesitation." },
   { alg: "R U' R' U' R U R' U2 R U' R'", name: 'Corner on top, edge in slot', ft: "Alternate left-index U' and right-index U. The U2 near the end is a double flick, not two separate turns." },
 ];

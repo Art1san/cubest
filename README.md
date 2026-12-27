@@ -24,6 +24,29 @@ Use **Grid** to compare diagrams or **List** to scan more algorithms at once. Cu
 
 Select a diagram or case name to open recognition tips, alternative algorithms and practice controls. The status button cycles through **New**, **Learning** and **Learned**. Each status has its own label and symbol.
 
+## Finger tricks
+
+Open a case in **PLL**, **OLL** or **F2L** and choose **View moves**. **Hands** shows translucent white gloves in a right-handed grip. A ring follows the active fingertip. Toggle it off for the larger cube-only view.
+
+- Use the percentage above the cube to change **hand opacity**. The default is 35% over the stickers. The rest of the hand stays more visible. Choose 15% to prioritise the cube or 100% for an opaque grip. Both hand settings are remembered on the device and included in full backups.
+- **Solver** shows the grip from slightly above the front face. **Contact** chooses a closer view for each move. At the back of the cube, the right hand appears on your left. A dashed ring shows a hidden fingertip and an arrow traces the current flick.
+- Select a move, scrub through it with the slider or choose **Repeat this move**. Set speed to 0.25× for individual contacts. Drag the cube or use the arrow keys to look around. The slider still works with reduced motion.
+- Search **Help** for “finger tricks” for direct examples. F2L 4 uses a right-index pinch, Sune uses a left-hand U2 after R, and the H perm alternates right ring and middle fingers on M2.
+
+For a basic grip, rest your thumbs low on the front and wrap the other fingers around the back. Hold with the left hand for R or R′ and the right for L or L′. Flick U with the right index and U′ with the left. For F, pull down with the right index. For F′, push up with the right thumb when it is free.
+
+Try **Sune double flick** at 0.5×. Watch the right index prepare for the pinch during R. At U2 the right wrist is still turned, so the left index and middle fingers take turns pulling the back corner. In **H perm slices**, switch to **Contact** to watch the right ring finger release as the middle finger takes over. Drag the slider to inspect the handover in either direction.
+
+These are suggested executions. The planner considers the whole sequence, including wrist position, regrips and which hand is free. All built-in options are covered. A custom algorithm containing an unsupported move, such as a z rotation, stays in the cube-only viewer. The hand poses are generated procedurally. They do not measure how you hold a physical cube.
+
+The grips draw on [Cubelelo’s finger-trick guide](https://www.cubelelo.com/blogs/cubing/finger-tricks-for-faster-solves-pro-techniques-to-learn), [Alexander Lau’s introduction](https://www.youtube.com/watch?v=rzvW3dI03ws) and [Speedsolving’s A-perm discussion](https://www.speedsolving.com/threads/oll-and-pll-discussion.2373/page-28).
+
+For the techniques behind these examples, see [Jayden McNeill on U pushes and pinches](https://www.jaydenmcneillcubing.com/blog/blog-post-four-9k875) and [the Speedsolving discussion of M2 finger combinations](https://www.speedsolving.com/threads/how-to-do-m-moves-like-a-pro.40427/).
+
+`fingertricks.js` chooses the grip sequence. `handpose.js` times the approach, contact and release of each pad, including the grip for the next move. `handrig.js` solves the joint angles and checks clearance from the moving layers and adjacent fingers. `handskin.js` fits a continuous glove mesh to the joints and smooths the bends. `handrender.js` uses `handgl.js` for WebGL 2 lighting and depth when available, with a Canvas 2D fallback. Both paths apply the chosen opacity once over the stickers. The mesh and joint weights are embedded in the build, loaded on first use and available offline. The white material uses the shape of the glove for lighting and needs no image textures.
+
+The glove geometry and joint weights are adapted from [Miodrag Sejic’s Godot XR Tools hands](https://github.com/GodotVR/godot-xr-tools/tree/6fc5361db295c12b5e51ee5b9fee09751a4458e7/addons/godot-xr-tools/hands) ([CC0 1.0](https://github.com/GodotVR/godot-xr-tools/blob/6fc5361db295c12b5e51ee5b9fee09751a4458e7/addons/godot-xr-tools/hands/License.md)). A normal build reads the checked-in `src/vendor/hand.bin`. To regenerate this asset, run `node tools/pack-hand.cjs <directory>` with the directory containing the original `model/Hand_Nails_R.gltf`. The packer verifies the file hash and uses only Node built-ins.
+
 ## Personal practice
 
 - **Daily** at `#train/daily` offers ten drills per session per local day. Grading the first one saves the plan. You can close the app and resume after any graded drill. Adaptive practice combines your latest 100 Solo solves in that session with recent misses and due reviews. Recognition and execution histories follow you across sessions. Successful study days extend review intervals to 1, 3, 7, 14 and 30 days. A miss resets the interval.

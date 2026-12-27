@@ -1,6 +1,19 @@
 // ---------- Help tab: every how-to answer in one place ----------
 const FAQ = [
   { group: 'Learning algorithms', items: [
+    { id: 'watch', q: 'Can I watch an algorithm without a smart cube?', a: `
+      <p>Open a case and select <b>View moves</b> for an algorithm. Start with yellow up and green facing you. The highlighted move is next. Press Play, step through the moves, or select a move to jump to its starting position. You can also drag the cube or use the arrow keys.</p>
+      <p>Viewing moves never changes your records.</p>` },
+    { id: 'fingertricks', q: 'How do I practise finger tricks with the 3D hands?', a: `
+      <p>In a case, choose <b>View moves</b> and turn <b>Hands</b> on. The white gloves show one right-handed way to do the moves. Rest your thumbs low on the front and wrap your fingers around the back. A white ring follows the active fingertip. It turns dashed when the tip is hidden.</p>
+      <p>Use the percentage above the cube to adjust <b>hand opacity</b>. Start at <b>35%</b> to see the stickers through the fingers. Lower it for a clearer cube, or raise it to study a grip. Cubest remembers your choice.</p>
+      <p><b>Solver</b> keeps a steady angle. <b>Contact</b> shows the turn up close, sometimes from behind or underneath. An arrow traces the flick. The camera angle does not change which hand to use.</p>
+      <p>Choose a move, drag the slider to study its grip or select <b>Repeat this move</b> ${uiIcon('loop')} to practise at 0.25×. Turn repeat off to continue through the algorithm. Unsupported custom moves play in the cube-only viewer.</p>
+      <div class="walk-examples">
+        <button data-trick="F2L 4">${uiIcon('play')} R U R' pinch</button>
+        <button data-trick="OLL 27">${uiIcon('play')} Sune double flick</button>
+        <button data-trick="H">${uiIcon('play')} H perm slices</button>
+      </div>` },
     { id: 'diagrams', q: 'How do I read the case diagrams?', a: `
       <p>Each diagram is the top of the cube, drawn at the angle you start the algorithm from. The thin strips around the edge are the side stickers you see from the front, right, back and left.</p>
       <ul><li>In PLL diagrams, arrows show where pieces travel. Open a case to see the recognition cues for the front, right, back and left sides.</li>
@@ -154,6 +167,7 @@ const FAQ = [
       <p>Cubest saves solves in this browser on this device, with no fixed limit on session length. Available space depends on your browser. If saving fails, use <b>Back up now</b> before closing the tab. Free up space and choose <b>Retry save</b> when available. Clearing site data removes your history, progress and settings. Keep a backup before changing browsers or devices.</p>` },
     { id: 'credits', q: 'Credits', a: `
       <ul><li>Smart cube protocols follow <a href="https://github.com/cs0x7f/cstimer" target="_blank" rel="noopener">csTimer</a> (GPL-3.0).</li>
+      <li>The glove geometry and joint weights are adapted from Miodrag Sejic’s <a href="https://github.com/GodotVR/godot-xr-tools/tree/6fc5361db295c12b5e51ee5b9fee09751a4458e7/addons/godot-xr-tools/hands" target="_blank" rel="noopener">Godot XR Tools hands</a> (CC0 1.0).</li>
       <li>Gyro decoding follows <a href="https://github.com/poliva/smartcube-web-bluetooth" target="_blank" rel="noopener">smartcube-web-bluetooth</a> (MIT).</li>
       <li>Scrambles use <a href="https://github.com/cs0x7f/min2phase.js" target="_blank" rel="noopener">min2phase.js</a> (GPL-3.0 / MIT).</li>
       <li>Algorithm options are from SpeedCubeDB via <a href="https://github.com/moishy-r/moishy-cubing" target="_blank" rel="noopener">@moishy/algsets</a> (MIT), each checked in the app's cube simulator.</li>
@@ -183,5 +197,11 @@ document.addEventListener('input', e => {
   document.querySelectorAll('.faq').forEach(d => { const hit = !q || d.textContent.toLowerCase().includes(q); d.hidden = !hit; if (q && hit) d.open = true; any = any || hit; });
   document.querySelectorAll('[data-group]').forEach(g => { g.hidden = ![...g.querySelectorAll('.faq')].some(d => !d.hidden); });
   document.getElementById('faq-none').hidden = any;
+});
+document.addEventListener('click', e => {
+  const example=e.target.closest('[data-trick]');
+  if (!example) return;
+  openCase(example.dataset.trick);
+  Walkthrough.open(0,true);
 });
 function helpLink(id, label) { return `<a class="helplink" href="#help" data-faq="${id}">${label || 'How it works'}</a>`; }

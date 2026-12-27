@@ -1,5 +1,12 @@
 // Inline symbols stay available offline. Controls supply their own accessible labels.
 const glyphs = {
+  back: '<path d="M20 12H4m7-7-7 7 7 7"/>',
+  play: '<path d="M7 4v16l13-8z" fill="currentColor"/>',
+  pause: '<path d="M8 5v14m8-14v14" stroke-width="4"/>',
+  step: '<path d="m7 6 6 6-6 6M17 6v12"/>',
+  reset: '<path d="M4 10a8 8 0 1 1 .6 6M4 4v6h6"/>',
+  loop: '<path d="M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4"/>',
+  hands: '<path d="M7 12V5a1.5 1.5 0 0 1 3 0v6-8a1.5 1.5 0 0 1 3 0v8-7a1.5 1.5 0 0 1 3 0v8-5a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7c-2.8 0-4.2-1.2-5.5-3L3 13a1.7 1.7 0 0 1 2.7-2l1.3 1.5"/>',
   pll: '<path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4 4-4-4 4-4"/>',
   oll: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',
   f2l: '<path d="m3 8 9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5"/>',

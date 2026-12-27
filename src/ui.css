@@ -349,3 +349,209 @@ main:is([data-v="train"],[data-v="smart"],[data-v="help"]) { max-width: calc(100
   .train-intro .stats { gap: 8px }
   .train-intro h1 { font-size: 21px }
 }
+
+/* Algorithm walkthroughs */
+.cm-foot, .walk-head, .walk-progress, .walk-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+.cm-foot { flex-wrap: wrap; margin-top: auto }
+.cm-foot .cm-meta { margin: 0; text-wrap: pretty }
+.watch-alg, .walk-head button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 8px; min-height: 34px;
+  color: var(--accent); background: transparent; border: 0; border-radius: 8px; font-size: 13px; text-decoration: none; font-weight: 620 }
+.watch-alg { margin-left: auto }
+.watch-alg:hover, .walk-head button:hover { background: var(--accent-soft) }
+.watch-alg svg { width: 15px; height: 15px }
+#cm-demo:not([hidden]) ~ * { display: none }
+.walk-head { margin: 16px 0 }
+.walk-grid { display: grid; grid-template-columns: minmax(0, 45%) minmax(0, 1fr); align-items: center; gap: 22px }
+.walk-stage { text-align: center; background: var(--bg); border-radius: 16px; padding: 12px; position: relative }
+.walk-stage canvas { display: block; width: min(100%, 280px); aspect-ratio: 1; margin: auto; touch-action: none; cursor: grab }
+.walk-stage canvas:active { cursor: grabbing }
+.walk-stage p { margin: 4px auto 0; font-size: 12px; color: var(--muted) }
+.walk-stage button { position: absolute; top: 6px; right: 6px; background: none; color: var(--accent); border: 0; padding: 10px }
+.walk-info { display: grid; gap: 20px }
+.walk-progress { font-size: 14px; color: var(--muted); font-weight: 550 }
+.walk-move { font: 700 26px var(--f-mono); color: var(--ink) }
+.walk-line { display: flex; flex-wrap: wrap; gap: 4px }
+.walk-line button { font: 600 17px var(--f-mono); min-width: 36px; height: 38px; padding: 4px; border: 1px solid transparent; border-radius: 7px; background: var(--bg); color: var(--ink) }
+.walk-line button:hover { border-color: var(--accent) }
+.walk-line .done { color: var(--muted); background: none }
+.walk-line [aria-current] { background: var(--action); color: white; text-decoration: underline; text-underline-offset: 4px }
+.walk-controls { justify-content: flex-start }
+.walk-controls button, #cm-demo select { border: 1px solid var(--line); border-radius: 9px; font: inherit; background: var(--surface); color: var(--ink); padding-inline: 8px; height: 40px; font-size: 14px }
+.walk-controls button { display: inline-flex; gap: 5px; align-items: center; justify-content: center; min-width: 40px }
+.walk-controls button:disabled { opacity: .4 }
+.walk-controls button:not(:disabled):hover { background: var(--accent-soft); color: var(--accent) }
+.walk-controls [data-w="play"] { min-width: 95px; background: var(--action); color: #fff; border-color: transparent; font-weight: 600 }
+.walk-controls [data-w="back"] svg { transform: rotate(180deg) }
+.walk-controls select { margin-left: auto }
+@media (max-width: 680px) {
+  .walk-grid { grid-template-columns: minmax(0, 1fr); gap: 14px }
+  .walk-stage canvas { width: min(90%, 28dvh, 230px) }
+  .walk-info { gap: 12px }
+  .walk-line button { font-size: 16px; min-width: 32px; height: 34px }
+  .walk-controls { gap: 5px }
+  .walk-head { margin: 8px 0 12px }
+}
+@media (max-width: 370px) {
+  .modal.sv.cm { padding: 14px }
+  .walk-controls button, #cm-demo select { font-size: 13px; padding-inline: 4px }
+  .walk-controls [data-w="play"] { min-width: 82px }
+}
+
+/* Solver and contact views share the same move and camera controls. */
+.modal.sv.cm:has(.walk-paired) { width: min(1060px,100%) }
+.walk-head .walk-switch { margin-left: auto; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; height: 40px; font-size: 14px; color: var(--muted); background: var(--surface) }
+.walk-head .walk-switch[aria-pressed=true], .walk-controls button[data-w=loop][aria-pressed=true] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); font-weight: 650 }
+.walk-head .walk-switch[aria-pressed=true]::after { content: '✓'; font-size: 12px }
+#cm-demo:not(.walk-paired) :is(.walk-views,.walk-cue,.walk-scrub,.walk-opacity,[data-w=loop]) { display:none }
+.walk-paired .walk-grid { grid-template-columns: minmax(0, 58fr) minmax(312px, 42fr); gap: 24px }
+.walk-paired .walk-stage {
+  /* Keep the white glove silhouette visible in every theme. */
+  color-scheme: dark;
+  --bg: #10131a; --surface: #1c2230; --line: #303848; --muted: #b1bbce;
+  --accent: #a4baff; --accent-soft: #293a62; --action: #91aaff;
+  padding: 12px 0 14px; background: radial-gradient(ellipse at 52% 51%,var(--surface),var(--bg) 80%);
+  overflow: hidden; border: 1px solid var(--line);
+}
+.walk-paired .walk-stage canvas { aspect-ratio: 1.58; width: 100%; margin: 0 auto; height: auto; filter: drop-shadow(0 8px 7px #00173818) }
+.walk-stage .walk-views { display: flex; gap: 2px; margin: 0 auto; width: fit-content; padding: 3px; background: var(--surface); border: 1px solid var(--line); border-radius: 11px }
+.walk-stage .walk-views button { position: static; background: transparent; font: 550 13px var(--f-body); padding: 5px 12px; border-radius: 8px; min-height: 29px; color: var(--muted) }
+.walk-stage .walk-views button[aria-pressed="true"] { color: var(--accent); background: var(--accent-soft); font-weight: 700 }
+.walk-paired .walk-stage [data-w="reset"] { top: 11px; right: 9px }
+.walk-opacity { position: absolute; left: 9px; top: 11px; min-width: 62px; height: 38px; display: flex; align-items: center; justify-content: center; gap: 4px; font: 600 13px var(--f-body); color: var(--muted); border-radius: 9px }
+.walk-opacity svg { width: 17px; height: 17px }
+.walk-opacity:hover, .walk-opacity:focus-within { color: var(--accent); background: var(--accent-soft) }
+.walk-opacity:focus-within { outline: 2px solid var(--accent) }
+#cm-demo .walk-opacity select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer }
+@media (max-width: 830px), (max-height: 520px) {
+  .walk-opacity { left: 5px; top: 6px; height: 36px; min-width: 54px; gap: 2px; font-size: 12px }
+  .walk-opacity svg { width: 15px; height: 15px }
+}
+.walk-paired .walk-scrub { display: block; width: calc(100% - 44px); margin: 0 22px; height: 25px; padding: 0; accent-color: var(--action); cursor: ew-resize; touch-action: pan-y }
+.walk-paired .walk-info { gap: 16px; min-width: 0 }
+.walk-paired .walk-progress { padding-bottom: 8px; border-bottom: 1px solid var(--line) }
+.walk-cue { min-height: 6.3em }
+.walk-cue strong { display:block; color:var(--ink); font-size: clamp(17px,1.7vw,21px); font-weight: 700; letter-spacing: -.025em }
+.walk-cue p { margin: 6px 0 0; font-size: 15px; line-height: 1.5; color: var(--muted) }
+.walk-paired .walk-controls select { padding-inline: 4px }
+.walk-controls [data-w="loop"] svg { width: 17px }
+@media (max-width: 830px) {
+  .walk-paired .walk-grid { grid-template-columns: minmax(0,1fr); gap: 12px }
+  .modal.sv.cm:has(.walk-paired) { width: min(560px,100%) }
+  .walk-paired .walk-stage { padding: 8px 0 10px }
+  .walk-paired .walk-stage [data-w="reset"] { top: 6px; right: 6px }
+  .walk-paired .walk-stage canvas { max-width: min(49dvh,100%) }
+  .walk-paired .walk-info { gap: 10px }
+  .walk-paired .walk-progress { padding-bottom: 0; border-bottom: 0; line-height: 1 }
+  .walk-paired .walk-move { font-size: 23px }
+  .walk-cue { min-height: 5em }
+  .walk-cue strong { font-size: 17px }
+  .walk-cue p { font-size: 14px; margin-top: 4px; line-height: 1.4 }
+  .walk-paired .walk-line button { font-size: 15px; min-width: 32px; height: 33px }
+  .walk-paired .walk-stage p { margin-top: 0 }
+  .walk-controls button { flex-shrink: 0 }
+}
+@media (max-width: 480px) {
+  .walk-head { gap: 6px }
+  .walk-head .walk-switch { font-size:13px; padding: 0 7px; gap: 4px }
+  .walk-head .walk-switch[aria-pressed=true]::after { display:none }
+  .walk-head label { min-width: 0 }
+  .walk-head label select { max-width: 100% }
+  .walk-head [data-w=exit] { font-size:13px; padding-inline: 0; gap: 3px }
+  .walk-paired .walk-controls { gap: 5px }
+  .walk-paired .walk-controls button { min-width: 36px }
+  .walk-paired .walk-controls button[data-w=play] { min-width: 80px }
+  .walk-paired .walk-controls select { min-width: 0; padding-inline: 1px; font-size: 13px }
+}
+@media (max-width: 365px) {
+  .walk-head .walk-switch svg { display: none }
+  .walk-paired .walk-stage p { font-size: 11px }
+  .walk-paired .walk-controls { gap:3px }
+  .walk-paired .walk-controls button { min-width: 34px }
+  .walk-paired .walk-controls button[data-w=play] { min-width: 72px }
+}
+
+.walk-paired .walk-scrub {
+  appearance: none; border: 0; background: transparent; --track: linear-gradient(90deg,var(--accent) var(--position,0%),var(--line) var(--position,0%));
+}
+.walk-scrub::-webkit-slider-runnable-track { height: 5px; background: var(--track); border-radius: 4px }
+.walk-scrub::-moz-range-track { height: 5px; background: var(--track); border-radius: 4px }
+.walk-scrub::-webkit-slider-thumb { appearance: none; height: 16px; width: 16px; margin-top: -5.5px; background: var(--action); box-shadow: 0 0 0 2px var(--surface); border-radius: 50% }
+.walk-scrub::-moz-range-thumb { height: 16px; width: 16px; background: var(--action); border: 2px solid var(--surface); border-radius: 50% }
+.walk-scrub:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 6px }
+@media (max-width: 830px) {
+  .walk-paired .walk-controls { grid-row: 3 }
+  .walk-paired .walk-line { grid-row: 4; margin-top: 2px }
+  .walk-paired .walk-info { grid-template-columns: minmax(0,1fr) }
+}
+@media (max-width:830px) and (max-height: 740px) {
+  .modal.sv.cm:has(.walk-paired) { padding: 12px }
+  .cm:has(.walk-paired) .sv-head p { display: none }
+  .cm:has(.walk-paired) .sv-head { margin-bottom: 4px }
+  .walk-paired .walk-head { margin: 6px 0 8px }
+  .walk-paired .walk-views button { min-height: 25px }
+  .walk-paired .walk-stage { padding: 6px 0 }
+  .walk-paired .walk-info, .walk-paired .walk-grid { gap: 7px }
+  .walk-paired .walk-stage canvas { max-width: min(45dvh,100%) }
+  .walk-paired .walk-cue { min-height: 4.75em }
+  .walk-paired .walk-cue p { font-size: 13px }
+  .walk-paired .walk-stage p { display: none }
+}
+
+@media (min-width: 831px) and (max-width: 950px) {
+  .walk-paired .walk-controls { gap: 5px }
+  .walk-paired .walk-controls button[data-w=play] { min-width: 86px }
+}
+@media (min-width: 480px) and (max-height: 540px) {
+  .modal.sv.cm:has(.walk-paired) { position: relative; width: min(910px,100%); padding: 10px 12px }
+  .cm:has(.walk-paired) .sv-head { min-height: 40px; margin: 0 0 6px }
+  .cm:has(.walk-paired) .sv-head :is(p,.status) { display: none }
+  .cm:has(.walk-paired) #cm-h { font-size: 18px; max-width: calc(100vw - 450px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  .walk-paired .walk-head { position: absolute; right: 60px; top: 10px; margin: 0; gap: 8px }
+  .walk-paired .walk-head :is(button,label,select) { font-size: 13px }
+  .walk-paired .walk-head .walk-switch { padding: 0 7px }
+  .walk-paired .walk-grid { grid-template-columns: minmax(0,1fr) minmax(263px,.95fr); gap: 12px; align-items: start }
+  .walk-paired .walk-stage { padding: 6px 0 3px }
+  .walk-paired .walk-stage p { display: none }
+  .walk-paired .walk-stage canvas { max-width: min(100%, max(211px, 158dvh - 252px)) }
+  .walk-paired .walk-views button { padding: 3px 10px }
+  .walk-paired .walk-info { gap: 6px; padding-top: 2px }
+  .walk-paired .walk-controls { gap: 4px; grid-row: 3 }
+  .walk-paired .walk-controls button { min-width: 35px; padding: 3px }
+  .walk-paired .walk-controls button[data-w=play] { min-width: 74px }
+  .walk-paired .walk-controls select { min-width: 0; padding-inline: 1px; font-size: 13px }
+  .walk-paired .walk-line { grid-row: 4 }
+  .walk-paired .walk-line button { min-width: 29px; height: 30px; font-size: 14px }
+  .walk-paired .walk-cue { min-height: 76px; font-size: 13px }
+  .walk-paired .walk-cue strong { font-size: 16px }
+  .walk-paired .walk-cue p { font-size: 13px; margin-top: 2px; line-height: 1.32 }
+}
+@media (min-width: 480px) and (max-width: 599px) and (max-height: 540px) {
+  .cm:has(.walk-paired) #cm-h { max-width: calc(100vw - 380px) }
+  .walk-paired .walk-head [data-w=exit] { font-size: 0; gap: 0; width: 32px; justify-content: center }
+  .walk-paired .walk-grid { grid-template-columns: minmax(0,1fr) minmax(228px,.95fr); gap: 8px }
+  .walk-paired .walk-views button { font-size: 12px; padding: 4px 6px }
+  .walk-opacity { left: 2px; min-width: 44px; font-size: 11px }
+  .walk-opacity svg { width: 12px; height: 12px }
+  .walk-paired .walk-stage [data-w=reset] { right: 3px }
+  .walk-paired .walk-controls { gap: 3px }
+  .walk-paired .walk-controls button { min-width: 31px; height: 36px }
+  .walk-paired .walk-controls button[data-w=play] { min-width: 68px }
+  .walk-paired .walk-controls select { height: 36px; max-width: 55px; font-size: 12px }
+  .walk-paired .walk-controls [data-w=play] .ui-icon { display: none }
+}
+@media (min-width: 480px) and (max-width: 504px) and (max-height: 540px) {
+  .walk-opacity { min-width: 40px }
+  .walk-opacity svg { display: none }
+}
+
+.walk-examples { display: flex; flex-wrap: wrap; gap: 8px }
+.walk-examples button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 5px 12px; font: inherit; font-weight: 600; border: 1px solid var(--line); color: var(--accent); background: var(--accent-soft); border-radius: 9px }
+.walk-examples button .ui-icon { width: 14px }
+.walk-examples button:hover { border-color: var(--accent) }
+
+.faq-a p > .ui-icon { display: inline-block; width: 16px; vertical-align: text-bottom }
+.walk-paired .walk-stage .walk-rear { display: block; font-size: 12px; line-height: 1.3; margin-inline: 5px }
+@media (max-height: 540px) and (min-width: 480px) {
+  .walk-paired .walk-stage .walk-rear { font-size: 11px }
+}

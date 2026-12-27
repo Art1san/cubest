@@ -5,8 +5,9 @@ const F2LC = F2L_DATA.map(d => {
   SETUP[c.id] = d.algs.map(a => Cube.invert(faceOnly(a))).sort((x, y) => x.split(' ').length - y.split(' ').length)[0];
   return c;
 });
-// fingertrick notes from the original showcase, attached to the matching cases
-F2L_CASES.forEach(fc => { const c = F2L.BYKEY[F2L.key(Cube.caseOf(fc.alg))]; if (c) c.ft = fc.ft; });
+// Two algorithms can set up the same pair but need different grips.
+const pairTips = new Map(F2L_CASES.map(c=>[c.alg,c.ft]));
+F2LC.forEach(c=>{ c.ft = pairTips.get(c.alg); });
 filt.f2l = { g: 'All', s: -1 };
 const F2L_GROUP_TIPS = {
   'Free Pairs': 'Corner and edge both in the top layer, already lined up to pair with a simple trigger.',

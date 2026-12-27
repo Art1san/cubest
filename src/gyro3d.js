@@ -50,17 +50,73 @@ function colours() {
 // three slabs along that axis. Each slab is a convex block and the slabs are separated by planes, so drawing
 // them from the farthest to the nearest is exactly right.
 const AXES = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
-function paint(cv, st, rq, anim, markGreen = false) {
-  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 200, px = Math.round(w * dpr);
+// Orbit the walkthrough with a pointer, touch or the arrow keys.
+function bindOrbit(canvas, scene, redraw) {
+  let drag;
+  function orbit(x, y) {
+    scene.view = Q.mul(Q.axis(AXES[0], y), Q.mul(Q.axis(AXES[1], x), scene.view));
+    redraw(scene);
+  }
+  canvas.onpointerdown = e => {
+    if (!e.isPrimary || e.button !== 0) return;
+    canvas.setPointerCapture(e.pointerId);
+    drag = [e.clientX, e.clientY];
+  };
+  canvas.onlostpointercapture = () => { drag = null; };
+  canvas.onpointermove = e => {
+    if (!drag || !e.isPrimary) return;
+    orbit((e.clientX - drag[0]) * .65, (e.clientY - drag[1]) * .65);
+    drag = [e.clientX, e.clientY];
+  };
+  canvas.onkeydown = e => {
+    const delta = { ArrowUp:[0,-15], ArrowDown:[0,15], ArrowLeft:[-15,0], ArrowRight:[15,0] }[e.key];
+    if (delta) { e.preventDefault(); orbit(...delta); }
+  };
+}
+function paint(cv, st, rq, anim, options) {
+  // Existing replay and training canvases pass true for green dots. A
+  // walkthrough provides the pixel dimensions and camera scale instead.
+  const viewport = typeof options === 'object' ? options : null;
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 200;
+  const px = viewport?.width || Math.round(w*dpr), py = viewport?.height || px;
   // A fresh canvas is 300 × 150, so its width can already match while its height does not.
   if (cv.width !== px) cv.width = px;
-  if (cv.height !== px) cv.height = px;
-  const ctx = cv.getContext('2d'), C = colours(), s = px / 5.5;
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, px, px);
-  ctx.setTransform(s, 0, 0, s, px / 2, px / 2);
+  if (cv.height !== py) cv.height = py;
+  const ctx = cv.getContext('2d'), C = colours(), s = viewport?.scale || px / 5.5;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, px, py);
+  ctx.setTransform(s, 0, 0, s, px / 2, viewport?.cy ?? py / 2);
   ctx.lineJoin = 'round';
   ctx.font = '700 0.46px "JetBrains Mono", ui-monospace, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const fillPoly = (ps, col, strokeW) => { ctx.beginPath(); ps.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); if (strokeW) { ctx.strokeStyle = col; ctx.lineWidth = strokeW; ctx.stroke(); } };
+  function sticker(ps,col,n) {
+    if (!viewport) return fillPoly(ps,col,.03);
+    // Lightly round the edges on the larger walkthrough canvas.
+    const near=(p,q)=>[p[0]*.9+q[0]*.1,p[1]*.9+q[1]*.1];
+    ctx.beginPath();
+    ps.forEach((p,i)=>{
+      const a=near(p,ps[(i+3)%4]),b=near(p,ps[(i+1)%4]);
+      if (i) ctx.lineTo(...a); else ctx.moveTo(...a);
+      ctx.quadraticCurveTo(...p,...b);
+    });
+    ctx.closePath();ctx.fillStyle=col;ctx.fill();
+    // The same overhead key light as the hands. Keep the colour marks
+    // above the lighting pass so letters and dots retain their contrast.
+    const light=Math.max(0,-.51*n[0]+.72*n[1]+.47*n[2]);
+    const shine=Math.max(0,-.297*n[0]+.419*n[1]+.858*n[2])**24;
+    const shade=ctx.createLinearGradient(-1.88,-1.89,2,2);
+    shade.addColorStop(0,'rgba(255,255,255,'+(.03+.11*light+.18*shine)+')');
+    shade.addColorStop(.47,'rgba(224,238,255,'+(.07*light+.065*shine)+')');
+    shade.addColorStop(1,'rgba(13,19,31,'+(.19-.12*light)+')');
+    ctx.fillStyle=shade;ctx.fill();
+    if (n[2]>.095) {
+      // Feather the raised lip of the sticker from light to shadow.
+      const p=ps[0],q=ps[2],x=(p[0]+q[0])*.5,y=(p[1]+q[1])*.5;
+      const rim=ctx.createLinearGradient(x-.19,y-.29,x+.19,y+.29);
+      rim.addColorStop(0,'rgba(255,255,255,'+(.19+.26*light)+')');
+      rim.addColorStop(1,'rgba(12,15,22,.35)');
+      ctx.strokeStyle=rim;ctx.lineWidth=.023*Math.sqrt(n[2]);ctx.stroke();
+    }
+  }
   // draw one convex block: body box [lo, hi] on each axis, plus the stickers that belong to it, all turned by q
   const block = (q, lo, hi, stickers) => {
     const rot = v => Q.rot(q, v);
@@ -73,17 +129,25 @@ function paint(cv, st, rq, anim, markGreen = false) {
       fillPoly(quad(c, u, v, half[iu] + 0.03, half[iv] + 0.03), C.body, 0.08);
     }
     for (const st1 of stickers) {
-      if (rot(st1.n)[2] <= 0.02) continue;
+      const normal=rot(st1.n), facing=normal[2];
+      if (facing <= 0.02) continue;
       const [u, v] = tangents(st1.n), c = st1.p.map((x, i) => x + st1.n[i] * 0.5), app = PHYS[st1.c];
-      fillPoly(quad(c, u, v, 0.455, 0.455), C[app], 0.03);
-      if (CB && app !== 'U') { const m = rot(c); ctx.fillStyle = DARKST[app] ? '#fff' : '#15181d'; ctx.fillText(LET[app], m[0], -m[1] + 0.02); }
-      // Replay still distinguishes green from orange and red with letters off.
-      if (markGreen && !CB && app === 'F') {
-        const m = rot(c);
-        ctx.beginPath(); ctx.arc(m[0], -m[1], .12, 0, 2 * Math.PI);
-        ctx.fillStyle = '#fff'; ctx.fill();
-        ctx.strokeStyle = '#15181d'; ctx.lineWidth = .045; ctx.stroke();
+      const radius=viewport ? .467 : .455;
+      sticker(quad(c,u,v,radius,radius),C[app],normal);
+      // Keep the letter or dot inside its own sticker as a layer turns
+      // edge-on. A face normal's z component gives its foreshortening.
+      if (CB ? app==='U' : app!=='F') continue;
+      const m=rot(c), size=viewport ? Math.min(1,facing/(CB ? .39 : .34)) : 1;
+      ctx.save();ctx.translate(m[0],-m[1]);ctx.scale(size,size);
+      if (CB) {
+        ctx.fillStyle=DARKST[app] ? '#fff' : '#15181d';
+        ctx.fillText(LET[app],0,.02);
+      } else {
+        ctx.beginPath();ctx.arc(0,0,.12,0,2*Math.PI);
+        ctx.fillStyle='#fff';ctx.fill();
+        ctx.strokeStyle='#15181d';ctx.lineWidth=.045;ctx.stroke();
       }
+      ctx.restore();
     }
   };
   if (!anim) return block(rq, [-1.5, -1.5, -1.5], [1.5, 1.5, 1.5], st);

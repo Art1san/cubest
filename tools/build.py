@@ -11,7 +11,7 @@ and, for a Claude artifact copy (not committed):
 Usage:  python3 tools/build.py
 Set CUBEST_VERSION to choose the version label (default: the current time in Singapore).
 """
-import datetime, hashlib, json, os, pathlib
+import base64, datetime, hashlib, json, os, pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / 'src'
@@ -20,7 +20,8 @@ SRC = ROOT / 'src'
 MODULES = [
     'core.js', 'faceonly.js', 'data.js', 'algopts.js', 'f2ldata.js', 'content.js', 'ui.js', 'app.js', 'algmatch.js',
     'detect.js', 'cubesync.js', 'bt.js', 'gyro3d.js', 'rotations.js', 'smart.js', 'analyze.js', 'f2l.js',
-    'history.js', 'timer.js', 'solveview.js', 'ai.js', 'guide.js', 'alglive.js', 'casemodal.js', 'f2lcases.js', 'twolook.js',
+    'history.js', 'timer.js', 'solveview.js', 'ai.js', 'guide.js', 'alglive.js', 'casemodal.js',
+    'fingertricks.js', 'handpose.js', 'handrig.js', 'handskin.js', 'handgl.js', 'handrender.js', 'walkthrough.js', 'f2lcases.js', 'twolook.js',
     'help.js', 'header.js', 'backup.js', 'trends.js', 'insights.js', 'replay.js',
     'practice.js', 'pairdrill.js', 'crossdrill.js', 'drills.js', 'start.js',
 ]
@@ -40,6 +41,8 @@ def main():
     version = os.environ.get('CUBEST_VERSION') or datetime.datetime.now(
         datetime.timezone(datetime.timedelta(hours=8))).strftime('%Y-%m-%d %H:%M')
     scripts = '\n'.join(strip_exports(read(SRC / m)) for m in MODULES)
+    mesh = (SRC / 'vendor/hand.bin').read_bytes()
+    scripts = scripts.replace('/*HAND_MESH*/', base64.b64encode(mesh).decode('ascii'))
     template = read(SRC / 'template.html').replace('/*BUILD*/', version)
     template = template.replace('/*UI*/', read(SRC / 'ui.css') + '\n' + read(SRC / 'analysis.css') + '\n' + read(SRC / 'training.css'))
     body = template.replace(

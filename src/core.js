@@ -88,6 +88,12 @@ const Cube = (() => {
       L: side([-1, 0, 0], [[-1, 1, -1], [-1, 1, 0], [-1, 1, 1]]),
     };
   }
-  return { solved, apply, invert, parse, at, clone, normalize, caseOf, f2lSolved, topFaceDone, topLayer, eq };
+  // Animation uses the simulator's predicates, including slices, wide moves and whole-cube turns.
+  function turnGeometry({face, n}) {
+    const [axis, dir, moves] = M[face];
+    const layers = [-1, 0, 1].filter(i => { const p = [0, 0, 0]; p[axis] = i; return moves(p); });
+    return { axis, layers, angle: (n === 3 ? -1 : n) * dir * Math.PI / 2 };
+  }
+  return { solved, apply, invert, parse, at, clone, normalize, caseOf, f2lSolved, topFaceDone, topLayer, eq, turnGeometry };
 })();
 if (typeof module !== 'undefined') module.exports = Cube;
