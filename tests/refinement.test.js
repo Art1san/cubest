@@ -141,6 +141,32 @@ const url = require('node:url').pathToFileURL(require('node:path').join(__dirnam
         return fits;
       }), 'Connected layout ' + width);
     }
+    // Exercise wider system fonts even on platforms where the default font is narrow.
+    await p.addStyleTag({content: `
+      :root { --f-body: Verdana, "DejaVu Sans", sans-serif !important; --f-display: var(--f-body) !important }
+      .bar a, .bar button, .case-tools button { letter-spacing: .035em; font-weight: 700 }
+    `});
+    for (const width of [641, 701, 721, 801, 846, 899, 900, 961, 981, 1000, 1141, 1201, 1280]) {
+      await p.setViewportSize({width, height:760});
+      const problems = await p.evaluate(() => {
+        const rect = sel => document.querySelector(sel).getBoundingClientRect();
+        const issues = [];
+        for (const state of ['connected', 'idle']) {
+          SM.conn = state; updatePill();
+          if (rect('.brand').right > rect('.tabs a:first-child').left ||
+              rect('.tabs a:last-child').right > rect('#cubepill').left ||
+              rect('#setbtn').right > innerWidth || document.documentElement.scrollWidth > innerWidth)
+            issues.push('Header or page overflow while ' + state);
+        }
+        if (rect('.library-head .topic-help').right > rect('.library-switch').left)
+          issues.push('Help overlaps algorithm set');
+        const groupEnd = Math.max(rect('.case-groups .chip:last-child').right, rect('.group-select').right);
+        if (!groupEnd || groupEnd > rect('.case-options .case-select').left)
+          issues.push('Missing or obscured case filters');
+        return issues;
+      });
+      assert.deepEqual(problems, [], 'Wide text at ' + width + ' ' + problems.join(', '));
+    }
     assert.deepEqual(errors, []);
     console.log('Checked navigation, ' + checked + ' algorithm options, colour markers, keyboard and drill state.');
   } finally { await b.close(); }

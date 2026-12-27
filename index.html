@@ -577,6 +577,7 @@ main:focus { outline: none }
 .cubepill:not(.paired):hover, .primary:hover { background: var(--action-hover) }
 .cubepill.paired { padding-inline: 12px; background: var(--accent-soft); color: var(--accent); border-color: transparent }
 .cubepill.paired .dot { display: none }
+.cubepill.paired .pbat { flex: none }
 .cubepill.paired::before { content: "✓"; font-size: 15px }
 .iconbtn { width: 38px; border: 0; color: var(--muted) }
 .iconbtn:hover, .iconbtn[aria-expanded="true"] { background: var(--bg); color: var(--ink) }
@@ -630,7 +631,7 @@ input, select, button { accent-color: var(--action) }
 
 /* Library */
 main:is([data-v="pll"], [data-v="oll"], [data-v="f2l"]) { display: flex; flex-direction: column }
-.library-head { display: grid; grid-template-columns: minmax(184px, 19%) 1fr auto; grid-template-areas: "heading switch progress" "search filters filters"; gap: 24px 16px; margin-bottom: 22px }
+.library-head { display: grid; grid-template-columns: minmax(min-content, 19%) 1fr auto; grid-template-areas: "heading switch progress" "search filters filters"; gap: 24px 16px; margin-bottom: 22px }
 .library-head .page-name { grid-area: heading }
 .library-switch { grid-area: switch; display: flex; align-items: center; justify-self: start; gap: 3px; padding: 3px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--lift) }
 .library-switch a { min-width: 68px; text-decoration: none; padding: 7px 14px; font-size: 14px; font-weight: 620; border-radius: 8px; color: var(--muted); text-align: center }
@@ -657,7 +658,7 @@ main:is([data-v="pll"], [data-v="oll"], [data-v="f2l"]) { display: flex; flex-di
 .learn-progress progress::-webkit-progress-bar { background: var(--line) }
 .learn-progress progress::-webkit-progress-value { border-radius: 10px; background: var(--accent) }
 .learn-progress progress::-moz-progress-bar { border-radius: 10px; background: var(--accent) }
-.case-tools { grid-area: filters; min-width: 0; justify-content: space-between; gap: 10px }
+.case-tools { grid-area: filters; min-width: 0; justify-content: space-between; gap: 10px; container: filters / inline-size }
 .case-groups, .case-options { min-width: 0; gap: 10px }
 .case-groups .chiprow { flex-wrap: nowrap; gap: 4px }
 .case-groups .chiprow:empty { display: none }
@@ -970,43 +971,59 @@ body.tm-focusing #main:has(.tm-focus .mzone) { padding-block: env(safe-area-inse
 @media (max-width: 1140px) {
   :root { --gutter: 3.2vw }
   .grid:not(.case-list) { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px }
-  .library-head { column-gap: 12px; grid-template-columns: 185px 1fr auto }
-  .library-head h1 { font-size: 29px }
-  .chip { padding-inline: 7px; font-size: 13px }
-  .case-groups .chiprow { gap: 2px }
-}
-@media (max-width: 960px) {
+  .library-head { column-gap: 12px; grid-template-columns: minmax(min-content,185px) 1fr auto }
+  .library-head h1 { font-size: min(4vw,29px) }
+  /* Reserve room for Help and Settings with wider system fonts and paired cubes. */
   .bar { gap: 10px; grid-template-columns: auto 1fr auto; min-height: 64px }
   .tabs { justify-content: center; gap: 2px }
   .tabs a { gap: 6px; font-size: 13px; padding-inline: 9px }
   .cubepill .long { display: none }
   .hdr-tools { gap: 3px }
-  .hdr-tools .cubepill { max-width: 128px; padding-inline: 9px }
+  .hdr-tools .cubepill { max-width: 148px; padding-inline: 9px }
+}
+/* The title, search field and gutters all reduce the space available to the filters. */
+@container filters (max-width: 945px) {
+  .chip { padding-inline: 7px; font-size: 13px }
+  .case-groups .chiprow { gap: 2px }
+}
+@container filters (max-width: 835px) {
   .case-groups .chiprow { display: none }
   .compact-only { display: block }
   .case-groups, .group-select { min-width: 0 }
   .case-options { flex: none }
-  .library-head { grid-template-columns: 185px 1fr auto; row-gap: 18px }
+}
+@media (max-width: 960px) {
+  .library-head { row-gap: 18px }
   .learn-progress { width: 142px }
 }
-@media (min-width: 846px) and (max-width: 900px) {
-  .tabs a .ui-icon { display: none }
-  .tabs a { padding-inline: 12px }
+@media (min-width: 900px) and (max-width: 1200px) {
+  .library-head {
+    grid-template-columns: auto auto minmax(0,1fr) auto;
+    grid-template-areas: "heading switch search progress" "filters filters filters filters";
+  }
 }
-@media (min-width: 641px) and (max-width: 720px) {
+@media (min-width: 641px) and (max-width: 980px) {
+  .tabs a .ui-icon { display: none }
+}
+@media (min-width: 641px) and (max-width: 800px) {
   .bar .brand { font-size: 20px; gap: 7px }
   .bar .brand .logo { width: 26px }
+  .tabs .long { display: none }
+  .tabs .short { display: inline }
   .bar .tabs a { padding-inline: 6px }
   .bar .iconbtn { width: 34px }
-  .bar .hdr-tools .cubepill { max-width: 104px; margin-right: 0 }
+  .bar .hdr-tools .cubepill { max-width: 112px; padding-inline: 7px; margin-right: 0; font-size: 13px }
   .bar .hdr-tools .cubepill .pbat { display: none }
+}
+@media (min-width: 641px) and (max-width: 700px) {
+  .bar .tabs a { padding-inline: 4px; font-size: 12px }
 }
 @media (max-width: 845px) {
   :root { --gutter: 20px }
   .bar { display: flex; flex-wrap: nowrap; justify-content: space-between; gap: 6px; padding-top: 0; min-height: 60px }
+  .hdr-tools { margin-left: 0 }
   .tabs { order: 0; min-height: 40px; gap: 2px }
   .tabs a { padding-inline: 8px }
-  .tabs a .ui-icon { display: none }
   .grid:not(.case-list) { grid-template-columns: repeat(2,minmax(0,1fr)) }
   .case-list .card { grid-template-columns: 85px 112px 1fr 104px }
 }
@@ -1476,10 +1493,6 @@ body:has(> .backdrop:not([hidden])) { overflow: hidden }
 .rp-extra .in-head:last-child { margin-top: 12px }
 .rp-extra [role=status] { font-size: 14px }
 .rp-marks { max-height: 145px; overflow: auto }
-@media (min-width: 846px) and (max-width: 1070px) {
-  .bar { grid-template-columns: auto 1fr auto; gap: 12px }
-  .tabs { gap: 12px; justify-content: center }
-}
 @media (max-width: 800px) {
   .in-layout { grid-template-columns: minmax(0, 1fr); gap: 14px }
   .in-avg td, .in-avg th { padding: 4px 0 }
@@ -1913,7 +1926,7 @@ body:has(> .backdrop:not([hidden])) { overflow: hidden }
         <span class="hint">Full backups include training and preferences. API keys and Bluetooth addresses stay here.</span>
         <input type="file" id="imp-file" accept=".json,application/json" hidden>
         <div class="pop-foot"><button class="linkbtn" data-sm="copylog">Copy Bluetooth log</button>
-        <span class="hint appver">Version 2026-12-27 20:42</span></div>
+        <span class="hint appver">Version 2026-12-27 20:55</span></div>
       </div></div>
   </div>
 </div></header>

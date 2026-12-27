@@ -95,10 +95,6 @@
 .rp-extra .in-head:last-child { margin-top: 12px }
 .rp-extra [role=status] { font-size: 14px }
 .rp-marks { max-height: 145px; overflow: auto }
-@media (min-width: 846px) and (max-width: 1070px) {
-  .bar { grid-template-columns: auto 1fr auto; gap: 12px }
-  .tabs { gap: 12px; justify-content: center }
-}
 @media (max-width: 800px) {
   .in-layout { grid-template-columns: minmax(0, 1fr); gap: 14px }
   .in-avg td, .in-avg th { padding: 4px 0 }
